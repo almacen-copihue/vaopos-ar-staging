@@ -157,10 +157,14 @@
       VAO.api(opts.accion, Object.assign({}, opts.datos, { motivo: motivo, operador: oper, opId: opId, confirmar: paso === 'confirmar' })).then(function (r) {
         btn.disabled = false;
         if (!r.success) { VAO.msg(m.querySelector('#anMsg'), r.error || 'No se pudo.', 'error'); return; }
+        if (r.vistaPrevia && r.parcial && Array.isArray(r.parcial.lineas)) {   // v046.5 (H1): anulación a medias → lo que ya se hizo y lo que falta (solo lo manda la anulación de ventas)
+          m.querySelector('#anPrevia').innerHTML = '<div class="vao-tarjeta" style="border-top-color:var(--naranja)"><b>Quedó a medias</b><ul style="padding-left:18px;margin:6px 0">' +
+            r.parcial.lineas.map(function (t) { return '<li>' + VAO.esc(t) + '</li>'; }).join('') + '</ul></div>';
+          VAO.msg(m.querySelector('#anMsg'), r.mensaje || 'Esta anulación quedó a medias: tocá Confirmar para terminarla.', 'aviso'); paso = 'confirmar'; btn.textContent = 'Confirmar anulación'; btn.classList.add('peligro'); btn.classList.remove('primario'); return; }
         if (r.vistaPrevia) { m.querySelector('#anPrevia').innerHTML = '<div class="vao-tarjeta" style="border-top-color:var(--naranja)"><b>Qué va a pasar</b>' + opts.describir(r.previa) + '</div>';
           VAO.msg(m.querySelector('#anMsg'), 'Vista previa: todavía no se cambió nada.', 'info'); paso = 'confirmar'; btn.textContent = 'Confirmar anulación'; btn.classList.add('peligro'); btn.classList.remove('primario'); return; }
         cerrar(); VAO.toast(r.mensaje, 'ok'); if (opts.alTerminar) opts.alTerminar(r);
-      }).catch(function () { btn.disabled = false; VAO.msg(m.querySelector('#anMsg'), VAO.sinConexion, 'error'); });
+      }).catch(function () { btn.disabled = false; VAO.msg(m.querySelector('#anMsg'), paso === 'confirmar' ? 'No sabemos si llegó. Tocá Confirmar de nuevo: si ya se hizo, VAO te lo confirma sin repetir nada.' : VAO.sinConexion, 'error'); });   // v046.4 (R2): al confirmar, la anulación pudo haberse hecho aunque la respuesta no llegó
     });
     m.querySelector('#anMotivo').focus();
   };
