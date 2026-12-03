@@ -24,16 +24,16 @@
   VAO.esAndroid = function () { return /Android/i.test(navigator.userAgent || ''); };
 
   // Comunicación con el servidor: POST con texto plano (sin pre-vuelo). Nunca se mandan claves en la dirección.
-  VAO.api = function (action, data) {
+  VAO.api = function (action, data, silencioso) {   // C6 (03/12/2026): silencioso = confirmación de fondo con la pantalla ya usable → sin el cartel «Conectando…»
     var body = JSON.stringify({ action: action, prefijo: PREFIJO, data: Object.assign({ token: VAO.token() }, data || {}) });
-    VAO._red(+1);   // v045.5: indicador de conexión visible mientras el servidor responde
+    if (!silencioso) VAO._red(+1);   // v045.5: indicador de conexión visible mientras el servidor responde
     return fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body })
       .then(function (r) { return r.json(); })
       .then(function (j) {
-        VAO._red(-1);
+        if (!silencioso) VAO._red(-1);
         if (j && /sesi[oó]n/i.test(j.error || '') && /venci|inv[aá]lid|PIN/i.test(j.error || '')) VAO.sesionVencida(j.error);
         return j;
-      }, function (e) { VAO._red(-1, true); throw e; });
+      }, function (e) { if (!silencioso) VAO._red(-1, true); throw e; });
   };
   // v045.5: píldora de estado de conexión (⏳ conectando / 📡 sin conexión). Solo informa: no reintenta nada por su cuenta.
   VAO._pend = 0;
@@ -100,14 +100,14 @@
       bloqueo.classList.add('oculto'); cont.classList.remove('oculto');
       return r;
     };
-    var tok = VAO.token(), pedido = VAO.api('getConfig', { modoConsulta: true }).then(function (r) {   // v046.3: se pide siempre, ya mismo
+    // v046.3: con la copia del POS (misma sesión, menos de 30 min) y la herramienta habilitada en ella, la pantalla se muestra ya.
+    // La respuesta del servidor llega igual: si la sesión venció o la herramienta ya no está en el plan, se bloquea en ese momento.
+    var tok = VAO.token(), sc = VAO._snap('vao_snapcfg_', 30), habCopia = sc && sc.tok === tok && sc.d && sc.d.config &&
+      (!opts.modulo || (sc.d.prestaciones && sc.d.prestaciones.modulos && sc.d.prestaciones.modulos[opts.modulo] === true));
+    var pedido = VAO.api('getConfig', { modoConsulta: true }, !!habCopia).then(function (r) {   // v046.3: se pide siempre, ya mismo · C6: con copia, sin cartel
       if (r && !r.error && r.config) VAO._guardarSnap('vao_snapcfg_', { tok: tok, d: { config: r.config, cobro: r.cobro, prestaciones: r.prestaciones } });
       return r;
     });
-    // v046.3: con la copia del POS (misma sesión, menos de 30 min) y la herramienta habilitada en ella, la pantalla se muestra ya.
-    // La respuesta del servidor llega igual: si la sesión venció o la herramienta ya no está en el plan, se bloquea en ese momento.
-    var sc = VAO._snap('vao_snapcfg_', 30), habCopia = sc && sc.tok === tok && sc.d && sc.d.config &&
-      (!opts.modulo || (sc.d.prestaciones && sc.d.prestaciones.modulos && sc.d.prestaciones.modulos[opts.modulo] === true));
     if (habCopia) {
       var rapido = aplicar({ config: sc.d.config, prestaciones: sc.d.prestaciones, deCopia: true });
       pedido.then(function (r) { aplicar(r); }, function () {});   // sin conexión: queda lo de la copia; el servidor valida cada acción igual
@@ -173,13 +173,13 @@
     if (VAO._prodsP) return VAO._prodsP;
     // v046.3: la copia completa del POS (menos de 10 min) se usa ya y se reemplaza por la del servidor apenas llega
     var sp = VAO._snap('vao_snapprod_', 10);
-    var pedir = function () { return VAO.api('getProductos', {}).then(function (r) {
+    var pedir = function (silencioso) { return VAO.api('getProductos', {}, silencioso).then(function (r) {   // C6: silencioso cuando ya se muestra la copia
       if (!r || r.error || !Array.isArray(r.productos)) throw new Error((r && r.error) || 'No se pudieron cargar los productos.');
       VAO._prods = r.productos; VAO._prodsEstado = 'ok'; VAO._guardarSnap('vao_snapprod_', { productos: r.productos, completo: true }); return VAO._prods;
     }); };
     if (sp && sp.completo === true && Array.isArray(sp.productos) && sp.productos.length) {
       VAO._prods = sp.productos; VAO._prodsEstado = 'ok';
-      pedir().catch(function () {});   // si falla, queda la copia; registrar una salida igual la controla el servidor (stock real)
+      pedir(true).catch(function () {});   // C6: de fondo, sin cartel · si falla, queda la copia; registrar una salida igual la controla el servidor (stock real)
       return Promise.resolve(VAO._prods);
     }
     VAO._prodsEstado = 'cargando';
