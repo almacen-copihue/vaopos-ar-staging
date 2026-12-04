@@ -1275,7 +1275,7 @@ body.carrito-on .fab-cot { display: none !important; }
         <button class="btn-limpiar" onclick="limpiarVenta()">🗑 Limpiar</button>
         <button type="button" class="btn-cerrar-carrito" onclick="toggleCarritoV438(false)" aria-label="Cerrar la venta actual">✕</button>
     </div>
-    <div class="pasos-v439"><span class="ok">1 Productos</span><span class="act">2 Revisar</span><span>3 Pago</span></div>   <!-- V43.9 (celular) -->
+    <div class="pasos-v439"><span class="ok">1 Elegir</span><span class="act">2 Revisar</span><span>3 Cobrar</span></div>   <!-- V43.9 (celular) -->
     <div id="listaVenta"></div>
 </div>
 </div><!-- /cuerpo-v4317 -->
@@ -1303,7 +1303,7 @@ body.carrito-on .fab-cot { display: none !important; }
             <button class="modal-cerrar" onclick="cerrarConfirm()">✕</button>
         </div>
         <div style="overflow-y:auto;flex:1;min-height:0;">
-        <div class="pasos-v439"><span class="ok">1 Productos</span><span class="ok">2 Revisar</span><span class="act">3 Pago</span></div>   <!-- V43.9 (celular) -->
+        <div class="pasos-v439"><span class="ok">1 Elegir</span><span class="ok">2 Revisar</span><span class="act">3 Cobrar</span></div>   <!-- V43.9 (celular) -->
         <div class="confirm-resumen-v439" id="confirmResumenV439"></div>
         <div class="confirm-items" id="confirmItems"></div>
         <button type="button" class="btn-corregir-v438" onclick="corregirVentaV438()">✏️ <span class="txt-corregir">Corregir la venta (cantidades, precios, quitar)</span></button>
@@ -1667,7 +1667,7 @@ if (!/^[A-Z0-9]{2,10}$/.test(PREFIJO)) {
 
 // ========== CONFIG ==========
 const API_URL  = 'https://script.google.com/macros/s/AKfycbzlfo16ivECUH-qUkjIllj636bK9uE9GuFBxaddKK3KQT06xnrv1BObwlvFQ_3WvY_f/exec';
-const APP_VERSION_TXT = '43.60';   // V43.60: volver al POS sin recargar todo: UNA consulta (getArranque, Code.gs v046.7) en lugar de 5; si el catálogo no cambió no se baja de nuevo (huella); con un servidor anterior sigue como antes. V43.59: cada pedido que escribe declara pantalla, versión y dispositivo (bitácora del servidor v046.6). V43.58: si no hay conexión al abrir, «No pudimos conectar con VAO» + Intentar nuevamente (antes «Trayendo tus productos…» para siempre); el fiado avisa «No encontramos ese cliente» antes de crear uno nuevo; Salir más visible en el celular · V43.57: la copia de productos que guarda el POS es la lista completa (la usan las otras pantallas para abrir al instante) y la bienvenida dice el nombre del botón de la planilla («Cargar mercadería») · V43.56 (v046.2): navegación en 4 ramas (Productos · Clientes · Ventas · Plata) desde la planilla; 📣 Promociones dentro de Ventas; ⚙️ Mi comercio y 🎙️ Voz arriba; un solo 🔄; «Vendiste hoy» en Caja de hoy · V43.55: sin las etiquetitas P2 / P3 en los botones (pedido de Víctor; el plan se ve en Mi plan y planes.html; los permisos los sigue controlando el servidor) · V43.54: botonera por TAREA desde la planilla (Vender, Productos, Consultas, PRO, Complementos, Mi comercio: nombres, íconos, tarjetas y orden salen de BOTONES_VAO / TARJETAS_VAO; el plan de cada botón, de PLANES_VAO) · ✏️ Corregir productos en P1 · «Sin stock» escrito · cantidad en azul · Hoy con gráfico por medio (P2) · en la computadora botones más grandes y sin «Instalar app» ni Cotizar flotante · VV43.53: con la caja vacía, cartel «Cargá tu primer producto» con botón que abre Ingresar (antes solo decía «Sin productos») y aviso para dejar VAO en la pantalla del celular (Android e iPhone) con el código del comercio · V43.52: banderita 🇨🇱/🇦🇷 en la esquina del círculo del comercio, según la dirección (Chile / Argentina) · V43.51: aviso «VAO POS se actualizó a v…» con la versión completa (antes comparaba solo el 43 y no avisaba desde la V43) y cartel «Hay una versión nueva» (vao-version.js) · V43.50: COBRO ÚNICO = el mixto para todos (abre directo en las tarjetas; la deuda sumada va dentro; transferencia con alias y QR); cotización una vez por día; Clientes en P1; sin Cobro mixto / Monedas en la botonera · V43.49: «Revisar cobro» al instante: las cuentas las hace la app (mismas que el servidor); el servidor las vuelve a controlar al confirmar · V43.48: pesos chilenos y dólares abren vacíos (se paga con billetes; el saldo queda como referencia) · V43.47: pago mixto — cada medio arranca con el saldo (en su moneda) y ✕ para borrar · V43.46: los pasos del cobro a la vista (con el tiempo que midió el servidor, Code.gs v045.7) · V43.45: el pago mixto usa siempre la cotización del servidor (al volver de Mis datos, al abrir el mixto y al revisar) · V43.44: celular — paso 1 «Cobrar →» (acción principal), paso 2 «Siguiente →» con borde que late · V43.43: un solo aviso verde al registrar (el cartel de avance; sin el aviso viejo encima) · V43.42: celular — el botón de la barra dice «Siguiente →» y late (borde) mientras hay productos · V43.41: avance real del cobro con segundos y reintento automático sin duplicar; panel técnico con ?diag=1 · V43.40: el botón del ticket muestra «Preparando… calculando la deuda» y se pone verde cuando está listo · V43.39: la lista de clientes se abre hacia arriba si abajo la tapan el teclado o los botones · V43.38: «Revisando si ya debe» recién al elegir el cliente (no mientras se escribe) · V43.37: el Fiado común no deja confirmar mientras revisa si el cliente ya debe · V43.36: el ticket del Fiado común muestra la deuda total del cliente · V43.35: el buscador de clientes funciona desde la primera letra aunque la lista todavía esté llegando · V43.34: el Fiado común busca el cliente mientras escribís (como Copihue) · V43.33: ticket de WhatsApp estilo Copihue (cómo pagó, vuelto a la deuda, estado de la deuda con números del servidor) · V43.32: PAGO MIXTO estilo Copihue · V43.31: COBRO ÚNICO (un medio o combinado en la misma pantalla, cuenta en centavos igual al servidor, resumen con monedas y equivalentes) + siempre arranca en P1 (pedido V43.30, no estaba en este respaldo) · V43.28: botón Stock en P2 (stock.html) + config.pack2_editor_stock   // lo que se ve en el encabezado (para saber qué versión cargó el celular)
+const APP_VERSION_TXT = '43.61';   // V43.61: pestañas fijas en el celular (tocar una pestaña abierta la deja abierta), letra más grande, contraste 4,5:1, botones de 44-48 px, verde para avanzar, estado de conexión con palabras y pasos Elegir · Revisar · Cobrar. Solo presentación: misma lógica, mismos botones y destinos. · V43.60: volver al POS sin recargar todo: UNA consulta (getArranque, Code.gs v046.7) en lugar de 5; si el catálogo no cambió no se baja de nuevo (huella); con un servidor anterior sigue como antes. V43.59: cada pedido que escribe declara pantalla, versión y dispositivo (bitácora del servidor v046.6). V43.58: si no hay conexión al abrir, «No pudimos conectar con VAO» + Intentar nuevamente (antes «Trayendo tus productos…» para siempre); el fiado avisa «No encontramos ese cliente» antes de crear uno nuevo; Salir más visible en el celular · V43.57: la copia de productos que guarda el POS es la lista completa (la usan las otras pantallas para abrir al instante) y la bienvenida dice el nombre del botón de la planilla («Cargar mercadería») · V43.56 (v046.2): navegación en 4 ramas (Productos · Clientes · Ventas · Plata) desde la planilla; 📣 Promociones dentro de Ventas; ⚙️ Mi comercio y 🎙️ Voz arriba; un solo 🔄; «Vendiste hoy» en Caja de hoy · V43.55: sin las etiquetitas P2 / P3 en los botones (pedido de Víctor; el plan se ve en Mi plan y planes.html; los permisos los sigue controlando el servidor) · V43.54: botonera por TAREA desde la planilla (Vender, Productos, Consultas, PRO, Complementos, Mi comercio: nombres, íconos, tarjetas y orden salen de BOTONES_VAO / TARJETAS_VAO; el plan de cada botón, de PLANES_VAO) · ✏️ Corregir productos en P1 · «Sin stock» escrito · cantidad en azul · Hoy con gráfico por medio (P2) · en la computadora botones más grandes y sin «Instalar app» ni Cotizar flotante · VV43.53: con la caja vacía, cartel «Cargá tu primer producto» con botón que abre Ingresar (antes solo decía «Sin productos») y aviso para dejar VAO en la pantalla del celular (Android e iPhone) con el código del comercio · V43.52: banderita 🇨🇱/🇦🇷 en la esquina del círculo del comercio, según la dirección (Chile / Argentina) · V43.51: aviso «VAO POS se actualizó a v…» con la versión completa (antes comparaba solo el 43 y no avisaba desde la V43) y cartel «Hay una versión nueva» (vao-version.js) · V43.50: COBRO ÚNICO = el mixto para todos (abre directo en las tarjetas; la deuda sumada va dentro; transferencia con alias y QR); cotización una vez por día; Clientes en P1; sin Cobro mixto / Monedas en la botonera · V43.49: «Revisar cobro» al instante: las cuentas las hace la app (mismas que el servidor); el servidor las vuelve a controlar al confirmar · V43.48: pesos chilenos y dólares abren vacíos (se paga con billetes; el saldo queda como referencia) · V43.47: pago mixto — cada medio arranca con el saldo (en su moneda) y ✕ para borrar · V43.46: los pasos del cobro a la vista (con el tiempo que midió el servidor, Code.gs v045.7) · V43.45: el pago mixto usa siempre la cotización del servidor (al volver de Mis datos, al abrir el mixto y al revisar) · V43.44: celular — paso 1 «Cobrar →» (acción principal), paso 2 «Siguiente →» con borde que late · V43.43: un solo aviso verde al registrar (el cartel de avance; sin el aviso viejo encima) · V43.42: celular — el botón de la barra dice «Siguiente →» y late (borde) mientras hay productos · V43.41: avance real del cobro con segundos y reintento automático sin duplicar; panel técnico con ?diag=1 · V43.40: el botón del ticket muestra «Preparando… calculando la deuda» y se pone verde cuando está listo · V43.39: la lista de clientes se abre hacia arriba si abajo la tapan el teclado o los botones · V43.38: «Revisando si ya debe» recién al elegir el cliente (no mientras se escribe) · V43.37: el Fiado común no deja confirmar mientras revisa si el cliente ya debe · V43.36: el ticket del Fiado común muestra la deuda total del cliente · V43.35: el buscador de clientes funciona desde la primera letra aunque la lista todavía esté llegando · V43.34: el Fiado común busca el cliente mientras escribís (como Copihue) · V43.33: ticket de WhatsApp estilo Copihue (cómo pagó, vuelto a la deuda, estado de la deuda con números del servidor) · V43.32: PAGO MIXTO estilo Copihue · V43.31: COBRO ÚNICO (un medio o combinado en la misma pantalla, cuenta en centavos igual al servidor, resumen con monedas y equivalentes) + siempre arranca en P1 (pedido V43.30, no estaba en este respaldo) · V43.28: botón Stock en P2 (stock.html) + config.pack2_editor_stock   // lo que se ve en el encabezado (para saber qué versión cargó el celular)
 const APP_VERSION = 43; // V43.32 (v045.7): PAGO MIXTO estilo Copihue — dos recuadros (a pagar/pagado · recibido/falta-vuelto), tarjetas por medio con «¿Cuánto recibís?», Enter/AGREGAR y ✕ por ingreso; «Tarjeta / Posnet» unifica débito, crédito y QR; «Cobrar deuda del cliente» aparte del mixto y «Aplicar vuelto a deuda» dentro; una deuda no se paga con otro fiado · V43.18: 🗑 vaciar flotante (celular); 🔄 Actualizar en la botonera P1 (base) con aviso; volver del Cotizador sin recargar todo · V43.17: computadora — catálogo y venta lado a lado (el catálogo usa todo el alto) y herramientas en una franja compacta · V43.8: celular «carrito al tocar» — el catálogo ocupa la pantalla; 🛒 (con cantidad) en la barra de Cobrar abre la venta para corregir; 🔍 y 🔄 flotantes; «✏️ Corregir la venta» en Confirmar · V43.7: «Venta actual · Limpiar» solo aparece con productos en el carrito; 📣 comparte el afiche nuevo (og-vao-pos-2.jpg) · V43.6: celular — mini botones P1 · P2 · P3 · ➕ (tocar abre/cierra sus herramientas; arranca cerrado), Mi plan / Salir / ✨ en el encabezado y barra de Cobrar más baja · V43.5: Mi plan igual que planes.html v5.5 (cada tarjeta con sus herramientas y «Incluye ✔ Todo P1 · ✔ Todo P2») · V43.4: con la prueba vencida o en modo consulta, ↩️ Anular queda bloqueado como Ingresar y Ajustar; «Pagar mi plan» → «Elegir mi plan» (el pago lo confirma VAO) · V43.3: «✨ P3 PRO» abre su propia ventana (precio, las 7 herramientas que suma con su explicación, Pedir por WhatsApp y Comparar planes) · V43.2: botones ocultos por el comercio (P2/P3, Mis datos → ⚙️ Ajustes) y cotización propia con fecha (aviso a los 7 días) · en el celular las tarjetas se pliegan (una abierta, las demás en una línea con sus íconos; se recuerda cuál) · pastilla dorada «✨ P3 PRO» que abre Mi plan para quien no tiene P3 · V43.1: «Mi plan» con tarjetas (P2 abraza a P1, P3 abraza a P2; P2 recomendado; tu plan marcado) · V43 (v044.1): botonera desde la MATRIZ CENTRAL de aplicaciones del servidor (un botón por aplicación y su destino); Clientes abre clientes.html (antes Fiados), Mis datos abre misdatos.html e Inventario abre inventario.html (antes los dos abrían la misma ventana); tarjeta P3 PRO (paquete completo) y tarjeta ➕ Complementos (Cobro mixto, Monedas, Juego); Mi plan con P1/P2/P3 PRO y lo que suma cada uno · V42 (v044): la tarjeta P3 muestra cada complemento contratado (cotización, compras, salidas, finanzas, mis deudas, egresos, juego, voz) y abre su pantalla; P2 suma ↩️ Anular venta; 💳 Mi plan coherente (nombres del servidor, sin «Pagar» si el pago en línea está apagado: se pide a VAO) · V41 (v043): las funciones se muestran en TARJETAS por plan — P1 · Esencial, P2 · Gestión y P3 · Complementos — cada una con título, descripción y sus botones; solo las contratadas (sin tarjetas vacías ni botones bloqueados); en celular se apilan · V40 (v043): la barra se arma por plan — P1 Esencial (Ingresar, Hoy, Fiados) y P2 Gestión (Ajustar, Reportes) en grupos; se ve solo lo contratado y habilitado; 🔀 Mixto solo con el complemento Cobro avanzado; ✔️ Revisar inventario solo con P2; 💳 Mi plan muestra tu plan, complementos y vencimiento y permite pedir cambios por WhatsApp · V39: 🔀 Mixto (solo si VAO prende el cobro avanzado): varios medios, monedas, vuelto, fiar lo que falta o cobrar deuda, con Revisar antes de cobrar y reintento sin duplicar; Hoy muestra la caja del servidor (todos los equipos); Mis datos → ✔️ Revisar inventario (solo lectura) · V38: al fiar avisa si el cliente ya debe (solo lectura, no bloquea) · V37: sin 🏠 en el encabezado (cerraba la sesión); Salir pide confirmación; '¿Perdiste o te robaron el celular?' en la pantalla del PIN · V36: PIN oculto ●●●●●● con 👁️; 📣 Compartir con el afiche (menú del celular: elegís WhatsApp Business); PIN: cierra el teclado y muestra ⏳ Verificando visible arriba; aviso único de versión nueva · V35: 📣 comparte planes.html?v=N (WhatsApp guarda la vista previa vieja de un link ya enviado) · V34: botón 💬 Soporte por WhatsApp a VAO Sistemas (encabezado y pantalla del PIN) · V33: app instalable (manifest + service worker sin copias) y recuerda el último comercio · V32: el Historial se abre SOLO (cierra Mis datos antes; en algunos celulares quedaba tapado) · V31: 🕵️ Historial de cambios (solo lectura, backend v040.4) · V30: búsqueda por TODAS las palabras
 const HOY_KEY    = 'vao_ventas_' + PREFIJO + '_' + new Date().toISOString().slice(0, 10);
 const CARRITO_KEY= 'vao_carrito_' + PREFIJO;
@@ -1889,7 +1889,7 @@ function _plegablesV432_() {
     let mt = cont.querySelector('.mini-tabs'); if (!mt) { mt = document.createElement('div'); mt.className = 'mini-tabs'; mt.setAttribute('role', 'tablist'); cont.insertBefore(mt, cont.firstChild); }
     const ETQ = { tarjetaP1: ['P1', 'Esencial'], tarjetaP2: ['P2', 'Gestión'], tarjetaP3: ['P3', 'PRO'], tarjetaC: ['C+', 'Compl.'] };   // V43.6: «C+» = complementos (pedido del dueño)
     mt.innerHTML = vis.map(t => '<button type="button" role="tab" class="' + t.dataset.plan + '" data-t="' + t.id + '">' + _etqV4354_(t, ETQ)[0] + (_etqV4354_(t, ETQ)[1] ? '<small>' + _etqV4354_(t, ETQ)[1] + '</small>' : '') + '</button>').join('') + '<div class="mini-pill" data-idx="0"></div>';   // V43.26: barrita paginadora
-    mt.querySelectorAll('button').forEach(b => b.onclick = () => { const ab = document.querySelector('#planesPos .tarjeta-plan:not(.plegada)'); _abrirTarjetaV432_(ab && ab.id === b.dataset.t ? '' : b.dataset.t, true); });
+    mt.querySelectorAll('button').forEach(b => b.onclick = () => { _abrirTarjetaV432_(b.dataset.t, true); });   // V43.61 (E1): tocar la pestaña abierta la deja abierta (antes la cerraba)
     let abierta = null; try { abierta = localStorage.getItem(_claveTarjetaV432_()); } catch (e) {}
     const celu = window.matchMedia && window.matchMedia('(max-width: 599px)').matches;
     abierta = vis.length ? vis[0].id : null;   // V43.31 (pedido V43.30): el POS SIEMPRE arranca con P1 abierta (no se usa la tarjeta guardada) · V43.23
@@ -6548,6 +6548,116 @@ body.tareas-v4354 .tarjeta-plan .btn-tool .txt { white-space: normal; text-overf
 @media (min-width: 600px) {
     body.tareas-v4354 #fabCotizarV4314 { display: none !important; }   /* Cotizar está en la tarjeta Vender: no tapa la lista */
 }
+/* ===================== V43.61 · ETAPA 2: navegación y accesibilidad (SOLO PRESENTACIÓN) =====================
+   No cambia qué hace ningún botón: mismos ids, mismos onclick, mismos destinos. Va al final para ganar a las reglas viejas.
+   C1 pestañas · C2 letra · C14 contraste 4,5:1 · C15 tocar 44-48 px · C3/C4 colores por función · E3 conexión con palabras */
+
+/* ---------- C1 · Pestañas fijas en el celular (las 4 ramas a la vista; deslizar sigue igual) ---------- */
+@media (max-width: 599px) {
+    .planes-pos.mini .mini-tabs { display: flex; align-items: stretch; justify-content: stretch; gap: 0; padding: 0; background: #0A2472; }
+    .planes-pos.mini .mini-tabs button { display: flex; flex: 1 1 0; min-width: 0; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        min-height: 46px; padding: 2px 2px 0; margin: 0; border: 0; border-bottom: 4px solid transparent; border-radius: 0; background: transparent;
+        color: #fff; font-family: inherit; font-size: 1.2rem; line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+    .planes-pos.mini .mini-tabs button small { display: block; max-width: 100%; font-size: .86rem; font-weight: 800; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .planes-pos.mini .mini-tabs button.activo { background: #fff; color: #0A2472; border-bottom-color: #F07D3A; }   /* abierta: blanco, azul oscuro y raya naranja de VAO */
+    .planes-pos.mini .mini-tabs button:focus-visible { outline: 3px solid #FFD54F; outline-offset: -3px; }
+    .planes-pos.mini .mini-tabs .mini-pill { display: none; }                                    /* la pestaña marcada ya dice dónde estás */
+    .planes-pos.mini .tarjeta-plan.tarea .tp-cab { display: none; }                               /* el título repetido: lo dice la pestaña */
+    .planes-pos.mini .tarjeta-plan { padding: 5px 8px 6px; }                                      /* E2: queda la raya fina de color de cada rama (border-top) */
+
+    /* ---------- Botones de las ramas: 3 columnas, letra grande, 2 renglones ---------- */
+    .planes-pos.mini .tarjeta-plan.tarea .tp-botones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .planes-pos.mini .tarjeta-plan.tarea .btn-tool, .planes-pos.mini .tarjeta-plan.tarea.muchos .btn-tool {
+        flex: none; min-height: 54px; padding: 3px 3px; font-size: .97rem; font-weight: 800; line-height: 1.05; gap: 1px; }
+    .planes-pos.mini .tarjeta-plan.tarea .btn-tool .ico { font-size: 1.25rem; line-height: 1; }
+}
+/* con 4 botones (Plata, Ventas en la computadora) van los 4 en una fila, como hoy, en vez de 3 + 1 (navegadores sin esta función: 3 + 1) */
+@container style(--n-botones: 4) {
+    @media (max-width: 599px) {
+        .planes-pos.mini .tarjeta-plan.tarea .tp-botones { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+        .planes-pos.mini .tarjeta-plan.tarea .btn-tool { font-size: .9rem; }
+    }
+}
+@container style(--n-botones: 2) { @media (max-width: 599px) { .planes-pos.mini .tarjeta-plan.tarea .tp-botones { grid-template-columns: repeat(2, minmax(0, 1fr)); } } }
+@container style(--n-botones: 1) { @media (max-width: 599px) { .planes-pos.mini .tarjeta-plan.tarea .tp-botones { grid-template-columns: 1fr; } } }
+
+/* ---------- C3/C4 · Botones de las ramas por función (por id; no cambia lo que hacen) ---------- */
+body.tareas-v4354 .tarjeta-plan.tarea .btn-tool { background: #E7F0FC; color: #0B57B8; border: 1px solid #9DBDEA; }               /* 🔵 ver, agregar o cambiar */
+body.tareas-v4354 .tarjeta-plan.tarea #btnApp_salidas, body.tareas-v4354 .tarjeta-plan.tarea #btnAnularP2 {
+    background: #FDECEA; color: #B3261E; border-color: #EBA59F; }                                                                  /* 🔴 detener o eliminar */
+body.tareas-v4354 .tarjeta-plan.tarea #btnStockP2, body.tareas-v4354 .tarjeta-plan.tarea #btnApp_deudas {
+    background: #FFF3C4; color: #7A4F00; border-color: #E0A800; }                                                                  /* 🟡 cuidado */
+
+/* ---------- C2 · Legibilidad en el celular ---------- */
+@media (max-width: 599px) {
+    .prod-v439 > div[style*="flex:1"] > div:first-child { font-size: .97rem !important; }        /* nombre del producto 15,5 px */
+    .prod-v439 > div[style*="flex:1"] > div:nth-child(2) { font-size: .84rem !important; }       /* «$4.500 · Stock: 10» 13,5 px */
+    .prod-v439 > div[style*="flex-shrink:0"][style*="font-size:0.95rem"] { font-size: 1rem !important; }
+    .sinstock-v4354 { font-size: .8125rem; }
+    .cat-v4310 { font-size: .8125rem; letter-spacing: .5px; }
+    .chip-cat { font-size: .875rem; min-height: 40px; padding: 0 14px; display: inline-flex; align-items: center; }
+    body .total-label { font-size: .8125rem; }
+    .pasos-v439 { font-size: .84rem; }
+    .venta-titulo { font-size: .875rem; letter-spacing: .5px; }
+    .btn-limpiar { font-size: .875rem; min-height: 36px; }
+}
+
+/* ---------- C14 · Contraste mínimo 4,5:1 (en todas las pantallas) ---------- */
+.prod-v439 > div[style*="color:var(--lavanda)"] { color: #0D47A1 !important; }                   /* precio en la lista (antes celeste 3,4-3,7) */
+.prod-v439 div[style*="text-align:right"] > div { color: #0D47A1 !important; }                   /* «total $9.000» de la fila elegida */
+.prod-v439 > div[style*="flex:1"] > div:nth-child(2) { color: #546E7A !important; }
+.cat-v4310:not(.venta) { color: #37474F; }
+.ini-v439 { color: #4527A0; }
+.prod-v439.en-venta .ini-v439 { color: #1B5E20; }
+.pasos-v439 span { color: #546E7A; }
+.pasos-v439 .ok { background: #E8F5E9; color: #1B5E20; }
+.pasos-v439 .act { background: #1565C0; color: #fff; }
+.btn-carrito b { background: #C2410C; color: #fff; }                                              /* número del carrito: naranja VAO más oscuro */
+.pm-medio-estado { color: #1565C0; }                                                               /* «Tocar ▾» */
+.btn-limpiar { color: #B71C1C; border-color: #B71C1C; }
+
+/* ---------- C15 · Lugares para tocar de 44-48 px ---------- */
+@media (max-width: 599px) {
+    body .btn-cobrar { min-height: 48px; padding-top: 6px; padding-bottom: 6px; }
+    body .total-bar { padding-top: 3px; padding-bottom: 3px; }
+    .btn-carrito { min-height: 48px; }
+    .btn-cerrar-carrito { width: 44px; height: 44px; font-size: 1.15rem; }
+    body .venta-wrap .btn-qty { width: 44px; height: 44px; font-size: 1.2rem; }
+}
+.modal-cerrar { min-width: 44px; min-height: 44px; }
+.btn-metodo, .cb-rapidos button { min-height: 48px; }
+
+/* ---------- C4 · Verde para avanzar o confirmar (el naranja queda como color de marca) ---------- */
+.btn-cobrar, .btn-ok-confirm, .caja-confirmar .botones .si, #ingBtnGuardar, #ajusteBtn { background: #1B7F37; color: #fff; box-shadow: 0 4px 12px rgba(27,127,55,.35); }
+#overlayPinBtn:not(:disabled) { background: #1B7F37 !important; color: #fff !important; }
+.btn-ok-confirm:disabled, #ingBtnGuardar:disabled, #ajusteBtn:disabled, #overlayPinBtn:disabled { background: #CFD8DC !important; color: #263238 !important; box-shadow: none; opacity: 1; }
+@media (max-width: 599px) {
+    body .btn-cobrar.siguiente { animation: vaoSiguienteV4361 1.1s ease-in-out infinite; }
+}
+@keyframes vaoSiguienteV4361 { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,255,255,.95), 0 0 0 0 rgba(105,240,174,.8); border-color: #fff; }
+                               50% { box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 0 14px 6px rgba(105,240,174,.55); border-color: #B9F6CA; } }
+@media (prefers-reduced-motion: reduce) { body .btn-cobrar.siguiente { animation: none; border-color: #B9F6CA; } }
+
+/* ---------- E3 · Estado de conexión con palabras (lee las clases y el título que el código ya pone; no cambia nada) ---------- */
+#indicadorCarga::after { content: 'Sin conexión'; }
+#indicadorCarga.ok::after { content: 'En línea'; }
+#indicadorCarga.cargando::after, #indicadorCarga[title="Cargando..."]:not(.ok)::after { content: 'Comprobando conexión'; }
+#indicadorCarga[title="Sin sesión"]:not(.ok):not(.cargando)::after { content: 'Sin sesión'; }           /* el servidor contestó: falta el PIN */
+#indicadorCarga[title^="Error:"]:not(.ok):not(.cargando)::after { content: 'Error al cargar'; }        /* el servidor contestó con un error */
+#indicadorCarga::after { color: #fff; font-weight: 800; white-space: nowrap; pointer-events: none; }
+@media (min-width: 600px) {   /* computadora: punto + palabra en línea */
+    #indicadorCarga { width: auto; height: auto; background: none !important; box-shadow: none; animation: none; display: inline-flex; align-items: center; gap: 6px; margin-right: 8px; }
+    #indicadorCarga::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #ff5252; flex-shrink: 0; transition: background .5s; }
+    #indicadorCarga.ok::before { background: #69f0ae; animation: pulsoVerde 2s infinite; }
+    #indicadorCarga.cargando::before { background: #ffb300; animation: parpadeo .8s infinite; }
+    #indicadorCarga::after { font-size: .8rem; line-height: 1; }
+}
+@media (max-width: 599px) {
+    .header { position: relative; min-height: 56px; }
+    .header-right { align-self: flex-start; margin-top: 0; }                                      /* íconos arriba; debajo, a la derecha, la palabra de conexión */
+    #indicadorCarga::after { position: absolute; right: 10px; bottom: 3px; font-size: .75rem; line-height: 1; padding: 1px 6px; border-radius: 999px; background: rgba(0,0,0,.28); }
+}
+
 </style>
 
 <!-- v045.9 · aviso de versión: «se actualizó» y «hay una versión nueva» (vao-version.js + versiones.json) -->
