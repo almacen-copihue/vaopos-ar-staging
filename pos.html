@@ -1667,7 +1667,7 @@ if (!/^[A-Z0-9]{2,10}$/.test(PREFIJO)) {
 
 // ========== CONFIG ==========
 const API_URL  = 'https://script.google.com/macros/s/AKfycbzlfo16ivECUH-qUkjIllj636bK9uE9GuFBxaddKK3KQT06xnrv1BObwlvFQ_3WvY_f/exec';
-const APP_VERSION_TXT = '43.59';   // V43.59: cada pedido que escribe declara pantalla, versión y dispositivo (bitácora del servidor v046.6). V43.58: si no hay conexión al abrir, «No pudimos conectar con VAO» + Intentar nuevamente (antes «Trayendo tus productos…» para siempre); el fiado avisa «No encontramos ese cliente» antes de crear uno nuevo; Salir más visible en el celular · V43.57: la copia de productos que guarda el POS es la lista completa (la usan las otras pantallas para abrir al instante) y la bienvenida dice el nombre del botón de la planilla («Cargar mercadería») · V43.56 (v046.2): navegación en 4 ramas (Productos · Clientes · Ventas · Plata) desde la planilla; 📣 Promociones dentro de Ventas; ⚙️ Mi comercio y 🎙️ Voz arriba; un solo 🔄; «Vendiste hoy» en Caja de hoy · V43.55: sin las etiquetitas P2 / P3 en los botones (pedido de Víctor; el plan se ve en Mi plan y planes.html; los permisos los sigue controlando el servidor) · V43.54: botonera por TAREA desde la planilla (Vender, Productos, Consultas, PRO, Complementos, Mi comercio: nombres, íconos, tarjetas y orden salen de BOTONES_VAO / TARJETAS_VAO; el plan de cada botón, de PLANES_VAO) · ✏️ Corregir productos en P1 · «Sin stock» escrito · cantidad en azul · Hoy con gráfico por medio (P2) · en la computadora botones más grandes y sin «Instalar app» ni Cotizar flotante · VV43.53: con la caja vacía, cartel «Cargá tu primer producto» con botón que abre Ingresar (antes solo decía «Sin productos») y aviso para dejar VAO en la pantalla del celular (Android e iPhone) con el código del comercio · V43.52: banderita 🇨🇱/🇦🇷 en la esquina del círculo del comercio, según la dirección (Chile / Argentina) · V43.51: aviso «VAO POS se actualizó a v…» con la versión completa (antes comparaba solo el 43 y no avisaba desde la V43) y cartel «Hay una versión nueva» (vao-version.js) · V43.50: COBRO ÚNICO = el mixto para todos (abre directo en las tarjetas; la deuda sumada va dentro; transferencia con alias y QR); cotización una vez por día; Clientes en P1; sin Cobro mixto / Monedas en la botonera · V43.49: «Revisar cobro» al instante: las cuentas las hace la app (mismas que el servidor); el servidor las vuelve a controlar al confirmar · V43.48: pesos chilenos y dólares abren vacíos (se paga con billetes; el saldo queda como referencia) · V43.47: pago mixto — cada medio arranca con el saldo (en su moneda) y ✕ para borrar · V43.46: los pasos del cobro a la vista (con el tiempo que midió el servidor, Code.gs v045.7) · V43.45: el pago mixto usa siempre la cotización del servidor (al volver de Mis datos, al abrir el mixto y al revisar) · V43.44: celular — paso 1 «Cobrar →» (acción principal), paso 2 «Siguiente →» con borde que late · V43.43: un solo aviso verde al registrar (el cartel de avance; sin el aviso viejo encima) · V43.42: celular — el botón de la barra dice «Siguiente →» y late (borde) mientras hay productos · V43.41: avance real del cobro con segundos y reintento automático sin duplicar; panel técnico con ?diag=1 · V43.40: el botón del ticket muestra «Preparando… calculando la deuda» y se pone verde cuando está listo · V43.39: la lista de clientes se abre hacia arriba si abajo la tapan el teclado o los botones · V43.38: «Revisando si ya debe» recién al elegir el cliente (no mientras se escribe) · V43.37: el Fiado común no deja confirmar mientras revisa si el cliente ya debe · V43.36: el ticket del Fiado común muestra la deuda total del cliente · V43.35: el buscador de clientes funciona desde la primera letra aunque la lista todavía esté llegando · V43.34: el Fiado común busca el cliente mientras escribís (como Copihue) · V43.33: ticket de WhatsApp estilo Copihue (cómo pagó, vuelto a la deuda, estado de la deuda con números del servidor) · V43.32: PAGO MIXTO estilo Copihue · V43.31: COBRO ÚNICO (un medio o combinado en la misma pantalla, cuenta en centavos igual al servidor, resumen con monedas y equivalentes) + siempre arranca en P1 (pedido V43.30, no estaba en este respaldo) · V43.28: botón Stock en P2 (stock.html) + config.pack2_editor_stock   // lo que se ve en el encabezado (para saber qué versión cargó el celular)
+const APP_VERSION_TXT = '43.60';   // V43.60: volver al POS sin recargar todo: UNA consulta (getArranque, Code.gs v046.7) en lugar de 5; si el catálogo no cambió no se baja de nuevo (huella); con un servidor anterior sigue como antes. V43.59: cada pedido que escribe declara pantalla, versión y dispositivo (bitácora del servidor v046.6). V43.58: si no hay conexión al abrir, «No pudimos conectar con VAO» + Intentar nuevamente (antes «Trayendo tus productos…» para siempre); el fiado avisa «No encontramos ese cliente» antes de crear uno nuevo; Salir más visible en el celular · V43.57: la copia de productos que guarda el POS es la lista completa (la usan las otras pantallas para abrir al instante) y la bienvenida dice el nombre del botón de la planilla («Cargar mercadería») · V43.56 (v046.2): navegación en 4 ramas (Productos · Clientes · Ventas · Plata) desde la planilla; 📣 Promociones dentro de Ventas; ⚙️ Mi comercio y 🎙️ Voz arriba; un solo 🔄; «Vendiste hoy» en Caja de hoy · V43.55: sin las etiquetitas P2 / P3 en los botones (pedido de Víctor; el plan se ve en Mi plan y planes.html; los permisos los sigue controlando el servidor) · V43.54: botonera por TAREA desde la planilla (Vender, Productos, Consultas, PRO, Complementos, Mi comercio: nombres, íconos, tarjetas y orden salen de BOTONES_VAO / TARJETAS_VAO; el plan de cada botón, de PLANES_VAO) · ✏️ Corregir productos en P1 · «Sin stock» escrito · cantidad en azul · Hoy con gráfico por medio (P2) · en la computadora botones más grandes y sin «Instalar app» ni Cotizar flotante · VV43.53: con la caja vacía, cartel «Cargá tu primer producto» con botón que abre Ingresar (antes solo decía «Sin productos») y aviso para dejar VAO en la pantalla del celular (Android e iPhone) con el código del comercio · V43.52: banderita 🇨🇱/🇦🇷 en la esquina del círculo del comercio, según la dirección (Chile / Argentina) · V43.51: aviso «VAO POS se actualizó a v…» con la versión completa (antes comparaba solo el 43 y no avisaba desde la V43) y cartel «Hay una versión nueva» (vao-version.js) · V43.50: COBRO ÚNICO = el mixto para todos (abre directo en las tarjetas; la deuda sumada va dentro; transferencia con alias y QR); cotización una vez por día; Clientes en P1; sin Cobro mixto / Monedas en la botonera · V43.49: «Revisar cobro» al instante: las cuentas las hace la app (mismas que el servidor); el servidor las vuelve a controlar al confirmar · V43.48: pesos chilenos y dólares abren vacíos (se paga con billetes; el saldo queda como referencia) · V43.47: pago mixto — cada medio arranca con el saldo (en su moneda) y ✕ para borrar · V43.46: los pasos del cobro a la vista (con el tiempo que midió el servidor, Code.gs v045.7) · V43.45: el pago mixto usa siempre la cotización del servidor (al volver de Mis datos, al abrir el mixto y al revisar) · V43.44: celular — paso 1 «Cobrar →» (acción principal), paso 2 «Siguiente →» con borde que late · V43.43: un solo aviso verde al registrar (el cartel de avance; sin el aviso viejo encima) · V43.42: celular — el botón de la barra dice «Siguiente →» y late (borde) mientras hay productos · V43.41: avance real del cobro con segundos y reintento automático sin duplicar; panel técnico con ?diag=1 · V43.40: el botón del ticket muestra «Preparando… calculando la deuda» y se pone verde cuando está listo · V43.39: la lista de clientes se abre hacia arriba si abajo la tapan el teclado o los botones · V43.38: «Revisando si ya debe» recién al elegir el cliente (no mientras se escribe) · V43.37: el Fiado común no deja confirmar mientras revisa si el cliente ya debe · V43.36: el ticket del Fiado común muestra la deuda total del cliente · V43.35: el buscador de clientes funciona desde la primera letra aunque la lista todavía esté llegando · V43.34: el Fiado común busca el cliente mientras escribís (como Copihue) · V43.33: ticket de WhatsApp estilo Copihue (cómo pagó, vuelto a la deuda, estado de la deuda con números del servidor) · V43.32: PAGO MIXTO estilo Copihue · V43.31: COBRO ÚNICO (un medio o combinado en la misma pantalla, cuenta en centavos igual al servidor, resumen con monedas y equivalentes) + siempre arranca en P1 (pedido V43.30, no estaba en este respaldo) · V43.28: botón Stock en P2 (stock.html) + config.pack2_editor_stock   // lo que se ve en el encabezado (para saber qué versión cargó el celular)
 const APP_VERSION = 43; // V43.32 (v045.7): PAGO MIXTO estilo Copihue — dos recuadros (a pagar/pagado · recibido/falta-vuelto), tarjetas por medio con «¿Cuánto recibís?», Enter/AGREGAR y ✕ por ingreso; «Tarjeta / Posnet» unifica débito, crédito y QR; «Cobrar deuda del cliente» aparte del mixto y «Aplicar vuelto a deuda» dentro; una deuda no se paga con otro fiado · V43.18: 🗑 vaciar flotante (celular); 🔄 Actualizar en la botonera P1 (base) con aviso; volver del Cotizador sin recargar todo · V43.17: computadora — catálogo y venta lado a lado (el catálogo usa todo el alto) y herramientas en una franja compacta · V43.8: celular «carrito al tocar» — el catálogo ocupa la pantalla; 🛒 (con cantidad) en la barra de Cobrar abre la venta para corregir; 🔍 y 🔄 flotantes; «✏️ Corregir la venta» en Confirmar · V43.7: «Venta actual · Limpiar» solo aparece con productos en el carrito; 📣 comparte el afiche nuevo (og-vao-pos-2.jpg) · V43.6: celular — mini botones P1 · P2 · P3 · ➕ (tocar abre/cierra sus herramientas; arranca cerrado), Mi plan / Salir / ✨ en el encabezado y barra de Cobrar más baja · V43.5: Mi plan igual que planes.html v5.5 (cada tarjeta con sus herramientas y «Incluye ✔ Todo P1 · ✔ Todo P2») · V43.4: con la prueba vencida o en modo consulta, ↩️ Anular queda bloqueado como Ingresar y Ajustar; «Pagar mi plan» → «Elegir mi plan» (el pago lo confirma VAO) · V43.3: «✨ P3 PRO» abre su propia ventana (precio, las 7 herramientas que suma con su explicación, Pedir por WhatsApp y Comparar planes) · V43.2: botones ocultos por el comercio (P2/P3, Mis datos → ⚙️ Ajustes) y cotización propia con fecha (aviso a los 7 días) · en el celular las tarjetas se pliegan (una abierta, las demás en una línea con sus íconos; se recuerda cuál) · pastilla dorada «✨ P3 PRO» que abre Mi plan para quien no tiene P3 · V43.1: «Mi plan» con tarjetas (P2 abraza a P1, P3 abraza a P2; P2 recomendado; tu plan marcado) · V43 (v044.1): botonera desde la MATRIZ CENTRAL de aplicaciones del servidor (un botón por aplicación y su destino); Clientes abre clientes.html (antes Fiados), Mis datos abre misdatos.html e Inventario abre inventario.html (antes los dos abrían la misma ventana); tarjeta P3 PRO (paquete completo) y tarjeta ➕ Complementos (Cobro mixto, Monedas, Juego); Mi plan con P1/P2/P3 PRO y lo que suma cada uno · V42 (v044): la tarjeta P3 muestra cada complemento contratado (cotización, compras, salidas, finanzas, mis deudas, egresos, juego, voz) y abre su pantalla; P2 suma ↩️ Anular venta; 💳 Mi plan coherente (nombres del servidor, sin «Pagar» si el pago en línea está apagado: se pide a VAO) · V41 (v043): las funciones se muestran en TARJETAS por plan — P1 · Esencial, P2 · Gestión y P3 · Complementos — cada una con título, descripción y sus botones; solo las contratadas (sin tarjetas vacías ni botones bloqueados); en celular se apilan · V40 (v043): la barra se arma por plan — P1 Esencial (Ingresar, Hoy, Fiados) y P2 Gestión (Ajustar, Reportes) en grupos; se ve solo lo contratado y habilitado; 🔀 Mixto solo con el complemento Cobro avanzado; ✔️ Revisar inventario solo con P2; 💳 Mi plan muestra tu plan, complementos y vencimiento y permite pedir cambios por WhatsApp · V39: 🔀 Mixto (solo si VAO prende el cobro avanzado): varios medios, monedas, vuelto, fiar lo que falta o cobrar deuda, con Revisar antes de cobrar y reintento sin duplicar; Hoy muestra la caja del servidor (todos los equipos); Mis datos → ✔️ Revisar inventario (solo lectura) · V38: al fiar avisa si el cliente ya debe (solo lectura, no bloquea) · V37: sin 🏠 en el encabezado (cerraba la sesión); Salir pide confirmación; '¿Perdiste o te robaron el celular?' en la pantalla del PIN · V36: PIN oculto ●●●●●● con 👁️; 📣 Compartir con el afiche (menú del celular: elegís WhatsApp Business); PIN: cierra el teclado y muestra ⏳ Verificando visible arriba; aviso único de versión nueva · V35: 📣 comparte planes.html?v=N (WhatsApp guarda la vista previa vieja de un link ya enviado) · V34: botón 💬 Soporte por WhatsApp a VAO Sistemas (encabezado y pantalla del PIN) · V33: app instalable (manifest + service worker sin copias) y recuerda el último comercio · V32: el Historial se abre SOLO (cierra Mis datos antes; en algunos celulares quedaba tapado) · V31: 🕵️ Historial de cambios (solo lectura, backend v040.4) · V30: búsqueda por TODAS las palabras
 const HOY_KEY    = 'vao_ventas_' + PREFIJO + '_' + new Date().toISOString().slice(0, 10);
 const CARRITO_KEY= 'vao_carrito_' + PREFIJO;
@@ -2090,7 +2090,8 @@ function _pintarRapidoV4318_(token) {
         generarToolbarSegunPacks(CONFIG_ACTUAL); mxMostrarBoton(); ocultarOverlayPin();
         mostrarEstadoPrueba(CONFIG_ACTUAL.estadoPrueba); aplicarModoConsulta(CONFIG_ACTUAL.modoConsulta);
         productos = pr.productos.filter(p => p.name && p.price > 0);
-        renderVenta(); if (listaTodosAbierta) renderListaTodos(); _fotosCargarV0451_();
+        _fotosDesdeCopiaV4360_(token);   // V43.60: sin consulta (antes fotosEstado acá y otra vez después)
+        renderVenta(); if (listaTodosAbierta) renderListaTodos();
         window.__pintadoRapidoV4318 = true; return true;
     } catch (e) { return false; }
 }
@@ -2138,10 +2139,16 @@ async function verificarSesionCliente() {
     if (!token) { mostrarFormularioPin(); return; }
     setTimeout(() => _pintarRapidoV4318_(token), 0);   // V43.18
     try {
-        const url = API_URL + '?action=getConfig&prefijo=' + PREFIJO + '&data=' + encodeURIComponent(JSON.stringify({ token: token, modoConsulta: true })); // V25
-        const d = await _leerArranqueV4358_(url);   // V43.58 (C3): con tiempo límite y un reintento (antes podía esperar para siempre)
+        const ind60 = document.getElementById('indicadorCarga'); ind60.classList.remove('ok'); ind60.classList.add('cargando'); ind60.title = 'Conectando…';
+        let d = await _leerArranqueV4358_(_urlArranqueV4360_(token));   // V43.60: configuración + catálogo (si cambió) + comercio + fotos en UNA consulta
+        const viejo60 = !!(d && d.error && /no reconocida/i.test(d.error));
+        if (viejo60) {   // Code.gs anterior a v046.7: exactamente como antes
+            const url = API_URL + '?action=getConfig&prefijo=' + PREFIJO + '&data=' + encodeURIComponent(JSON.stringify({ token: token, modoConsulta: true })); // V25
+            d = await _leerArranqueV4358_(url);   // V43.58 (C3): con tiempo límite y un reintento (antes podía esperar para siempre)
+        }
         _conexionOkV4358_();
         if (d.error) {
+            { const i60 = document.getElementById('indicadorCarga'); i60.classList.remove('cargando'); i60.title = 'Sin sesión'; }   // V43.60
             localStorage.removeItem(TOKEN_KEY);
             try { sessionStorage.removeItem('vao_snapcfg_' + PREFIJO); sessionStorage.removeItem('vao_snapprod_' + PREFIJO); } catch (e) {}   // V43.18
             if (window.__pintadoRapidoV4318) { document.getElementById('overlayPin').style.display = ''; productos = []; renderVenta(); if (listaTodosAbierta) renderListaTodos(); }   // V43.18: la copia rápida no reemplaza al PIN
@@ -2154,7 +2161,7 @@ async function verificarSesionCliente() {
             generarToolbarSegunPacks(CONFIG_ACTUAL);
             mxMostrarBoton(); // V39
             ocultarOverlayPin();
-            cargarDatosVendedor(); // V21: nombre/alias del negocio, ya con sesión
+            if (!viejo60 && d.arranque) _aplicarVendedorV4360_(d.vendedor); else cargarDatosVendedor(); // V21: nombre/alias del negocio, ya con sesión · V43.60: viene en el arranque
             mostrarEstadoPrueba(CONFIG_ACTUAL.estadoPrueba); // V23
             aplicarModoConsulta(CONFIG_ACTUAL.modoConsulta); // V25: vencido o suspendido → solo lectura
             mpRetornoSiCorresponde(); // V29: volviendo de Mercado Pago
@@ -2162,7 +2169,7 @@ async function verificarSesionCliente() {
             // Paso 11: el catálogo (con costos y proveedores) recién se
             // pide una vez que la sesión quedó confirmada como válida —
             // antes se pedía en el INIT del script, sin esperar el login.
-            cargarProductos().then(function () {
+            (viejo60 || !d.arranque ? cargarProductos() : _productosDeArranqueV4360_(d)).then(function () {   // V43.60: los productos ya vinieron (o no cambiaron)
                 programarRecordatorioCierre();
                 sincronizarCarritoConProductos();
                 verificarPendientesAlIniciar(); // V22 (B1)
@@ -2170,6 +2177,7 @@ async function verificarSesionCliente() {
         }
     } catch (e) {
         // sin conexión: no bloqueamos al cliente por falta de red si ya tenía token
+        { const i60 = document.getElementById('indicadorCarga'); i60.classList.remove('cargando'); i60.title = 'Error de conexión'; }   // V43.60
         ocultarOverlayPin();
         cargarDatosVendedor(); // V21: si la red vuelve, igual completa nombre y alias
         _sinConexionV4358_(verificarSesionCliente);   // V43.58 (C3): antes quedaba «Trayendo tus productos…» para siempre
@@ -2324,8 +2332,11 @@ function cargarDatosVendedor() {
     const url = API_URL + '?action=getVendedores&prefijo=' + PREFIJO +
         '&data=' + encodeURIComponent(JSON.stringify({ token: _tokenActual() }));
     return fetch(url, { redirect:'follow' }).then(r => r.json()).then(data => {
-    const v = ((data && data.vendedores) || []).find(v => v.prefijo === PREFIJO);
-    if (v) {
+    _aplicarVendedorV4360_(((data && data.vendedores) || []).find(v => v.prefijo === PREFIJO));
+    }).catch(() => {});
+}
+function _aplicarVendedorV4360_(v) {   // V43.60: lo que hacía cargarDatosVendedor con la respuesta (igual), para usarlo también con el arranque
+    if (v && v.prefijo === PREFIJO) {
         vendedorActual = v;
         document.getElementById('headerTitulo').textContent = v.nombre;
         document.getElementById('headerSub').textContent = 'VAO Sistemas · v' + APP_VERSION_TXT;
@@ -2336,7 +2347,6 @@ function cargarDatosVendedor() {
             new QRCode(qrCanv, { text: v.aliasPago, width:180, height:180, colorDark:'#1E88E5', colorLight:'#ffffff', correctLevel: QRCode.CorrectLevel.M });
         }
     }
-    }).catch(() => {});
 }
 
 
@@ -2377,6 +2387,62 @@ function mostrarToast(msg, tipo) {
 }
 
 // ========== CARGAR PRODUCTOS ==========
+// ===== V43.60 · volver y abrir sin recargar todo (Code.gs v046.7: getArranque) =====
+// Una sola consulta de SOLO LECTURA: configuración (mismo control de sesión) + comercio + fotos + catálogo. El POS manda la huella
+// de la lista que ya tiene: si en el servidor es la misma, no se baja de nuevo (es idéntica). Si cambió (otro equipo, la planilla,
+// una venta), llega la lista nueva completa. El botón 🔄 sigue bajando todo, como siempre.
+function _urlArranqueV4360_(token, liviano) {   // liviano = vuelta con «atrás»: solo el catálogo con huella (lo mismo que se pedía antes, sin bajarlo si no cambió)
+    const sp = _snapV4318_('vao_snapprod_');
+    const huella = sp && sp.huella && Array.isArray(sp.productos) && sp.productos.length ? sp.huella : '';
+    const q = { token: token, modoConsulta: true, huella: huella }; if (liviano) q.liviano = true;
+    return API_URL + '?action=getArranque&prefijo=' + PREFIJO + '&data=' + encodeURIComponent(JSON.stringify(q));
+}
+function _fotosDesdeCopiaV4360_(token) {
+    try {
+        const s = JSON.parse(sessionStorage.getItem('vao_snapfot_' + PREFIJO) || 'null');
+        if (!s || s.tok !== token || !s.est || !s.est.permitido) return;
+        if (!FOTOS_V0451.estado) FOTOS_V0451.estado = s.est;
+        if (!Object.keys(FOTOS_V0451.minis).length) FOTOS_V0451.minis = JSON.parse(localStorage.getItem(_cacheFotosKeyV0451()) || '{}') || {};
+    } catch (e) {}
+}
+async function _productosDeArranqueV4360_(d) {
+    const ind = document.getElementById('indicadorCarga');
+    if (!Array.isArray(d.productos) && !d.productosSinCambios) return cargarProductos();
+    if (d.productosSinCambios) {
+        const sp = _snapV4318_('vao_snapprod_');
+        if (!sp || sp.huella !== d.huellaProductos || !Array.isArray(sp.productos)) return cargarProductos();   // no hay copia segura: se baja todo
+        productos = sp.productos.filter(p => p.name && p.price > 0);   // la copia es idéntica a lo que tiene el servidor (misma huella)
+        _guardarSnapV4318_('vao_snapprod_', sp);                        // confirmada recién: vale otros 30 minutos
+    } else {
+        productos = d.productos.filter(p => p.name && p.price > 0);
+        _guardarSnapV4318_('vao_snapprod_', { productos: d.productos, completo: true, huella: d.huellaProductos });
+    }
+    ind.classList.remove('cargando'); ind.classList.add('ok');
+    ind.title = productos.length + ' productos · ' + (d.productosSinCambios ? 'sin cambios' : 'actualizados') + ' ' + new Date().toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' });
+    renderVenta();
+    if (listaTodosAbierta) renderListaTodos(true);
+    if (d.fotosEstado) _fotosCargarV0451_(d.fotosEstado);                      // vino con el arranque
+    else if (!d.productosSinCambios || !FOTOS_V0451.estado) _fotosCargarV0451_();   // cambió el catálogo (o no hay estado): se revisan las fotos
+}
+async function _revisarAlVolverV4360_() {   // el navegador devolvió el POS tal como estaba (carrito incluido): solo se confirma con el servidor
+    const token = _tokenActual(); if (!token) return;
+    const ind = document.getElementById('indicadorCarga');
+    ind.classList.remove('ok'); ind.classList.add('cargando'); ind.title = 'Revisando cambios…';
+    let d;
+    try { d = await _leerArranqueV4358_(_urlArranqueV4360_(token, true)); }
+    catch (e) { ind.classList.remove('cargando'); ind.title = 'Error de conexión'; _sinConexionV4358_(_revisarAlVolverV4360_); return; }
+    _conexionOkV4358_();
+    if (d && d.error && /no reconocida/i.test(d.error)) return cargarProductos();   // Code.gs anterior a v046.7: como antes
+    if (d && d.error && /Sesi[oó]n/i.test(d.error)) {   // la sesión venció mientras miraba otra pantalla: se pide el PIN (antes, por este camino, solo salía un aviso rojo)
+        ind.classList.remove('cargando'); ind.title = 'Sin sesión';
+        localStorage.removeItem(TOKEN_KEY);
+        try { sessionStorage.removeItem('vao_snapcfg_' + PREFIJO); sessionStorage.removeItem('vao_snapprod_' + PREFIJO); } catch (e) {}
+        document.getElementById('overlayPin').style.display = ''; productos = []; renderVenta(); if (listaTodosAbierta) renderListaTodos();   // el carrito guardado no se toca
+        mostrarFormularioPin(d.error); return;
+    }
+    if (!d || d.error || !d.arranque) { ind.classList.remove('cargando'); return verificarSesionCliente(); }   // otro aviso: el camino de siempre
+    await _productosDeArranqueV4360_(d);   // como antes: al volver con «atrás» se confirma el catálogo (la configuración se confirma al abrir el POS)
+}
 async function cargarProductos(manual) {   // V43.18: manual = lo pidió el comerciante (🔄): se avisa al terminar
     const btnR = document.getElementById('btnRecargar');
     if (btnR) { btnR.textContent = '⏳'; btnR.disabled = true; }
@@ -2398,7 +2464,7 @@ async function cargarProductos(manual) {   // V43.18: manual = lo pidió el come
         }
         const arr = data.productos || [];
         productos = arr.filter(p => p.name && p.price > 0);
-        _guardarSnapV4318_('vao_snapprod_', { productos: arr, completo: true });   // V43.18: arranque rápido al volver · V43.57: lista completa (el POS la filtra al leerla; Bajas y Juego la usan tal cual)
+        _guardarSnapV4318_('vao_snapprod_', { productos: arr, completo: true, huella: data.huella || '' });   // V43.60: + huella (Code.gs v046.7)   // V43.18: arranque rápido al volver · V43.57: lista completa (el POS la filtra al leerla; Bajas y Juego la usan tal cual)
         ind.classList.remove('cargando'); ind.classList.add('ok');
         ind.title = productos.length + ' productos';
         if (btnR) { btnR.textContent = '🔄'; btnR.disabled = false; } finP1();
@@ -2690,12 +2756,13 @@ function _guardarCacheFotosV0451_() {
     try { localStorage.setItem(_cacheFotosKeyV0451(), JSON.stringify(FOTOS_V0451.minis)); }
     catch (e) { try { localStorage.removeItem(_cacheFotosKeyV0451()); } catch (e2) {} }   // sin lugar: quedan solo en memoria
 }
-async function _fotosCargarV0451_() {
+async function _fotosCargarV0451_(estYa) {   // V43.60: estYa = el estado que ya vino con el arranque (no se vuelve a pedir)
     if (FOTOS_V0451.cargando) return; FOTOS_V0451.cargando = true;
     try {
-        const est = await _llamarAPI('fotosEstado', { token: _tokenActual() });
+        const est = (estYa && estYa.success) ? estYa : await _llamarAPI('fotosEstado', { token: _tokenActual() });
         if (!est || !est.success) return;
         FOTOS_V0451.estado = est;
+        try { sessionStorage.setItem('vao_snapfot_' + PREFIJO, JSON.stringify({ tok: _tokenActual(), est: { success: true, permitido: !!est.permitido }, t: Date.now() })); } catch (e) {}   // V43.60
         if (!est.permitido) { FOTOS_V0451.minis = {}; return; }
         if (!Object.keys(FOTOS_V0451.minis).length) { try { FOTOS_V0451.minis = JSON.parse(localStorage.getItem(_cacheFotosKeyV0451()) || '{}') || {}; } catch (e) { FOTOS_V0451.minis = {}; } }
         const conFoto = {}; productos.forEach(p => { if (p.foto && p.codigo) conFoto[String(p.codigo).trim().toUpperCase()] = p.foto; });
@@ -2907,7 +2974,7 @@ function cerrarMisFotosV0451() { document.getElementById('modalMisFotos').classL
 // ===== V43.8 (celular): «carrito al tocar» =====
 window.addEventListener('pageshow', function (e) {   // V43.18: vuelta instantánea desde Cotizador y demás pantallas
     if (e.persisted && typeof PREFIJO !== 'undefined' && PREFIJO && _tokenActual()) {
-        try { cargarProductos(); } catch (x) {}
+        try { _revisarAlVolverV4360_(); } catch (x) {}   // V43.60: antes cargarProductos() (bajaba los 996 productos siempre)
         try { if (localStorage.getItem('vao_cot_cambio_' + PREFIJO)) { localStorage.removeItem('vao_cot_cambio_' + PREFIJO); _refrescarCobroV4345_(); } } catch (x) {}   // V43.50: solo si en Mis datos se cambió la cotización (antes: siempre)
         // V43.22: al volver siempre mostrar P1 en mobile (el usuario ya usó otra pantalla, vuelve al punto de partida)
         if (window.matchMedia && window.matchMedia('(max-width: 599px)').matches) {
