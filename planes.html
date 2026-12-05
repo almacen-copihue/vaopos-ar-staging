@@ -598,9 +598,27 @@ function pintarResumen() {
   comps.forEach(c => { const n = precioNum(c.precioRegular, c.precioLanzamiento, !!PROMO); total = (total === null || n === null) ? null : total + n; });
   const lin = (a, b) => '<div class="linea"><span>' + esc(a) + '</span><span>' + esc(b) + '</span></div>';
   r.innerHTML = lin(p.nombre, precioTxt(p.precioRegular, p.precioLanzamiento, p.conPromo)) + comps.map(c => lin('+ ' + c.nombre, precioTxt(c.precioRegular, c.precioLanzamiento, !!PROMO))).join('') +
-    '<div class="linea total"><span>TOTAL MENSUAL</span><span>' + (total === null ? 'a confirmar' : pesos(total)) + '</span></div>' +
+    '<div class="linea total"><span>TOTAL MENSUAL</span><span>' + (total === null ? 'a confirmar' : pesos(total)) + '</span></div>' + sugProHTML511(p, comps, total) +
     '<div class="cond">Empezás con la prueba gratis (sin tarjeta). Tu elección queda anotada con tu solicitud. Al terminar la prueba, VAO Sistemas te envía el contrato con estas condiciones y el plan se activa cuando confirma tu pago. ' +
     (total === null ? 'Algún precio todavía no está publicado: te lo confirmamos antes de cobrar. ' : '') + 'Podés cambiar la elección cuando quieras antes de pagar.</div>';
+}
+// 5.11: recomendación de P3 PRO. Costo con P3 = precio de P3 + los complementos elegidos que P3 no incluye. Si falta un precio, no se muestra.
+function sugProHTML511(p, comps, total) {
+  if (!p || (p.codigo !== 'BASICO' && p.codigo !== 'PRO') || total === null || !comps.length) return '';
+  if (comps.some(c => typeof c.incluidoEnP3 !== 'boolean')) return '';   // servidor anterior: no se sabe qué incluye P3
+  const p3 = PLANES.find(x => x.codigo === 'PLUS'); if (!p3 || p3.contratable === false) return '';
+  let conP3 = precioNum(p3.precioRegular, p3.precioLanzamiento, p3.conPromo);
+  comps.filter(c => !c.incluidoEnP3).forEach(c => { const n = precioNum(c.precioRegular, c.precioLanzamiento, !!PROMO); conP3 = (conP3 === null || n === null) ? null : conP3 + n; });
+  if (conP3 === null || total < conP3) return '';
+  const msg = total === conP3 ? 'Por el mismo precio puedes tener el plan PRO con todas sus funciones. ¿Quieres conocerlo?'
+                              : 'Con el plan PRO pagarías ' + pesos(total - conP3) + ' menos por mes y tendrías todas sus funciones. ¿Quieres conocerlo?';
+  return '<div class="sugpro511" style="margin-top:10px;padding:12px;border-radius:12px;background:#FFF8E1;border:1.5px solid #D4A017;color:#3E2A00;">' +
+    '<div style="font-weight:800;">💡 ' + esc(msg) + '</div><div class="cond" style="margin:4px 0 8px;">Con ' + esc(p3.nombre) + ': ' + pesos(conP3) + ' por mes. No se cambia nada solo: elegís vos.</div>' +
+    '<button type="button" class="btn btn-claro" onclick="conocerP3_511()">Conocer ' + esc(p3.nombre) + '</button></div>';
+}
+function conocerP3_511() {   // lleva a la comparación de planes existente (tarjeta P3 PRO)
+  const c = document.querySelector('#planes [data-plan="PLUS"]'); if (!c) return;
+  c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.style.boxShadow = '0 0 0 3px #D4A017'; setTimeout(() => { c.style.boxShadow = ''; }, 2500);
 }
 async function anotarEleccion(silencioso) {
   if (!solicitudId || !ELECCION.plan || !CATALOGO) return;
@@ -795,7 +813,7 @@ cargarPlanes().then(retomar);
 </script>
 <!-- v045.9 · aviso de versión: «se actualizó» y «hay una versión nueva» (vao-version.js + versiones.json) -->
 <script>
-window.VAO_PAGINA = { id: 'planes', nombre: 'Planes', version: '5.10' };   // 5.10: nombres y descripción de cada plan desde la planilla (PLANES_VAO)
+window.VAO_PAGINA = { id: 'planes', nombre: 'Planes', version: '5.11' };   // 5.11 (servidor v046.8): si P1/P2 + complementos cuesta igual o más que P3 PRO, se recomienda P3 en el resumen ·   // 5.10: nombres y descripción de cada plan desde la planilla (PLANES_VAO)
 </script>
 <script src="vao-version.js"></script>
 </body>

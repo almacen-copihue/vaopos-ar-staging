@@ -1304,13 +1304,14 @@ body::before { content: 'SISTEMA DE PRUEBAS · STAGING'; flex: none; order: -1; 
         <button class="btn-limpiar" onclick="limpiarVenta()">🗑 Limpiar</button>
         <button type="button" class="btn-cerrar-carrito" onclick="toggleCarritoV438(false)" aria-label="Cerrar la venta actual">✕</button>
     </div>
-    <div class="pasos-v439"><span class="ok">1 Elegir</span><span class="act">2 Revisar</span><span>3 Cobrar</span></div>   <!-- V43.9 (celular) -->
+    <nav class="pasos-v439 pasos-panel" aria-label="Etapas de la venta"><button type="button" data-paso="1" onclick="irPasoV4364(1)"><span class="n">1</span>Elegir</button><button type="button" data-paso="2" onclick="irPasoV4364(2)"><span class="n">2</span>Revisar</button><button type="button" data-paso="3" onclick="irPasoV4364(3)"><span class="n">3</span>Cobrar</button></nav>   <!-- V43.64: navegador (antes, texto fijo V43.9) -->
     <div id="listaVenta"></div>
 </div>
 </div><!-- /cuerpo-v4317 -->
 
 <!-- TOTAL BAR -->
 <div class="total-bar">
+    <nav class="pasos-v439 pasos-barra" aria-label="Etapas de la venta"><button type="button" data-paso="1" onclick="irPasoV4364(1)"><span class="n">1</span>Elegir</button><button type="button" data-paso="2" onclick="irPasoV4364(2)"><span class="n">2</span>Revisar</button><button type="button" data-paso="3" onclick="irPasoV4364(3)"><span class="n">3</span>Cobrar</button></nav>   <!-- V43.64: navegador visible también en el catálogo (celular) -->
     <button type="button" class="btn-vaciar" id="btnVaciarV4315" style="display:none" onclick="limpiarVenta()" aria-label="Vaciar el carrito" title="Vaciar el carrito">🗑</button>   <!-- V43.15: vaciar, función base (todos los planes) -->
     <button type="button" class="btn-carrito" id="btnCarrito" onclick="toggleCarritoV438()" aria-label="Ver la venta actual">🛒<b id="carritoN">0</b></button>   <!-- V43.8 (celular) -->
     <div class="total-txt">
@@ -1332,7 +1333,7 @@ body::before { content: 'SISTEMA DE PRUEBAS · STAGING'; flex: none; order: -1; 
             <button class="modal-cerrar" onclick="cerrarConfirm()">✕</button>
         </div>
         <div style="overflow-y:auto;flex:1;min-height:0;">
-        <div class="pasos-v439"><span class="ok">1 Elegir</span><span class="ok">2 Revisar</span><span class="act">3 Cobrar</span></div>   <!-- V43.9 (celular) -->
+        <nav class="pasos-v439 pasos-modal" aria-label="Etapas de la venta"><button type="button" data-paso="1" onclick="irPasoV4364(1)"><span class="n">1</span>Elegir</button><button type="button" data-paso="2" onclick="irPasoV4364(2)"><span class="n">2</span>Revisar</button><button type="button" data-paso="3" onclick="irPasoV4364(3)"><span class="n">3</span>Cobrar</button></nav>   <!-- V43.64: navegador (antes, texto fijo V43.9) -->
         <div class="confirm-resumen-v439" id="confirmResumenV439"></div>
         <div class="confirm-items" id="confirmItems"></div>
         <button type="button" class="btn-corregir-v438" onclick="corregirVentaV438()">✏️ <span class="txt-corregir">Corregir la venta (cantidades, precios, quitar)</span></button>
@@ -1573,6 +1574,7 @@ body::before { content: 'SISTEMA DE PRUEBAS · STAGING'; flex: none; order: -1; 
             <div id="ajustePanel" style="display:none;padding-top:12px;">
                 <div class="aviso-borrador" id="ajusteBorradorAviso" style="display:none;"><span id="ajusteBorradorTxt">📝 Recuperé lo que estabas escribiendo</span><button onclick="descartarBorradorAjuste()">🗑 Empezar de cero</button></div>
                 <div id="ajusteNombre" style="font-family:'Playfair Display',serif;font-size:1rem;font-weight:700;color:var(--lavanda-dark);margin-bottom:4px;"></div>
+                <button type="button" class="foto-btn" id="ajusteFotoBtnV4365" style="display:none;padding:8px 12px;margin:2px 0 8px;" onclick="fotoDesdeAjusteV4365()">📷 Foto del producto</button>
                 <div id="ajusteStockActual" style="font-size:0.82rem;color:var(--gris);margin-bottom:14px;"></div>
                 <div class="form-grupo">
                     <label class="form-label">Código (NE###)</label>
@@ -1696,7 +1698,7 @@ if (!/^[A-Z0-9]{2,10}$/.test(PREFIJO)) {
 
 // ========== CONFIG ==========
 const API_URL  = 'https://script.google.com/macros/s/AKfycbzlfo16ivECUH-qUkjIllj636bK9uE9GuFBxaddKK3KQT06xnrv1BObwlvFQ_3WvY_f/exec';
-const APP_VERSION_TXT = '43.62';   // V43.62 (etapa 3): cabecera compacta (nombre en DM Sans, estado con palabras, Ayuda · Menú · Salir con texto), menú dentro del POS, «Más» en la computadora, ramas 2 × 2 en la computadora, Términos en la misma pestaña, franja STAGING, Buscar como chip, Presupuesto en Ventas también en el celular y ningún botón flotante sobre la lista. Solo presentación: mismas funciones, permisos y destinos. · V43.61: pestañas fijas en el celular (tocar una pestaña abierta la deja abierta), letra más grande, contraste 4,5:1, botones de 44-48 px, verde para avanzar, estado de conexión con palabras y pasos Elegir · Revisar · Cobrar. Solo presentación: misma lógica, mismos botones y destinos. · V43.60: volver al POS sin recargar todo: UNA consulta (getArranque, Code.gs v046.7) en lugar de 5; si el catálogo no cambió no se baja de nuevo (huella); con un servidor anterior sigue como antes. V43.59: cada pedido que escribe declara pantalla, versión y dispositivo (bitácora del servidor v046.6). V43.58: si no hay conexión al abrir, «No pudimos conectar con VAO» + Intentar nuevamente (antes «Trayendo tus productos…» para siempre); el fiado avisa «No encontramos ese cliente» antes de crear uno nuevo; Salir más visible en el celular · V43.57: la copia de productos que guarda el POS es la lista completa (la usan las otras pantallas para abrir al instante) y la bienvenida dice el nombre del botón de la planilla («Cargar mercadería») · V43.56 (v046.2): navegación en 4 ramas (Productos · Clientes · Ventas · Plata) desde la planilla; 📣 Promociones dentro de Ventas; ⚙️ Mi comercio y 🎙️ Voz arriba; un solo 🔄; «Vendiste hoy» en Caja de hoy · V43.55: sin las etiquetitas P2 / P3 en los botones (pedido de Víctor; el plan se ve en Mi plan y planes.html; los permisos los sigue controlando el servidor) · V43.54: botonera por TAREA desde la planilla (Vender, Productos, Consultas, PRO, Complementos, Mi comercio: nombres, íconos, tarjetas y orden salen de BOTONES_VAO / TARJETAS_VAO; el plan de cada botón, de PLANES_VAO) · ✏️ Corregir productos en P1 · «Sin stock» escrito · cantidad en azul · Hoy con gráfico por medio (P2) · en la computadora botones más grandes y sin «Instalar app» ni Cotizar flotante · VV43.53: con la caja vacía, cartel «Cargá tu primer producto» con botón que abre Ingresar (antes solo decía «Sin productos») y aviso para dejar VAO en la pantalla del celular (Android e iPhone) con el código del comercio · V43.52: banderita 🇨🇱/🇦🇷 en la esquina del círculo del comercio, según la dirección (Chile / Argentina) · V43.51: aviso «VAO POS se actualizó a v…» con la versión completa (antes comparaba solo el 43 y no avisaba desde la V43) y cartel «Hay una versión nueva» (vao-version.js) · V43.50: COBRO ÚNICO = el mixto para todos (abre directo en las tarjetas; la deuda sumada va dentro; transferencia con alias y QR); cotización una vez por día; Clientes en P1; sin Cobro mixto / Monedas en la botonera · V43.49: «Revisar cobro» al instante: las cuentas las hace la app (mismas que el servidor); el servidor las vuelve a controlar al confirmar · V43.48: pesos chilenos y dólares abren vacíos (se paga con billetes; el saldo queda como referencia) · V43.47: pago mixto — cada medio arranca con el saldo (en su moneda) y ✕ para borrar · V43.46: los pasos del cobro a la vista (con el tiempo que midió el servidor, Code.gs v045.7) · V43.45: el pago mixto usa siempre la cotización del servidor (al volver de Mis datos, al abrir el mixto y al revisar) · V43.44: celular — paso 1 «Cobrar →» (acción principal), paso 2 «Siguiente →» con borde que late · V43.43: un solo aviso verde al registrar (el cartel de avance; sin el aviso viejo encima) · V43.42: celular — el botón de la barra dice «Siguiente →» y late (borde) mientras hay productos · V43.41: avance real del cobro con segundos y reintento automático sin duplicar; panel técnico con ?diag=1 · V43.40: el botón del ticket muestra «Preparando… calculando la deuda» y se pone verde cuando está listo · V43.39: la lista de clientes se abre hacia arriba si abajo la tapan el teclado o los botones · V43.38: «Revisando si ya debe» recién al elegir el cliente (no mientras se escribe) · V43.37: el Fiado común no deja confirmar mientras revisa si el cliente ya debe · V43.36: el ticket del Fiado común muestra la deuda total del cliente · V43.35: el buscador de clientes funciona desde la primera letra aunque la lista todavía esté llegando · V43.34: el Fiado común busca el cliente mientras escribís (como Copihue) · V43.33: ticket de WhatsApp estilo Copihue (cómo pagó, vuelto a la deuda, estado de la deuda con números del servidor) · V43.32: PAGO MIXTO estilo Copihue · V43.31: COBRO ÚNICO (un medio o combinado en la misma pantalla, cuenta en centavos igual al servidor, resumen con monedas y equivalentes) + siempre arranca en P1 (pedido V43.30, no estaba en este respaldo) · V43.28: botón Stock en P2 (stock.html) + config.pack2_editor_stock   // lo que se ve en el encabezado (para saber qué versión cargó el celular)
+const APP_VERSION_TXT = '43.65';   // V43.65 (servidor v046.9): (F2) foto que no se guarda: dice el motivo real (falta autorizar Drive · Drive no respondió · no se pudo anotar) o, si se cortó internet, que el resultado es INCIERTO; la foto y su ajuste quedan en pantalla y «🔁 Reintentar» usa el mismo número de operación (no duplica). (Q1) Quitar fondo desactivado: no se muestra el contador ni el botón ✨ si el plan no lo tiene. (M1) Mantener apretado un producto abre «Ajuste rápido» con ese producto ya elegido; la foto sigue en la ficha y en un botón 📷 dentro de Ajuste rápido; en la computadora, la ficha (clic derecho) tiene «🏷️ Cambiar precio».
 const APP_VERSION = 43; // V43.32 (v045.7): PAGO MIXTO estilo Copihue — dos recuadros (a pagar/pagado · recibido/falta-vuelto), tarjetas por medio con «¿Cuánto recibís?», Enter/AGREGAR y ✕ por ingreso; «Tarjeta / Posnet» unifica débito, crédito y QR; «Cobrar deuda del cliente» aparte del mixto y «Aplicar vuelto a deuda» dentro; una deuda no se paga con otro fiado · V43.18: 🗑 vaciar flotante (celular); 🔄 Actualizar en la botonera P1 (base) con aviso; volver del Cotizador sin recargar todo · V43.17: computadora — catálogo y venta lado a lado (el catálogo usa todo el alto) y herramientas en una franja compacta · V43.8: celular «carrito al tocar» — el catálogo ocupa la pantalla; 🛒 (con cantidad) en la barra de Cobrar abre la venta para corregir; 🔍 y 🔄 flotantes; «✏️ Corregir la venta» en Confirmar · V43.7: «Venta actual · Limpiar» solo aparece con productos en el carrito; 📣 comparte el afiche nuevo (og-vao-pos-2.jpg) · V43.6: celular — mini botones P1 · P2 · P3 · ➕ (tocar abre/cierra sus herramientas; arranca cerrado), Mi plan / Salir / ✨ en el encabezado y barra de Cobrar más baja · V43.5: Mi plan igual que planes.html v5.5 (cada tarjeta con sus herramientas y «Incluye ✔ Todo P1 · ✔ Todo P2») · V43.4: con la prueba vencida o en modo consulta, ↩️ Anular queda bloqueado como Ingresar y Ajustar; «Pagar mi plan» → «Elegir mi plan» (el pago lo confirma VAO) · V43.3: «✨ P3 PRO» abre su propia ventana (precio, las 7 herramientas que suma con su explicación, Pedir por WhatsApp y Comparar planes) · V43.2: botones ocultos por el comercio (P2/P3, Mis datos → ⚙️ Ajustes) y cotización propia con fecha (aviso a los 7 días) · en el celular las tarjetas se pliegan (una abierta, las demás en una línea con sus íconos; se recuerda cuál) · pastilla dorada «✨ P3 PRO» que abre Mi plan para quien no tiene P3 · V43.1: «Mi plan» con tarjetas (P2 abraza a P1, P3 abraza a P2; P2 recomendado; tu plan marcado) · V43 (v044.1): botonera desde la MATRIZ CENTRAL de aplicaciones del servidor (un botón por aplicación y su destino); Clientes abre clientes.html (antes Fiados), Mis datos abre misdatos.html e Inventario abre inventario.html (antes los dos abrían la misma ventana); tarjeta P3 PRO (paquete completo) y tarjeta ➕ Complementos (Cobro mixto, Monedas, Juego); Mi plan con P1/P2/P3 PRO y lo que suma cada uno · V42 (v044): la tarjeta P3 muestra cada complemento contratado (cotización, compras, salidas, finanzas, mis deudas, egresos, juego, voz) y abre su pantalla; P2 suma ↩️ Anular venta; 💳 Mi plan coherente (nombres del servidor, sin «Pagar» si el pago en línea está apagado: se pide a VAO) · V41 (v043): las funciones se muestran en TARJETAS por plan — P1 · Esencial, P2 · Gestión y P3 · Complementos — cada una con título, descripción y sus botones; solo las contratadas (sin tarjetas vacías ni botones bloqueados); en celular se apilan · V40 (v043): la barra se arma por plan — P1 Esencial (Ingresar, Hoy, Fiados) y P2 Gestión (Ajustar, Reportes) en grupos; se ve solo lo contratado y habilitado; 🔀 Mixto solo con el complemento Cobro avanzado; ✔️ Revisar inventario solo con P2; 💳 Mi plan muestra tu plan, complementos y vencimiento y permite pedir cambios por WhatsApp · V39: 🔀 Mixto (solo si VAO prende el cobro avanzado): varios medios, monedas, vuelto, fiar lo que falta o cobrar deuda, con Revisar antes de cobrar y reintento sin duplicar; Hoy muestra la caja del servidor (todos los equipos); Mis datos → ✔️ Revisar inventario (solo lectura) · V38: al fiar avisa si el cliente ya debe (solo lectura, no bloquea) · V37: sin 🏠 en el encabezado (cerraba la sesión); Salir pide confirmación; '¿Perdiste o te robaron el celular?' en la pantalla del PIN · V36: PIN oculto ●●●●●● con 👁️; 📣 Compartir con el afiche (menú del celular: elegís WhatsApp Business); PIN: cierra el teclado y muestra ⏳ Verificando visible arriba; aviso único de versión nueva · V35: 📣 comparte planes.html?v=N (WhatsApp guarda la vista previa vieja de un link ya enviado) · V34: botón 💬 Soporte por WhatsApp a VAO Sistemas (encabezado y pantalla del PIN) · V33: app instalable (manifest + service worker sin copias) y recuerda el último comercio · V32: el Historial se abre SOLO (cierra Mis datos antes; en algunos celulares quedaba tapado) · V31: 🕵️ Historial de cambios (solo lectura, backend v040.4) · V30: búsqueda por TODAS las palabras
 const HOY_KEY    = 'vao_ventas_' + PREFIJO + '_' + new Date().toISOString().slice(0, 10);
 const CARRITO_KEY= 'vao_carrito_' + PREFIJO;
@@ -2691,7 +2693,7 @@ function _swipeInitV4310_() {
         fila = f; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; modo = ''; _tocandoV4310 = true; f.style.transition = 'none';
         _ultimoToqueV0451 = Date.now(); _apretoV0451 = false;
         clearTimeout(_apretarTimerV0451);   // V43.13: mantener apretado ~0,6 s → foto del producto
-        _apretarTimerV0451 = setTimeout(() => { if (fila === f && !modo) { _swipeHastaV4310 = Date.now() + 900; _apretoV0451 = true; try { navigator.vibrate && navigator.vibrate(25); } catch (er) {} const p = productos.find(x => String(x.id) === f.dataset.prodId); if (p) abrirFotoV0451(p.id); } }, 600);
+        _apretarTimerV0451 = setTimeout(() => { if (fila === f && !modo) { _swipeHastaV4310 = Date.now() + 900; _apretoV0451 = true; try { navigator.vibrate && navigator.vibrate(25); } catch (er) {} const p = productos.find(x => String(x.id) === f.dataset.prodId); if (p) abrirAjusteDeProductoV4365(p.id); } }, 600);   // V43.65 (M1): antes abría la foto (sigue en la ficha y en Ajuste rápido)
     }, { passive: true });
     c.addEventListener('touchmove', e => {
         if (!fila) return;
@@ -2725,6 +2727,29 @@ function _swipeInitV4310_() {
     c.addEventListener('contextmenu', e => { const f = e.target.closest('.prod-v439'); if (!f) return; e.preventDefault(); if (Date.now() - _ultimoToqueV0451 < 1500) return; /* V43.13: en el celular, mantener apretado es la foto */ const p = productos.find(x => String(x.id) === f.dataset.prodId); if (p) abrirFichaV451(p.id); });
 }
 
+// ===== V43.65 (M1) — mantener apretado → Ajuste rápido del producto (el mismo editor de siempre: abrirAjuste + seleccionarAjuste) =====
+function _ajusteHabilitadoV4365_() {   // igual que el botón «Cambiar precio»: habilitado por el plan y no ocultado por el comercio (el servidor vuelve a validar al guardar)
+    const apps = _appsV43_(); if (!apps) return true;
+    const a = apps.find(x => x.id === 'ajustar');
+    return !!(a && a.habilitada === true && _ocultosV432_().indexOf('ajustar') === -1);
+}
+function abrirAjusteDeProductoV4365(id) {
+    const p = productos.find(x => String(x.id) === String(id)); if (!p) return;
+    if (MODO_CONSULTA) { mostrarToast('🔒 En modo consulta no se pueden cambiar productos', 'rojo'); return; }
+    if (!_ajusteHabilitadoV4365_()) { mostrarToast('🔒 «Cambiar precio» no está habilitado en este comercio', 'naranja'); return; }
+    const b = _leerBorrador('ajuste');
+    const delMismo = !!(b && b.id === p.id && b.nombreOriginal === p.name && (p.codigo || '') === (b.codigoOriginal || ''));
+    if (delMismo) { abrirAjuste(); return; }   // lo que estaba escribiendo de ESTE producto se recupera, como siempre
+    abrirAjuste({ sinBorrador: true }); seleccionarAjuste(p.id);
+    if (b && b.nombreOriginal) mostrarToast('📝 Tenías un cambio a medio hacer en ' + b.nombreOriginal + '. Si editás este producto, ese borrador se reemplaza.', 'naranja');
+}
+function _pintarFotoEnAjusteV4365_() {
+    const b = document.getElementById('ajusteFotoBtnV4365'); if (!b) return;
+    const e = FOTOS_V0451.estado;
+    b.style.display = (!MODO_CONSULTA && (!e || e.permitido)) ? '' : 'none';   // sin estado todavía: abrirFotoV0451 lo carga y avisa si el plan no tiene fotos
+}
+function fotoDesdeAjusteV4365() { const p = ajusteProducto; if (!p) return; cerrarAjuste(); abrirFotoV0451(p.id); }
+
 // ===== V45.1 — FICHA DEL PRODUCTO (deslizar a la derecha) · como en Almacén Copihue · todos los planes =====
 // Pide al servidor (ventasProducto, solo lee) las ventas de hoy y el resumen de los últimos 60 días, sin las anuladas.
 let _fichaSeqV451 = 0;
@@ -2739,7 +2764,8 @@ function abrirFichaV451(id) {
         _tileV0451_(p) + '</div>' +
         '<div style="min-width:0;"><div class="ficha-nom">' + _escHTML(p.name) + '</div>' +
         '<div class="ficha-sub">' + _escHTML(p.category || 'GENERAL') + (p.codigo ? ' · Cód. ' + _escHTML(p.codigo) : '') + '</div>' +
-        (FOTOS_V0451.estado && FOTOS_V0451.estado.permitido ? '<button type="button" class="foto-btn" style="margin-top:6px;padding:7px 12px;" onclick="cerrarFichaV451();abrirFotoV0451(' + p.id + ')">📷 Foto</button>' : '') + '</div>';
+        (FOTOS_V0451.estado && FOTOS_V0451.estado.permitido ? '<button type="button" class="foto-btn" style="margin-top:6px;padding:7px 12px;" onclick="cerrarFichaV451();abrirFotoV0451(' + p.id + ')">📷 Foto</button>' : '') +
+        (_ajusteHabilitadoV4365_() && !MODO_CONSULTA ? '<button type="button" class="foto-btn" style="margin:6px 0 0 6px;padding:7px 12px;" onclick="cerrarFichaV451();abrirAjusteDeProductoV4365(' + p.id + ')">🏷️ Cambiar precio</button>' : '') + '</div>';   // V43.65 (M1)
     document.getElementById('fichaChipsV451').innerHTML =
         '<div class="ficha-chip"><b>$' + p.price.toLocaleString('es-AR') + '</b><span>Precio</span></div>' +
         (p.costo > 0 ? '<div class="ficha-chip"><b>$' + p.costo.toLocaleString('es-AR') + '</b><span>Costo</span></div>' : '') +
@@ -2822,12 +2848,11 @@ async function _fotosCargarV0451_(estYa) {   // V43.60: estYa = el estado que ya
 // ── ventana de la foto ──
 let _fotoProdV0451 = null, _fotoSrcV0451 = null, _fotoOrigV0451 = null, _fotoOrigB64V0451 = '', _fotoRecortadaV0451 = false, _fotoPosV0451 = { x: 0, y: 0 }, _fotoQuitarArmadoV0451 = 0;
 const _opFotoV0451_ = () => 'FOT-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-function _fotoEstadoTxtV0451_(t, tipo) { const e = document.getElementById('fotoEstadoV0451'); e.textContent = t || ''; e.style.color = tipo === 'rojo' ? '#C62828' : (tipo === 'verde' ? '#2E7D32' : '#455A64'); }
+function _fotoEstadoTxtV0451_(t, tipo) { const e = document.getElementById('fotoEstadoV0451'); e.textContent = t || ''; e.style.color = tipo === 'rojo' ? '#C62828' : (tipo === 'verde' ? '#2E7D32' : (tipo === 'naranja' ? '#8A4B00' : '#455A64')); }
 function _fotoCuentaTxtV0451_() {
     const e = FOTOS_V0451.estado; if (!e) return '';
     return '🖼 Fotos: <b>' + e.usadas + '</b> de ' + e.limites.fotos.toLocaleString('es-AR') + ' (' + _escHTML(e.planNombre) + ')' +
-        '<br>✨ Quitar fondo este mes: <b>' + e.recortesMes + '</b> de ' + e.limites.recortes.toLocaleString('es-AR') +
-        (e.quitarFondo ? '' : ' · <span style="color:#8D6E63">todavía no activado en VAO (las fotos se guardan con su fondo)</span>');
+        (e.quitarFondo ? '<br>✨ Quitar fondo este mes: <b>' + e.recortesMes + '</b> de ' + e.limites.recortes.toLocaleString('es-AR') : '');   // V43.65 (Q1): desactivado → sin contador
 }
 async function abrirFotoV0451(id) {
     const p = productos.find(x => String(x.id) === String(id)); if (!p) return;
@@ -2888,6 +2913,7 @@ async function fotoElegidaV0451(input) {
     } catch (e) { _fotoEstadoTxtV0451_('❌ No se pudo abrir esa foto. Probá con otra (JPG o PNG).', 'rojo'); }
 }
 function _fotoUsarV0451_(img, recortada) {
+    _fotoGuardadoPendV4365 = null; _fotoBotonGuardarV4365_(false);   // V43.65: foto nueva → operación nueva
     _fotoSrcV0451 = img; _fotoRecortadaV0451 = recortada; _fotoPosV0451 = { x: 0, y: 0 };
     document.getElementById('fotoZoomV0451').value = 100;
     document.getElementById('fotoEditorV0451').style.display = 'block';
@@ -2946,25 +2972,42 @@ async function _recortarTransparenteV0451_(im) {
     c2.getContext('2d').drawImage(cv, x0, y0, c2.width, c2.height, 0, 0, c2.width, c2.height);
     return _cargarImagenV0451_(c2.toDataURL('image/png'));
 }
+// V43.65 (F2): el mismo intento conserva su número de operación: si el servidor ya la guardó, «Reintentar» responde «ya estaba guardada» (no duplica).
+let _fotoGuardadoPendV4365 = null;
+function _fotoBotonGuardarV4365_(reintentar) { const b = document.getElementById('fotoGuardarBtnV0451'); if (b) b.textContent = reintentar ? '🔁 Reintentar' : '✅ Guardar foto'; }
+function _fotoFallaV4365_(texto, incierto) {
+    _fotoEstadoTxtV0451_(texto, incierto ? 'naranja' : 'rojo');
+    _fotoBotonGuardarV4365_(true);   // la foto y su ajuste siguen en el editor
+    try { document.getElementById('fotoEstadoV0451').scrollIntoView({ block: 'end', behavior: 'smooth' }); } catch (e) {}   // que el motivo se vea entero
+}
 async function guardarFotoV0451() {
     const p = _fotoProdV0451, btn = document.getElementById('fotoGuardarBtnV0451'); if (!p || !_fotoSrcV0451) return;
-    btn.disabled = true; _fotoEstadoTxtV0451_('⏳ Guardando en tu Google Drive privado…');
+    btn.disabled = true; _fotoEstadoTxtV0451_('⏳ Enviando la foto a tu Google Drive privado…');
     try {
         const cv = document.createElement('canvas'); cv.width = cv.height = 800; _fotoDibujarV0451_(cv);
         let q = 0.86, b64 = cv.toDataURL('image/jpeg', q).split(',')[1];
         while (b64.length > 640 * 1024 * 1.33 && q > 0.5) { q -= 0.1; b64 = cv.toDataURL('image/jpeg', q).split(',')[1]; }
         const cm = document.createElement('canvas'); cm.width = cm.height = 96; cm.getContext('2d').drawImage(cv, 0, 0, 96, 96);
         const mini = cm.toDataURL('image/jpeg', 0.72).split(',')[1];
-        const r = await _llamarAPI('fotoGuardar', { token: _tokenActual(), codigo: p.codigo, imagen: b64, mini: mini, recortada: _fotoRecortadaV0451, opId: _opFotoV0451_() });
+        const firma = p.codigo + '|' + b64.length + '|' + b64.slice(-48) + '|' + _fotoRecortadaV0451;
+        if (!_fotoGuardadoPendV4365 || _fotoGuardadoPendV4365.firma !== firma) _fotoGuardadoPendV4365 = { firma: firma, opId: _opFotoV0451_() };   // otra foto o otro ajuste → operación nueva
+        let r;
+        try { r = await _llamarAPI('fotoGuardar', { token: _tokenActual(), codigo: p.codigo, imagen: b64, mini: mini, recortada: _fotoRecortadaV0451, opId: _fotoGuardadoPendV4365.opId }); }
+        catch (er) { btn.disabled = false; _fotoFallaV4365_('📡 Se cortó la conexión y NO sabemos si la foto llegó a guardarse. Tu foto sigue en pantalla: tocá «🔁 Reintentar» (si ya se había guardado, no se duplica).', true); return; }
         btn.disabled = false;
-        if (!r || !r.success) { _fotoEstadoTxtV0451_('❌ ' + ((r && r.error) || 'No se pudo guardar. No se guardó nada.'), 'rojo'); return; }
+        if (!r || !r.success) {
+            if (r && r.noGuardada) { _fotoFallaV4365_('❌ ' + r.error, false); return; }   // el servidor confirmó que no se guardó (permiso de Drive · Drive · planilla)
+            if (r && r.enProceso) { _fotoFallaV4365_('⚠️ El servidor no terminó y NO sabemos si la foto quedó guardada. Tocá «🔁 Reintentar» (no se duplica).', true); return; }
+            _fotoFallaV4365_('❌ ' + ((r && r.error) || 'No se pudo guardar.'), false); return;
+        }
+        _fotoGuardadoPendV4365 = null; _fotoBotonGuardarV4365_(false);
         const c = String(p.codigo).trim().toUpperCase();
         p.foto = r.version; FOTOS_V0451.minis[c] = { v: r.version, mini: mini }; _guardarCacheFotosV0451_();
         if (typeof r.usadas === 'number') { FOTOS_V0451.estado.usadas = r.usadas; FOTOS_V0451.estado.disponibles = r.disponibles; }
         mostrarToast(r.mensaje || '✅ Foto guardada', 'verde');
         cerrarFotoV0451(); if (listaTodosAbierta) renderListaTodos(true); renderVenta();
         _llamarAPI('fotosEstado', { token: _tokenActual() }).then(x => { if (x && x.success) FOTOS_V0451.estado = x; }).catch(() => {});
-    } catch (e) { btn.disabled = false; _fotoEstadoTxtV0451_('📡 Sin conexión. No se guardó nada: volvé a intentar.', 'rojo'); }
+    } catch (e) { btn.disabled = false; _fotoFallaV4365_('⚠️ Algo falló en el celular antes de enviar la foto. No se envió nada: tocá «🔁 Reintentar».', false); }   // V43.65: los cortes de conexión se atienden arriba
 }
 async function quitarFotoV0451(codigo) {
     const p = codigo ? productos.find(x => String(x.codigo || '').trim().toUpperCase() === codigo) : _fotoProdV0451;
@@ -2994,7 +3037,7 @@ async function abrirMisFotosV0451() {
     try { const x = await _llamarAPI('fotosEstado', { token: _tokenActual() }); if (x && x.success) FOTOS_V0451.estado = x; } catch (e) {}
     const e = FOTOS_V0451.estado;
     if (!e || !e.permitido) { lista.innerHTML = '<div class="ficha-vacio">' + _escHTML((e && e.motivo) || 'Sin conexión') + '</div>'; return; }
-    document.getElementById('misFotosCuentaV0451').innerHTML = _fotoCuentaTxtV0451_() + '<br>Te quedan <b>' + e.disponibles + '</b> fotos y <b>' + e.recortesDisponibles + '</b> recortes este mes.';
+    document.getElementById('misFotosCuentaV0451').innerHTML = _fotoCuentaTxtV0451_() + '<br>Te quedan <b>' + e.disponibles + '</b> fotos' + (e.quitarFondo ? ' y <b>' + e.recortesDisponibles + '</b> recortes este mes' : '') + '.';   // V43.65 (Q1)
     lista.innerHTML = e.lista.length ? e.lista.map(l => {
         const m = FOTOS_V0451.minis[l.codigo], p = productos.find(x => String(x.codigo || '').trim().toUpperCase() === l.codigo);
         return '<div class="misfoto"><div class="mf-img">' + (m ? '<img src="data:image/jpeg;base64,' + m.mini + '" alt="">' : '') + '</div>' +
@@ -3063,7 +3106,60 @@ function toggleBuscarV438() {
     const on = !document.body.classList.contains('buscar-on'); document.body.classList.toggle('buscar-on', on);
     if (on) setTimeout(() => { const i = document.getElementById('buscadorInput'); if (i) i.focus(); }, 50);
 }
-function corregirVentaV438() { cerrarConfirm(); toggleCarritoV438(true); }   // desde «Confirmar venta»: volver a la venta para corregir
+function corregirVentaV438() { cerrarConfirm(); toggleCarritoV438(true); }
+// ── V43.64: navegador de etapas «1 Elegir · 2 Revisar · 3 Cobrar» ──
+// No es otro sistema: decide la etapa por lo que está abierto (catálogo / panel de la venta / ventana de cobro) y cambia de etapa con las
+// mismas funciones de siempre. Valida con el carrito real (ventaActual). No registra ventas ni cobros, no cambia cantidades, precios ni medios.
+let _pasoHastaV4364 = 0;
+function _pasoActualV4364_() {
+    const m = document.getElementById('modalConfirm');
+    if (m && m.classList.contains('open')) return 3;
+    return document.body.classList.contains('carrito-on') ? 2 : 1;
+}
+function _pintarPasosV4364_() {
+    const p = _pasoActualV4364_();
+    document.querySelectorAll('.pasos-v439 [data-paso]').forEach(b => {
+        const on = Number(b.dataset.paso) === p;
+        b.classList.toggle('act', on);
+        if (on) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+    });
+}
+function _cobroEnMarchaV4364_() {   // el cobro se está enviando al servidor: no se cambia de etapa
+    const m = document.getElementById('modalConfirm'), b = document.getElementById('btnOkConfirm');
+    return !!(m && m.classList.contains('open') && b && b.disabled && /^⏳/.test((b.textContent || '').trim()));   // «⏳ Procesando…» / «⏳ Revisando…» (no «falta cargar el pago»)
+}
+function irPasoV4364(n) {
+    const ahora = Date.now();
+    if (ahora < _pasoHastaV4364) return;   // dos toques rápidos = una sola transición
+    _pasoHastaV4364 = ahora + 350;
+    if (_cobroEnMarchaV4364_()) { mostrarToast('⏳ Esperá: se está registrando el cobro', 'naranja'); return; }
+    const actual = _pasoActualV4364_();
+    if (n === actual) return;
+    const aElegir = () => {   // volver al catálogo: el carrito queda como estaba
+        if (_pasoActualV4364_() === 3) cerrarConfirm();
+        if (document.body.classList.contains('carrito-on')) toggleCarritoV438(false);
+        _pintarPasosV4364_();
+    };
+    if (n === 1) return aElegir();
+    if (!ventaActual.length) {
+        aElegir();
+        mostrarToast(n === 2 ? '🛒 Todavía no agregaste productos. Volvé a Elegir para cargar la venta'
+                             : '🛒 No hay productos para cobrar. Primero cargá los productos de la venta', 'naranja');
+        return;
+    }
+    if (n === 2) { if (actual === 3) corregirVentaV438(); else toggleCarritoV438(true); }
+    else { if (document.body.classList.contains('carrito-on')) toggleCarritoV438(false); abrirConfirm(); }
+    _pintarPasosV4364_();
+}
+// la etapa marcada sigue siempre a lo que está abierto (también si se cierra con ✕, con Atrás del celular o al terminar un cobro)
+document.addEventListener('DOMContentLoaded', () => {
+    _pintarPasosV4364_();
+    try {
+        const mo = new MutationObserver(_pintarPasosV4364_);
+        mo.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+        const mc = document.getElementById('modalConfirm'); if (mc) mo.observe(mc, { attributes: true, attributeFilter: ['class'] });
+    } catch (e) {}
+});   // desde «Confirmar venta»: volver a la venta para corregir
 function _medirTotalV438_() { const t = document.querySelector('.total-bar'); if (t) document.documentElement.style.setProperty('--tb', t.offsetHeight + 'px'); }
 window.addEventListener('resize', _medirTotalV438_);
 document.addEventListener('DOMContentLoaded', () => { _medirTotalV438_(); if ((_celuV438_() || _dosColV4317_()) && !listaTodosAbierta) toggleListaTodos(); });   // V43.17: en la computadora el catálogo también arranca abierto
@@ -4058,7 +4154,9 @@ function _cbCalcular() {
 }
 // V43.50: COBRO ÚNICO — con cobro avanzado (todos los planes desde Code.gs v045.8) el mixto ES el cobro.
 // Sin él (VAO lo suspendió, o el servidor es viejo) queda el cobro de siempre.
-function _cbUnico() { return _cbAvanzado(); }
+// V43.63: funciones de cobro que el comercio ocultó en ⚙️ Ajustes (solo visual; con permiso). El servidor valida igual.
+function _cobroOcultoV4363_(id) { return _cbAvanzado() && _ocultosV432_().indexOf(id) !== -1; }
+function _cbUnico() { return _cbAvanzado() && !_cobroOcultoV4363_('cobro_mixto'); }   // V43.63: sin «combinar medios» queda el cobro con un solo medio
 let _cotDia = '';   // V43.50: día en que se leyó la cotización del servidor (se lee una vez por día)
 function _hoyCot() { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
 function _cbAvanzado() { return !!(COBRO_ACTUAL && COBRO_ACTUAL.avanzado && !(CONFIG_ACTUAL && CONFIG_ACTUAL.modoConsulta)); }
@@ -4153,7 +4251,7 @@ function _pmRenderMedios() {
     const cot = _pmCot();
     cont.innerHTML = PM_MEDIOS_DEF.map((m, i) => {
         const ext = m.moneda !== 'ARS', fiado = m.medio === 'FIADO';
-        const oculto = ext && !(Number(cot[m.moneda]) > 0) && !_mxLineas.some(l => _pmIdx(l) === i);   // sin cotización cargada: el comercio no usa esa moneda
+        const oculto = ext && (!(Number(cot[m.moneda]) > 0) || _cobroOcultoV4363_('cobro_monedas')) && !_mxLineas.some(l => _pmIdx(l) === i);   // sin cotización cargada (o V43.63: monedas ocultas en Ajustes): no se muestra
         return '<div class="pm-medio-card" id="pmCard' + i + '"' + (oculto ? ' style="display:none;"' : '') + '>' +
             '<div class="pm-medio-header" onclick="_pmToggleMedioCard(' + i + ')">' +
                 '<span class="pm-medio-nombre"><span class="pm-medio-icono">' + m.emoji + '</span><span>' + m.nombre + (m.sub ? '<span class="pm-medio-sub">' + m.sub + '</span>' : '') + '</span></span>' +
@@ -4280,6 +4378,11 @@ function _pmAgregarDesdeCard(idx) {
     if (!(recibido > 0)) { _pmError('⚠️ Ingresá un monto'); return; }
     const linea = { _id: 0, medio: def.medio, moneda: def.moneda, monto: Math.round(recibido * 100) / 100 };
     const c = _cbCalcular(), faltaAntes = Math.max(0, c.totalCts - c.pagadoCts);
+    // V43.63: «fiar una parte» oculto en Ajustes → el fiado va solo y por el total (nada de fiado + otro medio)
+    if (_cobroOcultoV4363_('cobro_fiado_parcial')) {
+        if (def.medio !== 'FIADO' && _pmFiadoLinea()) { _pmError('⚠️ Ya hay un fiado cargado: fiar una parte está oculto en ⚙️ Ajustes → En el cobro. Quitá el fiado para cobrar con otro medio.'); return; }
+        if (def.medio === 'FIADO' && (_mxLineas.some(l => l.medio !== 'FIADO') || Math.round(recibido * 100) !== faltaAntes)) { _pmError('⚠️ Fiar una parte está oculto en ⚙️ Ajustes → En el cobro: fiá el total (' + _mxFmt(faltaAntes / 100) + ') sin otros medios.'); return; }
+    }
     const eq = def.medio === 'FIADO' ? Math.round(recibido * 100) : _cbEqCts(linea, _pmCot());
     if (def.moneda !== 'ARS') {
         if (isNaN(eq)) { _pmError('⚠️ No hay cotización de ' + def.moneda + ' cargada. Cargala en Cotización o cobrá en pesos.'); return; }
@@ -4334,7 +4437,7 @@ function mxRender(congelado) {
     PM_MEDIOS_DEF.forEach((d, i) => {
         _pmActualizarEstadoMedio(i); _pmRenderDetalleCard(i);
         const card = document.getElementById('pmCard' + i);
-        if (card && d.medio === 'FIADO') card.classList.toggle('pm-apagado', !!_vd || _dcMonto() > 0);   // con vuelto a deuda o deuda sumada no se fía
+        if (card && d.medio === 'FIADO') card.classList.toggle('pm-apagado', !!_vd || _dcMonto() > 0 || (_cobroOcultoV4363_('cobro_fiado_parcial') && _mxLineas.some(l => l.medio !== 'FIADO')));   // V43.63: sin «fiar una parte», el fiado va solo   // con vuelto a deuda o deuda sumada no se fía
     });
     const ce = document.getElementById('pmCerrar'); if (ce) ce.style.display = congelado ? 'none' : '';
     mxCambio();
@@ -4357,7 +4460,7 @@ function mxCambio() {
     const r = _pmRenderResumen(), c = r.c, congelado = _pmCongelado();
     // Vuelto → deuda: solo con vuelto y sin fiado en esta venta
     const vdBox = document.getElementById('pmVueltoDeuda');
-    const puedeVd = r.vuelto > 0 && !_pmFiadoLinea() && !(_dcMonto() > 0);   // V43.50: con deuda sumada el vuelto va en mano
+    const puedeVd = r.vuelto > 0 && !_pmFiadoLinea() && !(_dcMonto() > 0) && !_cobroOcultoV4363_('cobro_vuelto_deuda');   // V43.63: respeta «vuelto a deuda» oculto   // V43.50: con deuda sumada el vuelto va en mano
     if (!puedeVd && _vd && !congelado) _vdQuitar(true);
     vdBox.style.display = (puedeVd || _vd) ? 'block' : 'none';
     if (_vd) _vdRenderResumen();
@@ -4750,9 +4853,9 @@ function _cbPintarModo(metodo) {
     const t = document.getElementById('cbTitulo'); if (t) t.textContent = '¿Cómo paga?';
     const m = document.getElementById('cbMedios'); if (m) { m.classList.toggle('pm-inactivo', mixto); m.classList.remove('modo-agregar'); }
     const pe = document.getElementById('panelEfectivo'); if (pe) pe.style.display = metodo === 'efectivo' && !enCurso ? 'block' : 'none';
-    const tg = document.getElementById('pmToggleWrap'); if (tg) tg.style.display = document.getElementById('modalConfirm').classList.contains('cb-unico') ? 'none' : ((av && !(enCurso && !mixto)) || mixto ? 'flex' : 'none');   // V43.50: en el cobro único no hay botón violeta
+    const tg = document.getElementById('pmToggleWrap'); if (tg) tg.style.display = document.getElementById('modalConfirm').classList.contains('cb-unico') ? 'none' : ((av && !_cobroOcultoV4363_('cobro_mixto') && !(enCurso && !mixto)) || mixto ? 'flex' : 'none');   // V43.50: en el cobro único no hay botón violeta
     const fl = document.getElementById('pmToggleFlecha'); if (fl) fl.textContent = mixto ? '⌄' : '›';
-    const dw = document.getElementById('dcWrap'); if (dw) dw.style.display = (av && (!mixto || _cbUnico()) && !enCurso) || _dcMonto() > 0 ? 'block' : 'none';   // V43.50: en el cobro único la deuda se suma dentro del mixto
+    const dw = document.getElementById('dcWrap'); if (dw) dw.style.display = (av && !_cobroOcultoV4363_('cobro_deuda_venta') && (!mixto || _cbUnico()) && !enCurso) || _dcMonto() > 0 ? 'block' : 'none';   // V43.63: respeta «deuda con la venta» oculta   // V43.50: en el cobro único la deuda se suma dentro del mixto
     const dcCard = document.getElementById('dcCard'); if (dcCard) dcCard.style.display = enCurso ? 'none' : 'flex';
     _dcRefrescar();
     if (metodo === 'efectivo') cbPagaConCambio();
@@ -4774,8 +4877,8 @@ function cbPagaConCambio() {
     if (pcCts > totCts) h = '<div class="mx-bloque-vuelto"><span class="mx-etiq">✅ Vuelto</span><span class="mx-val">' + _mxFmt((pcCts - totCts) / 100) + '</span></div>';
     else if (pcCts > 0 && pcCts === totCts) h = '<div class="mx-bloque-exacto"><span>✅ Justo — sin vuelto</span></div>';
     else if (pcCts > 0) h = '<div class="mx-bloque-falta"><span class="mx-etiq">❌ Falta</span><span class="mx-val">' + _mxFmt((totCts - pcCts) / 100) + '</span></div>' +
-        (_cbAvanzado() && !(_dcMonto() > 0) ? '<button type="button" class="cb-combinar" onclick="cbCombinar()">💱 Completar con pago mixto</button>'
-                       : '<div class="mx-nota-cent">Con un solo medio el pago tiene que cubrir el total' + (_dcMonto() > 0 ? ' (compra + deuda).' : '. Para combinar medios hace falta el complemento Cobro mixto.') + '</div>');
+        (_cbAvanzado() && !_cobroOcultoV4363_('cobro_mixto') && !(_dcMonto() > 0) ? '<button type="button" class="cb-combinar" onclick="cbCombinar()">💱 Completar con pago mixto</button>'
+                       : '<div class="mx-nota-cent">Con un solo medio el pago tiene que cubrir el total' + (_dcMonto() > 0 ? ' (compra + deuda).' : (_cobroOcultoV4363_('cobro_mixto') ? '. Combinar medios está oculto en ⚙️ Ajustes → En el cobro.' : '. Para combinar medios hace falta el complemento Cobro mixto.')) + '</div>');
     document.getElementById('cbVueltoSimple').innerHTML = h;
     const b = document.getElementById('btnOkConfirm');
     if (b && !_leerVentaEnCurso() && metodoPagoActual === 'efectivo' && !/Procesando|Confirmado/.test(b.textContent)) {
@@ -5287,13 +5390,15 @@ async function guardarIngreso() {
 }
 
 // ========== AJUSTE RÁPIDO ==========
-function abrirAjuste() {
+function abrirAjuste(opc) {   // V43.65: opc.sinBorrador → no recupera el borrador (lo usa mantener apretado con otro producto)
     ajusteProducto = null;
     document.getElementById('ajusteQ').value = '';
     document.getElementById('ajusteResultados').style.display = 'none';
     document.getElementById('ajustePanel').style.display = 'none';
     document.getElementById('ajusteError').style.display = 'none';
     document.getElementById('modalAjuste').classList.add('open');
+    _pintarFotoEnAjusteV4365_();
+    if (opc && opc.sinBorrador) return;
     // V22 (A1): recuperar un ajuste a medio escribir, solo si el producto sigue siendo el mismo.
     const b = _leerBorrador('ajuste');
     if (!b) return;
@@ -6001,11 +6106,34 @@ async function cargarMiPlanV40() {
     (r.complementos || []).forEach(c => { h += '<div style="font-size:0.78rem;color:#555;">➕ ' + _escHTML(c.nombre) + (c.vence ? ' · hasta ' + _escHTML(c.vence) : '') + '</div>'; });
     if ((r.suspendidas || []).length) h += '<div class="mp-grupo" style="color:#B71C1C;">Suspendido por VAO Sistemas</div>' + r.suspendidas.map(x => '<span class="mp-chip off">' + _escHTML(x.nombre || x) + '</span>').join('');
     if (r.totalMensual !== null && r.totalMensual !== undefined) h += '<div style="font-size:0.85rem;margin-top:6px;"><b>Total mensual:</b> $' + Number(r.totalMensual).toLocaleString('es-AR') + '</div>';
+    h += _sugProHtmlV4363_(r.sugerenciaPRO);   // V43.63: recomendación de P3 PRO (solo en Mi plan; nunca durante el cobro)
     if (!conGrupos) h += '<button onclick="pedirCambioPlanV40()" style="width:100%;margin:10px 0 14px;padding:12px;border:none;border-radius:12px;background:#E8F5E9;color:#1B5E20;font-weight:800;font-family:inherit;font-size:0.92rem;cursor:pointer;">💬 Pedir un cambio de plan o un complemento</button>' +
         '<div style="font-size:0.75rem;color:#777;margin-bottom:10px;">El cambio lo hace VAO Sistemas cuando se registra el pago. Tus ventas, fiados y pagos nunca se borran al cambiar de plan.</div>';
     box.innerHTML = h; _MIPLAN_V40 = r;
 }
 let _MIPLAN_V40 = null;
+// V43.63: recomendación de P3 PRO (la calcula el servidor v046.8). No cambia el plan ni bloquea nada.
+function _sugProHtmlV4363_(s) {
+    if (!s || !s.mostrar || !s.mensaje) return '';
+    const p = n => '$' + Number(n).toLocaleString('es-AR');
+    return '<div id="sugProV4363" style="margin:10px 0 6px;padding:12px 14px;border-radius:14px;background:linear-gradient(135deg,#FFF8E1,#FFECB3);border:1.5px solid #D4A017;color:#3E2A00;">' +
+        '<div style="font-weight:900;font-size:0.95rem;margin-bottom:4px;">💡 ' + _escHTML(s.mensaje) + '</div>' +
+        '<div style="font-size:0.78rem;color:#6B5000;">Hoy pagás ' + p(s.costoActual) + ' por mes (' + _escHTML(s.planActual || '') + (s.complementos && s.complementos.length ? ' + ' + s.complementos.length + ' complemento' + (s.complementos.length === 1 ? '' : 's') : '') + '). Con ' + _escHTML(s.planP3 || 'P3 PRO') + ': ' + p(s.costoConP3) + ' por mes.</div>' +
+        '<div style="display:flex;gap:8px;margin-top:10px;"><button type="button" onclick="_sugProConocerV4363_()" style="flex:1;padding:10px;border:none;border-radius:10px;background:#8A5A00;color:#fff;font-weight:800;font-family:inherit;cursor:pointer;">Conocer P3 PRO</button>' +
+        '<button type="button" id="sugProNoV4363" onclick="_sugProAhoraNoV4363_()" style="padding:10px 14px;border:1.5px solid #D4A017;border-radius:10px;background:#fff;color:#6B5000;font-weight:700;font-family:inherit;cursor:pointer;">Ahora no</button></div>' +
+        '<div style="font-size:0.72rem;color:#6B5000;margin-top:6px;">No cambia tu plan: si te interesa, lo pedís desde la comparación de planes.</div></div>';
+}
+function _sugProConocerV4363_() {   // lleva a la comparación de planes que ya existe (tarjeta P3 PRO)
+    const ir = () => { const c = document.querySelector('#pagoPlanLista .mp5.PLUS'); if (!c) return false; c.scrollIntoView({ behavior: 'smooth', block: 'center' }); c.style.boxShadow = '0 0 0 3px #D4A017'; setTimeout(() => { c.style.boxShadow = ''; }, 2500); return true; };
+    if (!ir()) { let n = 0; const t = setInterval(() => { if (ir() || ++n > 20) clearInterval(t); }, 250); }
+}
+async function _sugProAhoraNoV4363_() {
+    const b = document.getElementById('sugProNoV4363'); if (b) b.disabled = true;
+    let r = null; try { r = await _llamarAPI('posponerSugerenciaPRO', { token: _tokenActual() }); } catch (e) { r = null; }
+    const box = document.getElementById('sugProV4363'); if (!box) return;
+    if (r && r.success) { box.innerHTML = '<div style="font-size:0.82rem;">✅ ' + _escHTML(r.mensaje) + '</div>'; if (_MIPLAN_V40 && _MIPLAN_V40.sugerenciaPRO) _MIPLAN_V40.sugerenciaPRO.mostrar = false; }
+    else { if (b) b.disabled = false; mostrarToast('📡 No se pudo guardar. Probá de nuevo.', ''); }
+}
 function pedirCambioPlanV40() {
     let nombre = ''; try { nombre = (document.getElementById('headerTitulo').textContent || '').trim(); } catch (e) {}
     const r = _MIPLAN_V40 || {};
@@ -6049,7 +6177,7 @@ function _miPlanTarjetasV431_(r) {
         const cant = g => apps.filter(a => a.grupo === g).length;   // V43.5: igual que planes.html v5.5 — solo sus herramientas + «Incluye ✔ Todo P1 · ✔ Todo P2»
         const inc = n >= 2 ? '<div class="mp5-inc"><span>Incluye</span>' + ['P1 Esencial', 'P2 Gestión'].slice(0, n - 1).map((t, i) => '<i class="e' + (i + 1) + '">✔ Todo ' + t + ' · ' + cant('P' + (i + 1)) + '</i>').join('') + '</div>' : '';
         const cuerpo = inc + env(n, (n === 1 ? '' : '+ ') + ['', 'P1 Esencial', 'P2 Gestión', 'P3 PRO'][n], 'P' + n);
-        return '<div class="mp5 ' + p.codigo + (tuyo ? ' actual' : '') + '">' + (tuyo ? '<span class="mp5-tag tuyo">✔ TU PLAN</span>' : '') + (n === 2 ? '<span class="mp5-tag">⭐ RECOMENDADO</span>' : n === 3 ? '<span class="mp5-tag oro">COMPLETO</span>' : '') +
+        return '<div class="mp5 ' + p.codigo + (tuyo ? ' actual' : '') + '">' + (tuyo ? '<span class="mp5-tag tuyo">✔ TU PLAN</span>' : '') + (n === 2 ? '<span class="mp5-tag">⭐ RECOMENDADO</span>' : n === 3 ? '<span class="mp5-tag oro">' + (_MIPLAN_V40 && _MIPLAN_V40.sugerenciaPRO && _MIPLAN_V40.sugerenciaPRO.mostrar ? '💡 TE CONVIENE' : 'COMPLETO') + '</span>' : '') +
             '<div class="mp5-cab"><span class="mp5-sello">' + ['', 'P1', 'P2', 'P3'][n] + '</span><span class="mp5-nom">' + _escHTML(p.nombre) + '</span><span class="mp5-precio">' + pesos(p.precioRegular) + '</span></div>' + cuerpo +
             (tuyo ? '' : '<div class="mp5-pie"><button data-pedir="' + _escHTML(p.nombre) + '">Pedir ' + _escHTML(p.nombre) + '</button></div>') + '</div>';
     }).join('');
@@ -6830,6 +6958,20 @@ body.menu-abierto-v4362 .header .header-right > .hdr-menu-v4362 { background: #f
     }
 }
 
+/* ── V43.64: navegador de etapas (celular) ── */
+@media (max-width: 599px) {
+    .pasos-v439 { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: #fff; }
+    .pasos-v439 button { flex: 1 1 0; min-height: 40px; padding: 0 6px; border: 1.5px solid #B0BEC5; border-radius: 12px; background: #ECEFF1; color: #37474F;
+        font: 700 .9rem/1.1 'DM Sans', system-ui, sans-serif; display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
+        transition: flex-grow .15s ease-out, background-color .15s, min-height .15s; -webkit-tap-highlight-color: transparent; }
+    .pasos-v439 button .n { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #37474F; border: 1.5px solid #90A4AE; font-size: .8rem; font-weight: 900; }
+    .pasos-v439 button.act { flex-grow: 1.3; min-height: 46px; background: #2E7D32; border-color: #1B5E20; color: #fff; font-size: 1rem; box-shadow: 0 2px 8px rgba(46,125,50,.35); }
+    .pasos-v439 button.act .n { background: #fff; color: #1B5E20; border-color: #fff; }
+    .pasos-v439 button:active { transform: scale(.97); }
+    body .total-bar { flex-wrap: wrap; }
+    body .total-bar .pasos-barra { flex: 0 0 calc(100% + 24px); order: -1; margin: -3px -12px 4px; padding: 5px 10px 6px; border-bottom: 1px solid #E0E0E0; }
+    body .venta-wrap .pasos-panel { display: none; }   /* en Revisar se usa la de abajo: el navegador queda siempre en el mismo lugar */
+}
 </style>
 
 <!-- v045.9 · aviso de versión: «se actualizó» y «hay una versión nueva» (vao-version.js + versiones.json) -->
