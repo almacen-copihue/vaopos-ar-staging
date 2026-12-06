@@ -1001,6 +1001,19 @@ body.carrito-on .fab-cot { display: none !important; }
 #avisoVersion { position:fixed; left:50%; top:14px; transform:translateX(-50%); z-index:6000; background:#2CCB6F; color:#0E1A12; font-weight:800; font-size:0.9rem; padding:10px 16px; border-radius:999px; box-shadow:0 6px 18px rgba(0,0,0,.25); max-width:92vw; text-align:center; }
 /* V43.32 (v045.7): PAGO MIXTO estilo Copihue — mismas clases, colores y tamaños que seba21 v568 */
 .pm-medio-card { border:1.5px solid #ddd; border-radius:12px; background:#fafafa; overflow:hidden; }
+/* V43.66: cobro de un toque */
+#modalConfirm.cb-rapido #pmCabV4366, #modalConfirm.cb-rapido #pmCuadrosV4366, #modalConfirm.cb-rapido #pmMedios { display:none !important; }
+.cbr-titulo { font-size:1.15rem; font-weight:900; color:#1a1a1a; text-align:center; margin:2px 0 10px; }
+.cbr-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.cbr-b { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:74px; padding:10px 6px; border:2px solid #CFD8DC; border-radius:14px; background:#fff; color:#263238; cursor:pointer; font-family:inherit; }
+.cbr-b .cbr-i { font-size:1.45rem; line-height:1; } .cbr-b .cbr-n { font-size:0.95rem; font-weight:800; } .cbr-b .cbr-m { font-size:1rem; font-weight:900; color:#1565C0; }
+.cbr-b.on { border-color:#2E7D32; background:#E8F5E9; color:#1B5E20; } .cbr-b.on .cbr-m { color:#1B5E20; }
+.cbr-b.off { filter:grayscale(1); opacity:0.45; }
+.cbr-sub { font-size:0.88rem; font-weight:700; color:#37474F; margin:12px 0 6px; }
+.cbr-bil { display:flex; gap:6px; flex-wrap:wrap; } .cbr-bil button { flex:1 1 70px; padding:10px 6px; border:1.5px solid #90CAF9; border-radius:10px; background:#E3F2FD; color:#0D47A1; font-weight:800; font-size:0.9rem; cursor:pointer; }
+.cbr-bil button.on { background:#2E7D32; border-color:#2E7D32; color:#fff; } .cbr-bil input { flex:1 1 80px; min-width:0; padding:10px 8px; border:1.5px solid #CFD8DC; border-radius:10px; font-size:0.95rem; }
+.cbr-linea { font-size:1rem; font-weight:700; color:#1B5E20; text-align:center; margin:12px 0 4px; min-height:1.2em; } .cbr-linea.falta { color:#C62828; font-size:0.92rem; }
+.cbr-dos, .cbr-volver { display:block; width:100%; margin:8px 0 4px; padding:9px; border:none; background:none; color:#1565C0; font-weight:800; font-size:0.9rem; cursor:pointer; text-decoration:underline; }
 .pm-medio-card.pm-abierto { border-color:#8bc9a0; background:#fff; }
 .pm-medio-header { display:flex; justify-content:space-between; align-items:center; padding:12px 14px; cursor:pointer; transition:background 0.15s; }
 .pm-medio-card.pm-abierto .pm-medio-header { background:#eaf7ee; }
@@ -1367,12 +1380,13 @@ body::before { content: 'SISTEMA DE PRUEBAS · STAGING'; flex: none; order: -1; 
             <span id="pmToggleFlecha" style="font-size:1.1rem;color:rgba(255,255,255,0.6);">›</span>
         </div>
         <div id="panelMixto" style="display:none;margin:8px 20px 0;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <div id="cbRapidoV4366" class="cbr"></div>   <!-- V43.66: cobro de un toque -->
+            <div id="pmCabV4366" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
                 <span id="pmTitulo" style="font-size:0.85rem;font-weight:900;color:#333;">💱 Pago mixto</span>
                 <span id="pmCerrar" onclick="togglePagoMixto()" style="font-size:0.75rem;color:#888;cursor:pointer;">✕ cerrar</span>
             </div>
             <!-- Izquierda = la venta (a pagar / pagado) · derecha = lo recibido (recibido / falta-vuelto). Geometría fija. -->
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+            <div id="pmCuadrosV4366" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
                 <div style="background:#fff;border:2px solid #333;border-radius:14px;padding:10px;text-align:center;">
                     <div style="font-size:0.6rem;color:#666;text-transform:uppercase;font-weight:800;letter-spacing:0.3px;">Total a pagar</div>
                     <div id="pmTotal" style="font-size:1.3rem;font-weight:900;color:#1a1a1a;line-height:1.15;margin-bottom:8px;">$0</div>
@@ -1698,7 +1712,7 @@ if (!/^[A-Z0-9]{2,10}$/.test(PREFIJO)) {
 
 // ========== CONFIG ==========
 const API_URL  = 'https://script.google.com/macros/s/AKfycbzlfo16ivECUH-qUkjIllj636bK9uE9GuFBxaddKK3KQT06xnrv1BObwlvFQ_3WvY_f/exec';
-const APP_VERSION_TXT = '43.65';   // V43.65 (servidor v046.9): (F2) foto que no se guarda: dice el motivo real (falta autorizar Drive · Drive no respondió · no se pudo anotar) o, si se cortó internet, que el resultado es INCIERTO; la foto y su ajuste quedan en pantalla y «🔁 Reintentar» usa el mismo número de operación (no duplica). (Q1) Quitar fondo desactivado: no se muestra el contador ni el botón ✨ si el plan no lo tiene. (M1) Mantener apretado un producto abre «Ajuste rápido» con ese producto ya elegido; la foto sigue en la ficha y en un botón 📷 dentro de Ajuste rápido; en la computadora, la ficha (clic derecho) tiene «🏷️ Cambiar precio».
+const APP_VERSION_TXT = '43.66';   // V43.66: cobro de un toque. Arriba «¿Cómo paga el cliente?» y botones grandes con el monto («Efectivo $3.700»); un toque carga el pago justo con las mismas validaciones de siempre; con efectivo, billetes opcionales para el vuelto; tocar otro medio lo reemplaza; un solo medio en pesos → «✅ Cobrar $X» de un toque (revisa y confirma en el mismo toque, por el mismo camino de siempre); combinado, fiado o monedas: «➕ Paga con dos medios» abre las tarjetas de siempre, con sus dos toques. No cambia el servidor ni el registro.
 const APP_VERSION = 43; // V43.32 (v045.7): PAGO MIXTO estilo Copihue — dos recuadros (a pagar/pagado · recibido/falta-vuelto), tarjetas por medio con «¿Cuánto recibís?», Enter/AGREGAR y ✕ por ingreso; «Tarjeta / Posnet» unifica débito, crédito y QR; «Cobrar deuda del cliente» aparte del mixto y «Aplicar vuelto a deuda» dentro; una deuda no se paga con otro fiado · V43.18: 🗑 vaciar flotante (celular); 🔄 Actualizar en la botonera P1 (base) con aviso; volver del Cotizador sin recargar todo · V43.17: computadora — catálogo y venta lado a lado (el catálogo usa todo el alto) y herramientas en una franja compacta · V43.8: celular «carrito al tocar» — el catálogo ocupa la pantalla; 🛒 (con cantidad) en la barra de Cobrar abre la venta para corregir; 🔍 y 🔄 flotantes; «✏️ Corregir la venta» en Confirmar · V43.7: «Venta actual · Limpiar» solo aparece con productos en el carrito; 📣 comparte el afiche nuevo (og-vao-pos-2.jpg) · V43.6: celular — mini botones P1 · P2 · P3 · ➕ (tocar abre/cierra sus herramientas; arranca cerrado), Mi plan / Salir / ✨ en el encabezado y barra de Cobrar más baja · V43.5: Mi plan igual que planes.html v5.5 (cada tarjeta con sus herramientas y «Incluye ✔ Todo P1 · ✔ Todo P2») · V43.4: con la prueba vencida o en modo consulta, ↩️ Anular queda bloqueado como Ingresar y Ajustar; «Pagar mi plan» → «Elegir mi plan» (el pago lo confirma VAO) · V43.3: «✨ P3 PRO» abre su propia ventana (precio, las 7 herramientas que suma con su explicación, Pedir por WhatsApp y Comparar planes) · V43.2: botones ocultos por el comercio (P2/P3, Mis datos → ⚙️ Ajustes) y cotización propia con fecha (aviso a los 7 días) · en el celular las tarjetas se pliegan (una abierta, las demás en una línea con sus íconos; se recuerda cuál) · pastilla dorada «✨ P3 PRO» que abre Mi plan para quien no tiene P3 · V43.1: «Mi plan» con tarjetas (P2 abraza a P1, P3 abraza a P2; P2 recomendado; tu plan marcado) · V43 (v044.1): botonera desde la MATRIZ CENTRAL de aplicaciones del servidor (un botón por aplicación y su destino); Clientes abre clientes.html (antes Fiados), Mis datos abre misdatos.html e Inventario abre inventario.html (antes los dos abrían la misma ventana); tarjeta P3 PRO (paquete completo) y tarjeta ➕ Complementos (Cobro mixto, Monedas, Juego); Mi plan con P1/P2/P3 PRO y lo que suma cada uno · V42 (v044): la tarjeta P3 muestra cada complemento contratado (cotización, compras, salidas, finanzas, mis deudas, egresos, juego, voz) y abre su pantalla; P2 suma ↩️ Anular venta; 💳 Mi plan coherente (nombres del servidor, sin «Pagar» si el pago en línea está apagado: se pide a VAO) · V41 (v043): las funciones se muestran en TARJETAS por plan — P1 · Esencial, P2 · Gestión y P3 · Complementos — cada una con título, descripción y sus botones; solo las contratadas (sin tarjetas vacías ni botones bloqueados); en celular se apilan · V40 (v043): la barra se arma por plan — P1 Esencial (Ingresar, Hoy, Fiados) y P2 Gestión (Ajustar, Reportes) en grupos; se ve solo lo contratado y habilitado; 🔀 Mixto solo con el complemento Cobro avanzado; ✔️ Revisar inventario solo con P2; 💳 Mi plan muestra tu plan, complementos y vencimiento y permite pedir cambios por WhatsApp · V39: 🔀 Mixto (solo si VAO prende el cobro avanzado): varios medios, monedas, vuelto, fiar lo que falta o cobrar deuda, con Revisar antes de cobrar y reintento sin duplicar; Hoy muestra la caja del servidor (todos los equipos); Mis datos → ✔️ Revisar inventario (solo lectura) · V38: al fiar avisa si el cliente ya debe (solo lectura, no bloquea) · V37: sin 🏠 en el encabezado (cerraba la sesión); Salir pide confirmación; '¿Perdiste o te robaron el celular?' en la pantalla del PIN · V36: PIN oculto ●●●●●● con 👁️; 📣 Compartir con el afiche (menú del celular: elegís WhatsApp Business); PIN: cierra el teclado y muestra ⏳ Verificando visible arriba; aviso único de versión nueva · V35: 📣 comparte planes.html?v=N (WhatsApp guarda la vista previa vieja de un link ya enviado) · V34: botón 💬 Soporte por WhatsApp a VAO Sistemas (encabezado y pantalla del PIN) · V33: app instalable (manifest + service worker sin copias) y recuerda el último comercio · V32: el Historial se abre SOLO (cierra Mis datos antes; en algunos celulares quedaba tapado) · V31: 🕵️ Historial de cambios (solo lectura, backend v040.4) · V30: búsqueda por TODAS las palabras
 const HOY_KEY    = 'vao_ventas_' + PREFIJO + '_' + new Date().toISOString().slice(0, 10);
 const CARRITO_KEY= 'vao_carrito_' + PREFIJO;
@@ -3465,7 +3479,9 @@ function abrirConfirm() {
     document.getElementById('modalConfirm').classList.toggle('cb-unico', _unico);
     { const _t = document.getElementById('pmTitulo'); if (_t) _t.textContent = _unico ? '💵 ¿Cómo paga?' : '💱 Pago mixto'; }
     if (_unico) { _met432 = 'mixto'; metodoPagoActual = 'mixto'; if (!enCurso && _cotDia !== _hoyCot()) setTimeout(() => { if (_pmAbierto()) _pmCotAlDia(); }, 0); }  // V43.32: cada apertura arranca con el botón listo
+    _cbDetalleV4366 = false; _cbRapidoClaveV4366 = '';   // V43.66: cada apertura arranca en «un solo medio» (si lo cargado no entra ahí, se pasa solo a las tarjetas)
     _cbCambiandoModo = true; try { seleccionarMetodo(_met432); } finally { _cbCambiandoModo = false; }
+    _cbRapidoRenderV4366_();   // V43.66: sin cobro único (p. ej. «combinar medios» oculto) se limpia el bloque y queda el cobro de siempre
     // V13: un fiado en curso muestra su cliente/teléfono guardados, de solo lectura.
     const inCliente = document.getElementById('fiadoCliente');
     const inTelefono = document.getElementById('fiadoTelefono');
@@ -4476,13 +4492,14 @@ function mxCambio() {
         const p = document.getElementById('mxPrevia'); p.className = 'mx-previa'; p.textContent = '';
         _pmBoton(r);
     }
+    _cbRapidoRenderV4366_(r);   // V43.66
 }
 function _pmBoton(r) {
     const b = document.getElementById('btnOkConfirm');
     if (!b || /Procesando|Revisando|Confirmado/.test(b.textContent)) return;
-    if (!_mxLineas.length) { b.disabled = true; b.textContent = 'Cargá cuánto paga'; }
+    if (!_mxLineas.length) { b.disabled = true; b.textContent = _cbRapidoActivoV4366_() ? 'Elegí cómo paga' : 'Cargá cuánto paga'; }
     else if (r.falta > 0) { b.disabled = true; b.textContent = 'Falta ' + _mxFmt(r.falta / 100); }
-    else { b.disabled = false; b.textContent = '🔎 Revisar cobro'; }
+    else { b.disabled = false; b.textContent = _cbRapidoSimpleV4366_() ? '✅ Cobrar ' + _mxFmt(r.c.totalCts / 100) : '🔎 Revisar cobro'; }   // V43.66: un toque en el caso simple
 }
 
 // ---------- Clientes (autocompletado, misma lista que Clientes/Fiados; si falla, se escribe a mano) ----------
@@ -5017,6 +5034,107 @@ function _cbRevisarLocal(op) {
     };
 }
 // V43.50: ¿esta operación del cobro único es una venta común de un solo medio en pesos? (devuelve el método del camino de siempre)
+// ===== V43.66 — COBRO DE UN TOQUE (solo pantalla: usa las tarjetas, validaciones y el registro de siempre) =====
+let _cbDetalleV4366 = false, _cbRapidoClaveV4366 = '';
+const CBR_NOMBRE_V4366 = { 'EFECTIVO|ARS': 'Efectivo', 'EFECTIVO|CLP': 'Pesos chilenos', 'EFECTIVO|USD': 'Dólares', 'DEBITO|ARS': 'Tarjeta / Posnet', 'TRANSFERENCIA|ARS': 'Transferencia', 'FIADO|ARS': 'Fiado' };
+function _cbLineaRapidaV4366_(l) { return !!l && (l.moneda || 'ARS') === 'ARS' && ['EFECTIVO', 'DEBITO', 'TRANSFERENCIA', 'QR_POSNET'].indexOf(l.medio) !== -1; }
+// «Un solo medio»: cobro único, nada congelado, sin vuelto a deuda y como mucho un pago en pesos (efectivo, tarjeta o transferencia).
+function _cbRapidoActivoV4366_() {
+    const m = document.getElementById('modalConfirm');
+    if (!m || !m.classList.contains('cb-unico') || !_pmAbierto() || _cbDetalleV4366 || _pmCongelado() || _vd) return false;
+    return _mxLineas.length === 0 || (_mxLineas.length === 1 && _cbLineaRapidaV4366_(_mxLineas[0]));
+}
+function _cbRapidoSimpleV4366_() {
+    if (!_cbRapidoActivoV4366_() || !_cbRutaSimple()) return false;
+    const c = _cbCalcular(); return c.pagadoCts >= c.totalCts;
+}
+function _cbRapidoIdxV4366_() { return _mxLineas.length === 1 ? _pmIdx(_mxLineas[0]) : -1; }
+function _cbRapidoRenderV4366_(r) {
+    const cont = document.getElementById('cbRapidoV4366'), mc = document.getElementById('modalConfirm'); if (!cont || !mc) return;
+    const unico = mc.classList.contains('cb-unico') && _pmAbierto();
+    if (unico && !_cbRapidoActivoV4366_() && !_cbDetalleV4366 && !_pmCongelado()) _cbDetalleV4366 = true;   // lo cargado no entra en «un solo medio»
+    const activo = unico && _cbRapidoActivoV4366_();
+    mc.classList.toggle('cb-rapido', activo);
+    if (!unico) { cont.innerHTML = ''; _cbRapidoClaveV4366 = ''; return; }
+    if (!activo) {   // tarjetas de siempre (dos medios, fiado, monedas…): un enlace para volver
+        const k = 'det|' + (_pmCongelado() ? 1 : 0);
+        if (k !== _cbRapidoClaveV4366) { _cbRapidoClaveV4366 = k; cont.innerHTML = _pmCongelado() ? '' : '<button type="button" class="cbr-volver" onclick="_cbUnMedioV4366_()">⬅️ Volver a un solo medio</button>'; }
+        return;
+    }
+    const c = (r && r.c) || _cbCalcular(), tot = c.totalCts, cot = _pmCot(), sel = _cbRapidoIdxV4366_();
+    const vis = PM_MEDIOS_DEF.map((d, i) => { const card = document.getElementById('pmCard' + i); return !!card && card.style.display !== 'none'; });
+    const linea = _mxLineas[0] || null, ef = !!(linea && linea.medio === 'EFECTIVO');
+    const clave = [tot, sel, vis.join(''), ef ? 1 : 0, JSON.stringify(cot), (document.getElementById('pmCard5') || {}).className || ''].join('|');
+    if (clave !== _cbRapidoClaveV4366) {
+        _cbRapidoClaveV4366 = clave;
+        const montoEn = d => {
+            if (d.moneda === 'ARS') return _mxFmt(tot / 100);
+            const k = Number(cot[d.moneda]); if (!(k > 0)) return '';
+            return '≈ ' + (d.moneda === 'CLP' ? Math.ceil(tot / 100 / k) : Math.ceil(tot / k) / 100).toLocaleString('es-AR') + ' ' + d.moneda;
+        };
+        let h = '<div class="cbr-titulo">¿Cómo paga el cliente?</div><div class="cbr-grid">';
+        PM_MEDIOS_DEF.forEach((d, i) => {
+            if (!vis[i]) return;
+            const apagado = d.medio === 'FIADO' && /pm-apagado/.test((document.getElementById('pmCard' + i) || {}).className || '');
+            h += '<button type="button" class="cbr-b' + (i === sel ? ' on' : '') + (apagado ? ' off' : '') + '" data-idx="' + i + '" onclick="_cbRapidoTocarV4366_(' + i + ')">' +
+                 '<span class="cbr-i">' + d.emoji + '</span><span class="cbr-n">' + (CBR_NOMBRE_V4366[d.medio + '|' + d.moneda] || d.nombre) + '</span>' +
+                 '<span class="cbr-m">' + montoEn(d) + '</span></button>';
+        });
+        h += '</div><div id="cbrExtraV4366"></div><div id="cbrLineaV4366" class="cbr-linea"></div>' +
+             '<button type="button" class="cbr-dos" onclick="_cbDosMediosV4366_()">➕ Paga con dos medios (o fiado de una parte)</button>';
+        cont.innerHTML = h;
+        const ex = document.getElementById('cbrExtraV4366');
+        if (ef) {   // billetes: ayuda para el vuelto (opcional)
+            const total = tot / 100, rap = [total];
+            [500, 1000, 2000, 5000, 10000, 20000].forEach(b => { const v = Math.ceil(total / b) * b; if (v > total && rap.indexOf(v) === -1 && rap.length < 4) rap.push(v); });
+            ex.innerHTML = '<div class="cbr-sub">¿Te da más? Tocá el billete</div><div class="cbr-bil">' +
+                rap.map((v, k) => '<button type="button" data-v="' + v + '" onclick="_cbPagaConV4366_(' + v + ')">' + (k === 0 ? 'Justo ' : '') + _mxFmt(v) + '</button>').join('') +
+                '<input type="number" inputmode="decimal" min="0" placeholder="Otro" id="cbrOtroV4366" oninput="_cbPagaConV4366_(Number(this.value) || 0, true)"></div>';
+        } else if (linea && linea.medio === 'TRANSFERENCIA') {
+            const al = (vendedorActual && vendedorActual.aliasPago) || '';
+            ex.innerHTML = '<div class="cbr-sub">' + (al ? 'Alias para transferir: <b></b>' : 'Sin alias configurado (se carga en ⚙️ Ajustes)') + '</div>';
+            if (al) ex.querySelector('b').textContent = al;
+        }
+    }
+    // línea de resumen (siempre al día)
+    const ln = document.getElementById('cbrLineaV4366'); if (ln) {
+        const pag = c.pagadoCts, falta = Math.max(0, tot - pag), vu = Math.max(0, pag - tot);
+        ln.className = 'cbr-linea' + (falta > 0 && _mxLineas.length ? ' falta' : '');
+        ln.innerHTML = !_mxLineas.length ? '' : falta > 0 ? '❌ Falta ' + _mxFmt(falta / 100) + ' · para completar con otro medio tocá «➕ Paga con dos medios»'
+            : vu > 0 ? 'Recibís ' + _mxFmt(pag / 100) + ' · <b>Vuelto ' + _mxFmt(vu / 100) + '</b>' : '✅ Paga justo, sin vuelto';
+    }
+    document.querySelectorAll('#cbrExtraV4366 .cbr-bil button').forEach(b => b.classList.toggle('on', !!linea && Math.round(Number(b.dataset.v) * 100) === Math.round(Number(linea.monto) * 100)));
+}
+function _cbRapidoTocarV4366_(i) {
+    if (_pmCongelado()) return;
+    const d = PM_MEDIOS_DEF[i]; if (!d) return;
+    _pmError('');
+    _mxLineas = []; _mxRevisado = null;   // un solo medio: tocar otro lo reemplaza
+    document.querySelectorAll('.pm-medio-card').forEach(c => c.classList.remove('pm-abierto'));
+    if (d.moneda !== 'ARS' || d.medio === 'FIADO') {   // billetes de otra moneda o nombre del cliente: la tarjeta de siempre
+        _cbDetalleV4366 = true; mxRender(false); _pmToggleMedioCard(i); return;
+    }
+    _pmToggleMedioCard(i);   // carga lo que falta (igual que tocar la tarjeta)
+    const inp = document.getElementById('pmInput' + i);
+    if (!inp || !(Number(inp.value) > 0)) { document.querySelectorAll('.pm-medio-card').forEach(c => c.classList.remove('pm-abierto')); mxRender(false); return; }
+    _pmAgregarDesdeCard(i);   // mismas validaciones de siempre
+}
+function _cbPagaConV4366_(v, otro) {
+    const l = _mxLineas[0]; if (!l || l.medio !== 'EFECTIVO' || _pmCongelado()) return;
+    const tot = _cbCalcular().totalCts / 100;
+    l.monto = Math.round((v > 0 ? v : tot) * 100) / 100;   // «Otro» vacío = justo
+    if (!otro) { const o = document.getElementById('cbrOtroV4366'); if (o) o.value = ''; }
+    mxCambio();
+}
+function _cbDosMediosV4366_() { if (_pmCongelado()) return; _cbDetalleV4366 = true; mxRender(false); }
+function _cbUnMedioV4366_() {
+    if (_pmCongelado()) return;
+    if (_vd) _vdQuitar(true);
+    if (!(_mxLineas.length <= 1 && (!_mxLineas.length || _cbLineaRapidaV4366_(_mxLineas[0])))) _mxLineas = [];   // lo combinado no entra en «un solo medio»
+    document.querySelectorAll('.pm-medio-card').forEach(c => c.classList.remove('pm-abierto'));
+    _cbDetalleV4366 = false; _cbRapidoClaveV4366 = ''; _pmError(''); mxRender(false);
+}
+
 function _cbRutaSimple() {
     if (!_cbUnico() || !_pmAbierto() || _dcMonto() > 0 || _vd || _pmFiadoLinea() || !_mxLineas.length) return null;
     const medios = [...new Set(_mxLineas.map(l => l.medio === 'QR_POSNET' ? 'DEBITO' : l.medio))];
@@ -5085,6 +5203,7 @@ async function confirmarVentaMixto() {
             }
             _mxRevisado = { firma: firma, esperado: r.esperado };
             btn.textContent = '✅ Confirmar cobro';
+            if (_cbRapidoSimpleV4366_() && !(r.avisos && r.avisos.length)) return confirmarVentaMixto();   // V43.66: caso simple → un solo toque (si hay avisos, se leen y se confirma con el segundo toque)
             return;
         }
     }
