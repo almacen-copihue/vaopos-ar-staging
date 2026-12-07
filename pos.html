@@ -1041,6 +1041,12 @@ body.carrito-on .fab-cot { display: none !important; }
 .cbr-bil button.on, .cbr-bil.mon button.con { transform:scale(1.10); border-width:3px; border-color:#0D47A1; background:#1565C0; color:#fff; box-shadow:0 6px 14px rgba(13,71,161,.35); z-index:1; }
 .cbr-rec { margin:10px 0 6px; border-radius:16px; overflow:hidden; border:2px solid #90CAF9; } .cbr-rec-t { background:#E3F2FD; text-align:center; padding:8px 6px 10px; } .cbr-rec-k { font-size:.95rem; font-weight:900; color:#0D47A1; letter-spacing:.06em; } .cbr-rec-n { font-size:2.3rem; font-weight:900; color:#0D47A1; line-height:1.1; }
 .cbr-rec-f { display:flex; } .cbr-rec-f > div { flex:1; text-align:center; padding:8px 4px; } .cbr-rec-f > div + div { background:#E8F5E9; border-left:1px solid #C8E6C9; } .cbr-rec-f small { display:block; font-size:.8rem; font-weight:700; color:#546E7A; } .cbr-rec-f b { font-size:1.25rem; font-weight:900; color:#0D47A1; } .cbr-rec-f .vu b { color:#1B5E20; font-size:1.45rem; }
+.cbr-mon-ars { font-weight:900; color:#1B5E20; } .cbr-mon-t b { color:#1B5E20 !important; } .cbr-mon { background:#E8F5E9; border:2px solid #A5D6A7; border-radius:14px; padding:8px 6px; }   /* V43.71: «La venta es $7.000 → CLP 4.667» en verde */
+.cbr-cta { margin:10px 0 6px; border:2px solid #90CAF9; border-radius:16px; overflow:hidden; display:flex; flex-direction:column; } .cbr-cta-a { background:#E3F2FD; text-align:center; padding:10px 8px; } .cbr-op { font-size:1rem; font-weight:700; color:#37474F; margin-top:4px; } .cbr-op b { color:#0D47A1; }
+.cbr-cta-b { padding:8px 12px 12px; } .cbr-fila { display:flex; justify-content:space-between; gap:10px; font-size:1rem; color:#37474F; padding:4px 2px; border-bottom:1px dashed #CFD8DC; } .cbr-fila b { font-weight:900; color:#263238; }
+.cbr-vu, .cbr-falta { margin-top:10px; border-radius:14px; padding:10px 8px; text-align:center; } .cbr-vu { background:#2E7D32; color:#fff; } .cbr-falta { background:#FFEBEE; color:#B71C1C; border:2px solid #E57373; }
+.cbr-vu small, .cbr-falta small { display:block; font-size:.85rem; font-weight:800; letter-spacing:.03em; } .cbr-vu b, .cbr-falta b { display:block; font-size:2rem; font-weight:900; line-height:1.15; }
+@media (min-width: 900px) { #modalConfirm .modal-sheet { max-width: 760px; } .cbr-cta { flex-direction:row; } .cbr-cta-a { flex:1; display:flex; flex-direction:column; justify-content:center; } .cbr-cta-b { flex:1; } }   /* V43.71: en la PC, más ancho y en dos columnas */
 .cbr-rec.tar { border-color:#CE93D8; } .cbr-rec.tar .cbr-rec-t { background:#F3E5F5; } .cbr-rec.tar .cbr-rec-k, .cbr-rec.tar .cbr-rec-n { color:#4A148C; }   /* V43.70 */
 .cbr-b.off { filter:grayscale(1); opacity:0.45; }
 .cbr-sub { font-size:0.88rem; font-weight:700; color:#37474F; margin:12px 0 6px; }
@@ -1756,7 +1762,8 @@ if (!/^[A-Z0-9]{2,10}$/.test(PREFIJO)) {
 
 // ========== CONFIG ==========
 const API_URL  = 'https://script.google.com/macros/s/AKfycbzlfo16ivECUH-qUkjIllj636bK9uE9GuFBxaddKK3KQT06xnrv1BObwlvFQ_3WvY_f/exec';
-const APP_VERSION_TXT = '43.70';   // V43.70: REGLA DE ORO «estado activo con realce» en la ventana de cobro (pedido de Victor 07/12): la tarjeta de pago y el billete elegidos crecen, borde grueso, sombra, fondo fuerte y ✓ verde, con transición; «RECIBÍS CLP 5.000» grande con «La venta equivale a» y «Vuelto»; tarjeta/transferencia: «Entregás · Vuelto $0». Solo estilos y textos: cálculo, cotización, registro, flujo y servidor sin cambios.
+const APP_VERSION_TXT = '43.71';   // V43.71: la cuenta del vuelto a la vista (pedido de Victor 07/12): «La venta es $7.000 → CLP 4.667» en verde; cuadro RECIBÍS CLP 5.000 · «CLP 5.000 × $1,50 = $7.500 ARS» · Equivalencia recibida · Total de la venta −$7.000 · VUELTO QUE ENTREGÁS en bloque verde (o FALTA en rojo, nunca vuelto negativo); en la PC la ventana es más ancha y el cuadro va en dos columnas. Mismos números de siempre: cálculo, cotización, registro y servidor sin cambios.
+// V43.70 (anterior):   // V43.70: REGLA DE ORO «estado activo con realce» en la ventana de cobro (pedido de Victor 07/12): la tarjeta de pago y el billete elegidos crecen, borde grueso, sombra, fondo fuerte y ✓ verde, con transición; «RECIBÍS CLP 5.000» grande con «La venta equivale a» y «Vuelto»; tarjeta/transferencia: «Entregás · Vuelto $0». Solo estilos y textos: cálculo, cotización, registro, flujo y servidor sin cambios.
 // V43.69 (anterior):   // V43.69: al tocar «Pesos chilenos» o «Dólares» la pantalla baja sola hasta «La venta es …» (pedido de Victor 07/12, probando 43.68 en STAGING). Nada más cambia.
 // V43.68 (anterior):   // V43.68: pesos chilenos y dólares más claros (opción B de Victor, 07/12): la tarjeta ya no muestra números («Elegir»); al elegirla dice «La venta es CLP 1.875» y la cotización; el resumen y el cartel dicen «Recibís CLP 2.000 · La venta es CLP 1.875 · Vuelto $200 (pesos argentinos)»; «CLP 2.000» como «US$ 20». Cada billete muestra cuántas veces se tocó (círculo azul con el número, como el carrito; «Borrar» los vuelve a cero). Cálculo, cotización, billetes, registro y servidor: sin cambios.
 //   // V43.67: cobro claro. (1) sin «Corregir la venta»: se vuelve con el navegador, que ahora también se ve en la PC (en la PC «2 Revisar» resalta la venta de la derecha); (2) «Cancelar» → «⬅️ Seguir eligiendo»; (3) pesos chilenos y dólares por billete: «paga con US$ 5 · son 4,61», un toque lo carga y muestra el vuelto en pesos; los billetes se suman; «CLP» y «US$» en vez de banderas; (4) CONFIRMACIÓN que se lee antes de registrar: «¿Cobrás $7.000 en 💵 EFECTIVO?» con el color del medio, «✅ Sí, en efectivo» arriba (se habilita a los 0,6 s) y «↩️ No, cambiar». Registro, servidor y reglas: sin cambios.
@@ -5223,7 +5230,7 @@ function _cbRapidoRenderV4366_(r) {
                 '<input type="number" inputmode="decimal" min="0" placeholder="Otro" id="cbrOtroV4366" oninput="_cbPagaConV4366_(Number(this.value) || 0, true)"></div>';
         } else if (mon) {   // V43.67: billetes de la moneda: se suman
             const exm = _cbExactoMonV4367_(linea.moneda, tot);
-            ex.innerHTML = '<div class="cbr-mon"><div class="cbr-mon-t">La venta es <b>' + _fmtMonV4367_(linea.moneda, exm) + '</b></div><div class="cbr-mon-c">Cotización: ' + _cotTxtV4368_(linea.moneda) + '</div></div>' +   // V43.68
+            ex.innerHTML = '<div class="cbr-mon"><div class="cbr-mon-t">La venta es <span class="cbr-mon-ars">' + _mxFmt(tot / 100) + '</span> → <b>' + _fmtMonV4367_(linea.moneda, exm) + '</b></div><div class="cbr-mon-c">Cotización: ' + _cotTxtV4368_(linea.moneda) + '</div></div>' +   // V43.68
                 '<div class="cbr-sub">¿Paga con otros billetes? Tocá «🧹 Borrar» y después los billetes que te da (se suman)</div><div class="cbr-bil mon">' +
                 BILLETES_V4367[linea.moneda].map(v => '<button type="button" data-b="' + v + '" onclick="_cbBilleteV4367_(' + v + ')">+ ' + _fmtMonV4367_(linea.moneda, v) + '<span class="cbr-cnt"></span></button>').join('') +   // V43.68: contador
                 '<button type="button" class="borrar" onclick="_cbBilleteV4367_(0)">🧹 Borrar</button></div>';
@@ -5236,7 +5243,18 @@ function _cbRapidoRenderV4366_(r) {
     // línea de resumen (siempre al día)
     const ln = document.getElementById('cbrLineaV4366'); if (ln) {
         const l0V4370 = _mxLineas.length === 1 ? _mxLineas[0] : null, totV4370 = tot, pagV4370 = c.pagadoCts;   // V43.70: un solo medio, ya alcanza → cuadro grande
-        if (l0V4370 && pagV4370 >= totV4370 && totV4370 > 0 && ((l0V4370.medio === 'EFECTIVO' && l0V4370.moneda && l0V4370.moneda !== 'ARS') || /^(DEBITO|QR_POSNET|TRANSFERENCIA)$/.test(l0V4370.medio))) {
+        const extV4371 = !!(l0V4370 && l0V4370.medio === 'EFECTIVO' && l0V4370.moneda && l0V4370.moneda !== 'ARS' && Number(l0V4370.monto) > 0 && totV4370 > 0);
+        if (extV4371) {   // V43.71: la cuenta a la vista: billete × cotización = equivalencia − venta = vuelto (o lo que falta). Mismos números de siempre (_cbCalcular).
+            const loc = _paisVAO() === 'CL' ? 'CLP' : 'ARS', f = v => _mxFmt(v / 100) + ' ' + loc, dif = pagV4370 - totV4370, k = Number(_pmCot()[l0V4370.moneda]) || 0;
+            ln.className = 'cbr-linea';
+            ln.innerHTML = '<div class="cbr-cta"><div class="cbr-cta-a"><div class="cbr-rec-k">RECIBÍS</div><div class="cbr-rec-n">' + _fmtMonV4367_(l0V4370.moneda, l0V4370.monto) + '</div>' +
+                '<div class="cbr-op">' + _fmtMonV4367_(l0V4370.moneda, l0V4370.monto) + ' × ' + _mxFmt(k).replace(/,(\d)$/, ',$10') + ' = <b>' + f(pagV4370) + '</b></div></div>' +
+                '<div class="cbr-cta-b"><div class="cbr-fila"><span>Equivalencia recibida</span><b>' + f(pagV4370) + '</b></div>' +
+                '<div class="cbr-fila"><span>Total de la venta</span><b>−' + f(totV4370) + '</b></div>' +
+                (dif >= 0 ? '<div class="cbr-vu"><small>VUELTO QUE ENTREGÁS</small><b>' + f(dif) + '</b><small>(' + _localTxtV4368_() + ')</small></div>'
+                          : '<div class="cbr-falta"><small>FALTA</small><b>' + f(-dif) + '</b><small>son ' + _fmtMonV4367_(l0V4370.moneda, _cbExactoMonV4367_(l0V4370.moneda, -dif)) + ' más · o tocá «➕ Paga con dos medios»</small></div>') +
+                '</div></div>';
+        } else if (l0V4370 && pagV4370 >= totV4370 && totV4370 > 0 && /^(DEBITO|QR_POSNET|TRANSFERENCIA)$/.test(l0V4370.medio)) {
             const ext = l0V4370.medio === 'EFECTIVO', vuV4370 = Math.max(0, pagV4370 - totV4370);
             ln.className = 'cbr-linea';
             ln.innerHTML = ext
