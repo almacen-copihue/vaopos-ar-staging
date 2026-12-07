@@ -227,6 +227,12 @@ body {
 
 /* Secciones */
 .qf-v33 { font-size: .88rem; color: #263238; }
+.seccion.qf-compacta { padding-top: 10px; padding-bottom: 10px; }
+.qf-resumen { cursor: pointer; font-size: .92rem; color: #263238; list-style: none; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.qf-resumen::-webkit-details-marker { display: none; }
+.qf-chip { display: inline-block; border-radius: 8px; padding: 2px 8px; font-weight: 800; font-size: .82rem; } .qf-chip.off { background: #FFEBEE; color: #B71C1C; } .qf-chip.on { background: #E8F5E9; color: #1B5E20; }
+.qf-ver { margin-left: auto; color: #1565C0; font-weight: 800; font-size: .85rem; } .qf-ver::after { content: ' ▾'; } details[open] .qf-ver::after { content: ' ▴'; }
+.qf-cab-v36 { display: flex; justify-content: flex-end; margin: 10px 0 6px; }
 .qf-estado { display: inline-block; font-weight: 900; border-radius: 10px; padding: 6px 12px; margin-bottom: 8px; }
 .qf-estado.off { background: #FFEBEE; color: #B71C1C; } .qf-estado.on { background: #E8F5E9; color: #1B5E20; }
 .qf-fila { display: flex; gap: 10px; padding: 5px 0; border-bottom: 1px solid #ECEFF1; } .qf-fila span { flex: 0 0 140px; color: #546E7A; } .qf-fila b { font-weight: 700; }
@@ -783,12 +789,12 @@ details.ctr-com[open] > summary { border-bottom:1px solid #EEF2F6; }
         </div>
 
         <!-- V33: estado de integraciones (solo lectura, desde el servidor) -->
-        <div class="seccion" id="secQuitarFondoV33">
-            <div class="seccion-header">
-                <div class="seccion-titulo">✂️ Quitar fondo (Photoroom)</div>
-                <div class="botones-seccion"><button class="btn-primario" style="background:#1565C0;" onclick="cargarQuitarFondoV33()">🔄 Consultar</button></div>
-            </div>
-            <div id="qfCuerpoV33" class="qf-v33">⏳ Consultando al servidor…</div>
+        <div class="seccion qf-compacta" id="secQuitarFondoV33">   <!-- V36: una sola línea; el detalle se abre al tocar -->
+            <details id="qfDetV36">
+                <summary id="qfResumenV36" class="qf-resumen">✂️ Quitar fondo · ⏳ consultando al servidor…</summary>
+                <div class="qf-cab-v36"><button class="btn-primario" style="background:#1565C0;" onclick="cargarQuitarFondoV33()">🔄 Consultar</button></div>
+                <div id="qfCuerpoV33" class="qf-v33"></div>
+            </details>
         </div>
 
         <!-- Lista clientes -->
@@ -1063,7 +1069,7 @@ function _banderaVAO(alto, sinMargen) {
     if (p === 'AR') return '<svg role="img" aria-label="Argentina" viewBox="0 0 30 20" style="' + s + '"><title>Argentina</title><rect width="30" height="20" fill="#74ACDF"/><rect y="6.67" width="30" height="6.67" fill="#fff"/><circle cx="15" cy="10" r="2.3" fill="#F6B40E"/></svg>';
     return '';
 }
-const APP_VERSION = 35;   // V35: en 🧩 Plan, un módulo prendido como extra de este comercio dice «✅ Funciona — extra de este comercio» (antes: «el plan no lo incluye»).
+const APP_VERSION = 36;   // V36: «Quitar fondo» ocupa una sola línea (estado · llave); «Ver detalle ▾» abre el informe completo. Sigue leyendo el estado real del servidor.
 document.addEventListener('DOMContentLoaded', function(){
     var tag = document.createElement('span');
     tag.id = 'version-tag';
@@ -1107,12 +1113,15 @@ async function cargarQuitarFondoV33() {
     let r = null;
     try { r = await _adminApi('estadoQuitarFondoAdmin', {}); } catch (e) { r = null; }
     if (!r || !r.success) {
+        const rs0 = document.getElementById('qfResumenV36'); if (rs0) rs0.innerHTML = '✂️ <b>Quitar fondo</b> · ⚠️ no se pudo leer el estado <span class="qf-ver">Ver detalle</span>';   // V36
         c.innerHTML = '<div class="qf-aviso">⚠️ No se pudo leer el estado real' + (r && r.error ? ': ' + _esc(r.error) : ' (sin conexión o servidor anterior a v046.9)') + '. No se muestra ningún estado supuesto.</div>';
         return;
     }
     const activa = r.activa === true;
     const fila = (k, v) => '<div class="qf-fila"><span>' + k + '</span><b>' + v + '</b></div>';
     const planes = (r.planes || []).map(p => _esc(p.nombre) + ': ' + (p.quitarFondo ? p.recortesMes.toLocaleString('es-AR') + ' recortes por mes' : 'no')).join(' · ');
+    const rs = document.getElementById('qfResumenV36');   // V36: la línea de arriba
+    if (rs) rs.innerHTML = '✂️ <b>Quitar fondo</b> · <span class="qf-chip ' + (activa ? 'on' : 'off') + '">' + (activa ? '🟢 activa' : '⛔ desactivada') + '</span> · llave ' + (r.llave === 'configurada' ? '✅ configurada' : '⏳ pendiente') + ' <span class="qf-ver">Ver detalle</span>';
     c.innerHTML =
         '<div class="qf-estado ' + (activa ? 'on' : 'off') + '">' + (activa ? '🟢 ACTIVA' : '⛔ ' + _esc(r.estado)) + '</div>' +
         fila('Función', _esc(r.funcion)) +

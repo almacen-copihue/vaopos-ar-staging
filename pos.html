@@ -1002,6 +1002,8 @@ body.carrito-on .fab-cot { display: none !important; }
 /* V43.32 (v045.7): PAGO MIXTO estilo Copihue — mismas clases, colores y tamaños que seba21 v568 */
 .pm-medio-card { border:1.5px solid #ddd; border-radius:12px; background:#fafafa; overflow:hidden; }
 /* V43.67: cobro claro */
+.cbr-mon { text-align:center; margin:10px 0 2px; } .cbr-mon-t { font-size:1.05rem; font-weight:700; color:#37474F; } .cbr-mon-t b { font-size:1.45rem; font-weight:900; color:#1565C0; } .cbr-mon-c { font-size:.8rem; font-weight:700; color:#78909C; margin-top:2px; }   /* V43.68 */
+.cbc-r { display:flex; justify-content:space-between; gap:10px; font-size:1.05rem; color:#37474F; padding:3px 4px; } .cbc-r b { font-size:1.2rem; font-weight:900; color:#1565C0; }   /* V43.68 */
 #modalConfirm .modal-sheet { position: relative; }
 .cbc { position:absolute; inset:0; z-index:30; background:rgba(15,23,42,.55); display:flex; align-items:flex-start; justify-content:center; padding:64px 16px 16px; border-radius:inherit; }
 .cbc-card { width:100%; max-width:420px; background:#fff; border-radius:18px; border-top:10px solid #2E7D32; padding:18px 18px 14px; box-shadow:0 12px 32px rgba(0,0,0,.3); text-align:center; }
@@ -1745,7 +1747,8 @@ if (!/^[A-Z0-9]{2,10}$/.test(PREFIJO)) {
 
 // ========== CONFIG ==========
 const API_URL  = 'https://script.google.com/macros/s/AKfycbzlfo16ivECUH-qUkjIllj636bK9uE9GuFBxaddKK3KQT06xnrv1BObwlvFQ_3WvY_f/exec';
-const APP_VERSION_TXT = '43.67';   // V43.67: cobro claro. (1) sin «Corregir la venta»: se vuelve con el navegador, que ahora también se ve en la PC (en la PC «2 Revisar» resalta la venta de la derecha); (2) «Cancelar» → «⬅️ Seguir eligiendo»; (3) pesos chilenos y dólares por billete: «paga con US$ 5 · son 4,61», un toque lo carga y muestra el vuelto en pesos; los billetes se suman; «CLP» y «US$» en vez de banderas; (4) CONFIRMACIÓN que se lee antes de registrar: «¿Cobrás $7.000 en 💵 EFECTIVO?» con el color del medio, «✅ Sí, en efectivo» arriba (se habilita a los 0,6 s) y «↩️ No, cambiar». Registro, servidor y reglas: sin cambios.
+const APP_VERSION_TXT = '43.68';   // V43.68: pesos chilenos y dólares más claros (opción B de Victor, 07/12): la tarjeta ya no muestra números («Elegir»); al elegirla dice «La venta es CLP 1.875» y la cotización; el resumen y el cartel dicen «Recibís CLP 2.000 · La venta es CLP 1.875 · Vuelto $200 (pesos argentinos)»; «CLP 2.000» como «US$ 20». Cálculo, cotización, billetes, registro y servidor: sin cambios.
+//   // V43.67: cobro claro. (1) sin «Corregir la venta»: se vuelve con el navegador, que ahora también se ve en la PC (en la PC «2 Revisar» resalta la venta de la derecha); (2) «Cancelar» → «⬅️ Seguir eligiendo»; (3) pesos chilenos y dólares por billete: «paga con US$ 5 · son 4,61», un toque lo carga y muestra el vuelto en pesos; los billetes se suman; «CLP» y «US$» en vez de banderas; (4) CONFIRMACIÓN que se lee antes de registrar: «¿Cobrás $7.000 en 💵 EFECTIVO?» con el color del medio, «✅ Sí, en efectivo» arriba (se habilita a los 0,6 s) y «↩️ No, cambiar». Registro, servidor y reglas: sin cambios.
 const APP_VERSION = 43; // V43.32 (v045.7): PAGO MIXTO estilo Copihue — dos recuadros (a pagar/pagado · recibido/falta-vuelto), tarjetas por medio con «¿Cuánto recibís?», Enter/AGREGAR y ✕ por ingreso; «Tarjeta / Posnet» unifica débito, crédito y QR; «Cobrar deuda del cliente» aparte del mixto y «Aplicar vuelto a deuda» dentro; una deuda no se paga con otro fiado · V43.18: 🗑 vaciar flotante (celular); 🔄 Actualizar en la botonera P1 (base) con aviso; volver del Cotizador sin recargar todo · V43.17: computadora — catálogo y venta lado a lado (el catálogo usa todo el alto) y herramientas en una franja compacta · V43.8: celular «carrito al tocar» — el catálogo ocupa la pantalla; 🛒 (con cantidad) en la barra de Cobrar abre la venta para corregir; 🔍 y 🔄 flotantes; «✏️ Corregir la venta» en Confirmar · V43.7: «Venta actual · Limpiar» solo aparece con productos en el carrito; 📣 comparte el afiche nuevo (og-vao-pos-2.jpg) · V43.6: celular — mini botones P1 · P2 · P3 · ➕ (tocar abre/cierra sus herramientas; arranca cerrado), Mi plan / Salir / ✨ en el encabezado y barra de Cobrar más baja · V43.5: Mi plan igual que planes.html v5.5 (cada tarjeta con sus herramientas y «Incluye ✔ Todo P1 · ✔ Todo P2») · V43.4: con la prueba vencida o en modo consulta, ↩️ Anular queda bloqueado como Ingresar y Ajustar; «Pagar mi plan» → «Elegir mi plan» (el pago lo confirma VAO) · V43.3: «✨ P3 PRO» abre su propia ventana (precio, las 7 herramientas que suma con su explicación, Pedir por WhatsApp y Comparar planes) · V43.2: botones ocultos por el comercio (P2/P3, Mis datos → ⚙️ Ajustes) y cotización propia con fecha (aviso a los 7 días) · en el celular las tarjetas se pliegan (una abierta, las demás en una línea con sus íconos; se recuerda cuál) · pastilla dorada «✨ P3 PRO» que abre Mi plan para quien no tiene P3 · V43.1: «Mi plan» con tarjetas (P2 abraza a P1, P3 abraza a P2; P2 recomendado; tu plan marcado) · V43 (v044.1): botonera desde la MATRIZ CENTRAL de aplicaciones del servidor (un botón por aplicación y su destino); Clientes abre clientes.html (antes Fiados), Mis datos abre misdatos.html e Inventario abre inventario.html (antes los dos abrían la misma ventana); tarjeta P3 PRO (paquete completo) y tarjeta ➕ Complementos (Cobro mixto, Monedas, Juego); Mi plan con P1/P2/P3 PRO y lo que suma cada uno · V42 (v044): la tarjeta P3 muestra cada complemento contratado (cotización, compras, salidas, finanzas, mis deudas, egresos, juego, voz) y abre su pantalla; P2 suma ↩️ Anular venta; 💳 Mi plan coherente (nombres del servidor, sin «Pagar» si el pago en línea está apagado: se pide a VAO) · V41 (v043): las funciones se muestran en TARJETAS por plan — P1 · Esencial, P2 · Gestión y P3 · Complementos — cada una con título, descripción y sus botones; solo las contratadas (sin tarjetas vacías ni botones bloqueados); en celular se apilan · V40 (v043): la barra se arma por plan — P1 Esencial (Ingresar, Hoy, Fiados) y P2 Gestión (Ajustar, Reportes) en grupos; se ve solo lo contratado y habilitado; 🔀 Mixto solo con el complemento Cobro avanzado; ✔️ Revisar inventario solo con P2; 💳 Mi plan muestra tu plan, complementos y vencimiento y permite pedir cambios por WhatsApp · V39: 🔀 Mixto (solo si VAO prende el cobro avanzado): varios medios, monedas, vuelto, fiar lo que falta o cobrar deuda, con Revisar antes de cobrar y reintento sin duplicar; Hoy muestra la caja del servidor (todos los equipos); Mis datos → ✔️ Revisar inventario (solo lectura) · V38: al fiar avisa si el cliente ya debe (solo lectura, no bloquea) · V37: sin 🏠 en el encabezado (cerraba la sesión); Salir pide confirmación; '¿Perdiste o te robaron el celular?' en la pantalla del PIN · V36: PIN oculto ●●●●●● con 👁️; 📣 Compartir con el afiche (menú del celular: elegís WhatsApp Business); PIN: cierra el teclado y muestra ⏳ Verificando visible arriba; aviso único de versión nueva · V35: 📣 comparte planes.html?v=N (WhatsApp guarda la vista previa vieja de un link ya enviado) · V34: botón 💬 Soporte por WhatsApp a VAO Sistemas (encabezado y pantalla del PIN) · V33: app instalable (manifest + service worker sin copias) y recuerda el último comercio · V32: el Historial se abre SOLO (cierra Mis datos antes; en algunos celulares quedaba tapado) · V31: 🕵️ Historial de cambios (solo lectura, backend v040.4) · V30: búsqueda por TODAS las palabras
 const HOY_KEY    = 'vao_ventas_' + PREFIJO + '_' + new Date().toISOString().slice(0, 10);
 const CARRITO_KEY= 'vao_carrito_' + PREFIJO;
@@ -5082,7 +5085,9 @@ function _cbSugeridoV4367_(moneda, ex) {   // el billete más chico que alcanza;
     const paso = moneda === 'USD' ? 1 : 1000; return Math.ceil(ex / paso) * paso;
 }
 function _numMonV4367_(moneda, v) { return Number(v).toLocaleString('es-AR', { maximumFractionDigits: moneda === 'USD' ? 2 : 0 }); }
-function _fmtMonV4367_(moneda, v) { return moneda === 'USD' ? 'US$ ' + _numMonV4367_(moneda, v) : _numMonV4367_(moneda, v) + ' CLP'; }
+function _fmtMonV4367_(moneda, v) { return (moneda === 'USD' ? 'US$ ' : 'CLP ') + _numMonV4367_(moneda, v); }   // V43.68: «CLP 2.000», igual que «US$ 20»
+function _cotTxtV4368_(moneda) { const k = Number(_pmCot()[moneda]); return k > 0 ? '1 ' + (moneda === 'USD' ? 'US$' : 'CLP') + ' = $' + k.toLocaleString('es-AR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ''; }
+function _localTxtV4368_() { return _paisVAO() === 'CL' ? 'pesos chilenos' : 'pesos argentinos'; }   // el vuelto siempre en la moneda del comercio
 function _cbBilleteV4367_(v) {
     const l = _mxLineas[0]; if (!l || l.medio !== 'EFECTIVO' || l.moneda === 'ARS' || _pmCongelado()) return;
     l.monto = v > 0 ? Math.round((Number(l.monto || 0) + v) * 100) / 100 : 0;
@@ -5104,12 +5109,20 @@ function _cbConfMostrarV4367_(r) {
     const k = uno ? uno.medio + '|' + (uno.moneda || 'ARS') : '', en = CBC_EN_V4367[k];
     let tit, si;
     if (uno && uno.medio === 'FIADO') { tit = '¿Anotás ' + _mxFmt(tot) + ' en 🧾 FIADO a ' + _escH(uno.cliente || '') + '?'; si = '✅ Sí, anotar fiado'; }
+    else if (uno && en && uno.moneda && uno.moneda !== 'ARS') { tit = '¿Cobrás en ' + en[0] + '?'; si = '✅ Sí, ' + en[1]; }   // V43.68: sin pesos en el título
     else if (uno && en) { tit = '¿Cobrás ' + _mxFmt(tot) + ' en ' + en[0] + '?'; si = '✅ Sí, ' + en[1]; }
     else { tit = '¿Cobrás ' + _mxFmt(tot) + ' así?'; si = '✅ Sí, cobrar'; }
     let det = '';
-    if (!uno || (uno.moneda && uno.moneda !== 'ARS')) det += ls.map(l => '<div class="cbc-l">' + _cbcLineaTxtV4367_(l) + '</div>').join('');
-    if (Number(e.deuda) > 0) det += '<div class="cbc-l">Incluye ' + _mxFmt(e.deuda) + ' de deuda' + (_dc && _dc.cliente ? ' de ' + _escH(_dc.cliente) : '') + '</div>';
+    const monV4368 = !!(uno && en && uno.medio === 'EFECTIVO' && uno.moneda && uno.moneda !== 'ARS' && !(_vd && _vd.monto > 0) && !(Number(e.fiado) > 0) && !(Number(e.deuda) > 0));
+    if (monV4368) {   // V43.68: tres líneas, cada una en su moneda
+        det += '<div class="cbc-r"><span>Recibís</span><b>' + _fmtMonV4367_(uno.moneda, uno.monto) + '</b></div>' +
+               '<div class="cbc-r"><span>La venta es</span><b>' + _fmtMonV4367_(uno.moneda, _cbExactoMonV4367_(uno.moneda, c.totalCts)) + '</b></div>' +
+               '<div class="cbc-v">' + (Number(e.vuelto) > 0 ? 'Vuelto ' + _mxFmt(e.vuelto) + ' (' + _localTxtV4368_() + ')' : 'Paga justo, sin vuelto') + '</div>';
+    }
+    else if (!uno || (uno.moneda && uno.moneda !== 'ARS')) det += ls.map(l => '<div class="cbc-l">' + _cbcLineaTxtV4367_(l) + '</div>').join('');
+    if (!monV4368 && Number(e.deuda) > 0) det += '<div class="cbc-l">Incluye ' + _mxFmt(e.deuda) + ' de deuda' + (_dc && _dc.cliente ? ' de ' + _escH(_dc.cliente) : '') + '</div>';
     if (_vd && _vd.monto > 0) det += '<div class="cbc-l">El vuelto (' + _mxFmt(_vd.monto) + ') va a la deuda de ' + _escH(_vd.cliente || '') + '</div>';
+    else if (monV4368) {}
     else if (Number(e.vuelto) > 0) det += '<div class="cbc-v">Recibís ' + _mxFmt(c.pagadoCts / 100) + ' · Vuelto ' + _mxFmt(e.vuelto) + '</div>';
     else if (!(uno && uno.medio === 'FIADO') && !(Number(e.fiado) > 0)) det += '<div class="cbc-v">Paga justo, sin vuelto</div>';
     if (Number(e.fiado) > 0 && !(uno && uno.medio === 'FIADO')) det += '<div class="cbc-l">Queda fiado: ' + _mxFmt(e.fiado) + '</div>';
@@ -5167,8 +5180,7 @@ function _cbRapidoRenderV4366_(r) {
         _cbRapidoClaveV4366 = clave;
         const montoEn = d => {
             if (d.moneda === 'ARS') return _mxFmt(tot / 100);
-            const ex = _cbExactoMonV4367_(d.moneda, tot); if (!(ex > 0)) return '';
-            return 'paga con ' + _fmtMonV4367_(d.moneda, _cbSugeridoV4367_(d.moneda, ex)) + '</span><span class="cbr-s">son ' + _numMonV4367_(d.moneda, ex);   // V43.67: el billete que alcanza; la conversión, chica
+            return _cbExactoMonV4367_(d.moneda, tot) > 0 ? 'Elegir' : '';   // V43.68 (opción B): sin números; el cambio aparece al elegirla
         };
         let h = '<div class="cbr-titulo">¿Cómo paga el cliente?</div><div class="cbr-grid">';
         PM_MEDIOS_DEF.forEach((d, i) => {
@@ -5189,7 +5201,9 @@ function _cbRapidoRenderV4366_(r) {
                 rap.map((v, k) => '<button type="button" data-v="' + v + '" onclick="_cbPagaConV4366_(' + v + ')">' + (k === 0 ? 'Justo ' : '') + _mxFmt(v) + '</button>').join('') +
                 '<input type="number" inputmode="decimal" min="0" placeholder="Otro" id="cbrOtroV4366" oninput="_cbPagaConV4366_(Number(this.value) || 0, true)"></div>';
         } else if (mon) {   // V43.67: billetes de la moneda: se suman
-            ex.innerHTML = '<div class="cbr-sub">¿Paga con otros billetes? Tocá «🧹 Borrar» y después los billetes que te da (se suman)</div><div class="cbr-bil mon">' +
+            const exm = _cbExactoMonV4367_(linea.moneda, tot);
+            ex.innerHTML = '<div class="cbr-mon"><div class="cbr-mon-t">La venta es <b>' + _fmtMonV4367_(linea.moneda, exm) + '</b></div><div class="cbr-mon-c">Cotización: ' + _cotTxtV4368_(linea.moneda) + '</div></div>' +   // V43.68
+                '<div class="cbr-sub">¿Paga con otros billetes? Tocá «🧹 Borrar» y después los billetes que te da (se suman)</div><div class="cbr-bil mon">' +
                 BILLETES_V4367[linea.moneda].map(v => '<button type="button" onclick="_cbBilleteV4367_(' + v + ')">+ ' + _fmtMonV4367_(linea.moneda, v) + '</button>').join('') +
                 '<button type="button" class="borrar" onclick="_cbBilleteV4367_(0)">🧹 Borrar</button></div>';
         } else if (linea && linea.medio === 'TRANSFERENCIA') {
@@ -5203,7 +5217,7 @@ function _cbRapidoRenderV4366_(r) {
         const pag = c.pagadoCts, falta = Math.max(0, tot - pag), vu = Math.max(0, pag - tot);
         ln.className = 'cbr-linea' + (falta > 0 && _mxLineas.length ? ' falta' : '');
         ln.innerHTML = !_mxLineas.length ? '' : falta > 0 ? '❌ Falta ' + _mxFmt(falta / 100) + ' · para completar con otro medio tocá «➕ Paga con dos medios»'
-            : vu > 0 ? 'Recibís ' + (_mxLineas[0] && _mxLineas[0].moneda && _mxLineas[0].moneda !== 'ARS' ? _fmtMonV4367_(_mxLineas[0].moneda, _mxLineas[0].monto) + ' (' + _mxFmt(pag / 100) + ')' : _mxFmt(pag / 100)) + ' · <b>Vuelto ' + _mxFmt(vu / 100) + '</b>' : '✅ Paga justo, sin vuelto';
+            : vu > 0 ? (_mxLineas[0] && _mxLineas[0].moneda && _mxLineas[0].moneda !== 'ARS' ? 'Recibís ' + _fmtMonV4367_(_mxLineas[0].moneda, _mxLineas[0].monto) + ' · <b>Vuelto ' + _mxFmt(vu / 100) + '</b> (' + _localTxtV4368_() + ')' : 'Recibís ' + _mxFmt(pag / 100) + ' · <b>Vuelto ' + _mxFmt(vu / 100) + '</b>') : '✅ Paga justo, sin vuelto';   // V43.68: lo que recibís en su moneda; el vuelto en la del comercio
     }
     document.querySelectorAll('#cbrExtraV4366 .cbr-bil button').forEach(b => b.classList.toggle('on', !!linea && Math.round(Number(b.dataset.v) * 100) === Math.round(Number(linea.monto) * 100)));
 }
