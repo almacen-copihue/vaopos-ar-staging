@@ -1001,6 +1001,29 @@ body.carrito-on .fab-cot { display: none !important; }
 #avisoVersion { position:fixed; left:50%; top:14px; transform:translateX(-50%); z-index:6000; background:#2CCB6F; color:#0E1A12; font-weight:800; font-size:0.9rem; padding:10px 16px; border-radius:999px; box-shadow:0 6px 18px rgba(0,0,0,.25); max-width:92vw; text-align:center; }
 /* V43.32 (v045.7): PAGO MIXTO estilo Copihue — mismas clases, colores y tamaños que seba21 v568 */
 .pm-medio-card { border:1.5px solid #ddd; border-radius:12px; background:#fafafa; overflow:hidden; }
+/* V43.67: cobro claro */
+#modalConfirm .modal-sheet { position: relative; }
+.cbc { position:absolute; inset:0; z-index:30; background:rgba(15,23,42,.55); display:flex; align-items:flex-start; justify-content:center; padding:64px 16px 16px; border-radius:inherit; }
+.cbc-card { width:100%; max-width:420px; background:#fff; border-radius:18px; border-top:10px solid #2E7D32; padding:18px 18px 14px; box-shadow:0 12px 32px rgba(0,0,0,.3); text-align:center; }
+.cbc-tit { font-size:1.3rem; font-weight:900; color:#1a1a1a; line-height:1.3; margin-bottom:8px; }
+.cbc-det { font-size:1rem; color:#37474F; } .cbc-l { padding:3px 0; font-weight:700; } .cbc-v { padding:4px 0; font-weight:800; color:#1B5E20; }
+.cbc-av { margin-top:8px; background:#FFF8E1; color:#5D4037; border:1px solid #F9A825; border-radius:10px; padding:8px 10px; font-size:.9rem; font-weight:700; text-align:left; }
+.cbc-si { display:block; width:100%; margin-top:14px; min-height:54px; border:0; border-radius:14px; color:#fff; font-size:1.1rem; font-weight:900; cursor:pointer; }
+.cbc-si:disabled { opacity:.55; cursor:wait; }
+.cbc-no { display:block; width:100%; margin-top:10px; min-height:46px; border:2px solid #B0BEC5; border-radius:14px; background:#fff; color:#37474F; font-size:1rem; font-weight:800; cursor:pointer; }
+.mon-b { display:inline-flex; align-items:center; justify-content:center; min-width:38px; height:24px; padding:0 6px; border-radius:12px; background:#37474F; color:#fff; font-size:.72rem; font-weight:900; letter-spacing:.3px; font-family:inherit; vertical-align:middle; }
+.cbr-b .cbr-s { font-size:.75rem; font-weight:700; color:#78909C; }
+.cbr-bil.mon button { flex:1 1 60px; } .cbr-bil button.borrar { background:#fff; border-color:#B0BEC5; color:#37474F; }
+.venta-wrap.resalta-v4367 { animation: resaltaV4367 1.2s ease; }
+@keyframes resaltaV4367 { 0%,100% { box-shadow: none; } 25%,70% { box-shadow: inset 0 0 0 4px #2E7D32; background:#E8F5E9; } }
+.pasos-v439 button .n { flex: 0 0 22px !important; min-width: 22px; max-width: 22px; padding: 0 !important; box-sizing: border-box; }   /* V43.67: círculo, no óvalo */
+@media (min-width: 600px) {   /* V43.67: el navegador también en la PC, dentro del cobro */
+  #modalConfirm .pasos-modal { display:flex; gap:8px; padding:10px 20px 4px; background:#fff; }
+  #modalConfirm .pasos-modal button { flex:1 1 0; display:flex; align-items:center; justify-content:center; gap:8px; min-height:38px; border:1.5px solid #B0BEC5; border-radius:12px; background:#ECEFF1; color:#37474F; font-size:.9rem; font-weight:800; cursor:pointer; }
+  #modalConfirm .pasos-modal button .n { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; background:#fff; border:1.5px solid #90A4AE; font-size:.8rem; font-weight:900; }
+  #modalConfirm .pasos-modal button.act { background:#2E7D32; border-color:#1B5E20; color:#fff; }
+  #modalConfirm .pasos-modal button.act .n { color:#1B5E20; border-color:#fff; }
+}
 /* V43.66: cobro de un toque */
 #modalConfirm.cb-rapido #pmCabV4366, #modalConfirm.cb-rapido #pmCuadrosV4366, #modalConfirm.cb-rapido #pmMedios { display:none !important; }
 .cbr-titulo { font-size:1.15rem; font-weight:900; color:#1a1a1a; text-align:center; margin:2px 0 10px; }
@@ -1349,7 +1372,7 @@ body::before { content: 'SISTEMA DE PRUEBAS · STAGING'; flex: none; order: -1; 
         <nav class="pasos-v439 pasos-modal" aria-label="Etapas de la venta"><button type="button" data-paso="1" onclick="irPasoV4364(1)"><span class="n">1</span>Elegir</button><button type="button" data-paso="2" onclick="irPasoV4364(2)"><span class="n">2</span>Revisar</button><button type="button" data-paso="3" onclick="irPasoV4364(3)"><span class="n">3</span>Cobrar</button></nav>   <!-- V43.64: navegador (antes, texto fijo V43.9) -->
         <div class="confirm-resumen-v439" id="confirmResumenV439"></div>
         <div class="confirm-items" id="confirmItems"></div>
-        <button type="button" class="btn-corregir-v438" onclick="corregirVentaV438()">✏️ <span class="txt-corregir">Corregir la venta (cantidades, precios, quitar)</span></button>
+        <!-- V43.67: sin «Corregir la venta»: se vuelve con «2 Revisar» del navegador (corregirVentaV438 sigue igual) -->
         <div class="confirm-total" id="confirmTotal">$0</div>
 
         <!-- V43.31: COBRO ÚNICO — un solo módulo: arranca simple (un medio) y se amplía en la misma pantalla -->
@@ -1500,8 +1523,18 @@ body::before { content: 'SISTEMA DE PRUEBAS · STAGING'; flex: none; order: -1; 
         </div>
         </div><!-- fin scroll wrapper -->
 
+        <!-- V43.67: confirmación que se lee antes de registrar -->
+        <div id="cbConfV4367" class="cbc" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="cbcTitV4367">
+            <div class="cbc-card" id="cbcCardV4367">
+                <div class="cbc-tit" id="cbcTitV4367"></div>
+                <div class="cbc-det" id="cbcDetV4367"></div>
+                <div class="cbc-av" id="cbcAvV4367" style="display:none;"></div>
+                <button type="button" class="cbc-si" id="cbcSiV4367" onclick="_cbConfSiV4367_()">✅ Sí</button>
+                <button type="button" class="cbc-no" onclick="_cbConfNoV4367_()">↩️ No, cambiar</button>
+            </div>
+        </div>
         <div class="confirm-acciones">
-            <button class="btn-cancelar-confirm" onclick="cerrarConfirm()">Cancelar</button>
+            <button class="btn-cancelar-confirm" onclick="cerrarConfirm()">⬅️ Seguir eligiendo</button>
             <button class="btn-ok-confirm" id="btnOkConfirm" onclick="confirmarVenta()">✅ Confirmar</button>
         </div>
 
@@ -1712,7 +1745,7 @@ if (!/^[A-Z0-9]{2,10}$/.test(PREFIJO)) {
 
 // ========== CONFIG ==========
 const API_URL  = 'https://script.google.com/macros/s/AKfycbzlfo16ivECUH-qUkjIllj636bK9uE9GuFBxaddKK3KQT06xnrv1BObwlvFQ_3WvY_f/exec';
-const APP_VERSION_TXT = '43.66';   // V43.66: cobro de un toque. Arriba «¿Cómo paga el cliente?» y botones grandes con el monto («Efectivo $3.700»); un toque carga el pago justo con las mismas validaciones de siempre; con efectivo, billetes opcionales para el vuelto; tocar otro medio lo reemplaza; un solo medio en pesos → «✅ Cobrar $X» de un toque (revisa y confirma en el mismo toque, por el mismo camino de siempre); combinado, fiado o monedas: «➕ Paga con dos medios» abre las tarjetas de siempre, con sus dos toques. No cambia el servidor ni el registro.
+const APP_VERSION_TXT = '43.67';   // V43.67: cobro claro. (1) sin «Corregir la venta»: se vuelve con el navegador, que ahora también se ve en la PC (en la PC «2 Revisar» resalta la venta de la derecha); (2) «Cancelar» → «⬅️ Seguir eligiendo»; (3) pesos chilenos y dólares por billete: «paga con US$ 5 · son 4,61», un toque lo carga y muestra el vuelto en pesos; los billetes se suman; «CLP» y «US$» en vez de banderas; (4) CONFIRMACIÓN que se lee antes de registrar: «¿Cobrás $7.000 en 💵 EFECTIVO?» con el color del medio, «✅ Sí, en efectivo» arriba (se habilita a los 0,6 s) y «↩️ No, cambiar». Registro, servidor y reglas: sin cambios.
 const APP_VERSION = 43; // V43.32 (v045.7): PAGO MIXTO estilo Copihue — dos recuadros (a pagar/pagado · recibido/falta-vuelto), tarjetas por medio con «¿Cuánto recibís?», Enter/AGREGAR y ✕ por ingreso; «Tarjeta / Posnet» unifica débito, crédito y QR; «Cobrar deuda del cliente» aparte del mixto y «Aplicar vuelto a deuda» dentro; una deuda no se paga con otro fiado · V43.18: 🗑 vaciar flotante (celular); 🔄 Actualizar en la botonera P1 (base) con aviso; volver del Cotizador sin recargar todo · V43.17: computadora — catálogo y venta lado a lado (el catálogo usa todo el alto) y herramientas en una franja compacta · V43.8: celular «carrito al tocar» — el catálogo ocupa la pantalla; 🛒 (con cantidad) en la barra de Cobrar abre la venta para corregir; 🔍 y 🔄 flotantes; «✏️ Corregir la venta» en Confirmar · V43.7: «Venta actual · Limpiar» solo aparece con productos en el carrito; 📣 comparte el afiche nuevo (og-vao-pos-2.jpg) · V43.6: celular — mini botones P1 · P2 · P3 · ➕ (tocar abre/cierra sus herramientas; arranca cerrado), Mi plan / Salir / ✨ en el encabezado y barra de Cobrar más baja · V43.5: Mi plan igual que planes.html v5.5 (cada tarjeta con sus herramientas y «Incluye ✔ Todo P1 · ✔ Todo P2») · V43.4: con la prueba vencida o en modo consulta, ↩️ Anular queda bloqueado como Ingresar y Ajustar; «Pagar mi plan» → «Elegir mi plan» (el pago lo confirma VAO) · V43.3: «✨ P3 PRO» abre su propia ventana (precio, las 7 herramientas que suma con su explicación, Pedir por WhatsApp y Comparar planes) · V43.2: botones ocultos por el comercio (P2/P3, Mis datos → ⚙️ Ajustes) y cotización propia con fecha (aviso a los 7 días) · en el celular las tarjetas se pliegan (una abierta, las demás en una línea con sus íconos; se recuerda cuál) · pastilla dorada «✨ P3 PRO» que abre Mi plan para quien no tiene P3 · V43.1: «Mi plan» con tarjetas (P2 abraza a P1, P3 abraza a P2; P2 recomendado; tu plan marcado) · V43 (v044.1): botonera desde la MATRIZ CENTRAL de aplicaciones del servidor (un botón por aplicación y su destino); Clientes abre clientes.html (antes Fiados), Mis datos abre misdatos.html e Inventario abre inventario.html (antes los dos abrían la misma ventana); tarjeta P3 PRO (paquete completo) y tarjeta ➕ Complementos (Cobro mixto, Monedas, Juego); Mi plan con P1/P2/P3 PRO y lo que suma cada uno · V42 (v044): la tarjeta P3 muestra cada complemento contratado (cotización, compras, salidas, finanzas, mis deudas, egresos, juego, voz) y abre su pantalla; P2 suma ↩️ Anular venta; 💳 Mi plan coherente (nombres del servidor, sin «Pagar» si el pago en línea está apagado: se pide a VAO) · V41 (v043): las funciones se muestran en TARJETAS por plan — P1 · Esencial, P2 · Gestión y P3 · Complementos — cada una con título, descripción y sus botones; solo las contratadas (sin tarjetas vacías ni botones bloqueados); en celular se apilan · V40 (v043): la barra se arma por plan — P1 Esencial (Ingresar, Hoy, Fiados) y P2 Gestión (Ajustar, Reportes) en grupos; se ve solo lo contratado y habilitado; 🔀 Mixto solo con el complemento Cobro avanzado; ✔️ Revisar inventario solo con P2; 💳 Mi plan muestra tu plan, complementos y vencimiento y permite pedir cambios por WhatsApp · V39: 🔀 Mixto (solo si VAO prende el cobro avanzado): varios medios, monedas, vuelto, fiar lo que falta o cobrar deuda, con Revisar antes de cobrar y reintento sin duplicar; Hoy muestra la caja del servidor (todos los equipos); Mis datos → ✔️ Revisar inventario (solo lectura) · V38: al fiar avisa si el cliente ya debe (solo lectura, no bloquea) · V37: sin 🏠 en el encabezado (cerraba la sesión); Salir pide confirmación; '¿Perdiste o te robaron el celular?' en la pantalla del PIN · V36: PIN oculto ●●●●●● con 👁️; 📣 Compartir con el afiche (menú del celular: elegís WhatsApp Business); PIN: cierra el teclado y muestra ⏳ Verificando visible arriba; aviso único de versión nueva · V35: 📣 comparte planes.html?v=N (WhatsApp guarda la vista previa vieja de un link ya enviado) · V34: botón 💬 Soporte por WhatsApp a VAO Sistemas (encabezado y pantalla del PIN) · V33: app instalable (manifest + service worker sin copias) y recuerda el último comercio · V32: el Historial se abre SOLO (cierra Mis datos antes; en algunos celulares quedaba tapado) · V31: 🕵️ Historial de cambios (solo lectura, backend v040.4) · V30: búsqueda por TODAS las palabras
 const HOY_KEY    = 'vao_ventas_' + PREFIJO + '_' + new Date().toISOString().slice(0, 10);
 const CARRITO_KEY= 'vao_carrito_' + PREFIJO;
@@ -3125,6 +3158,7 @@ function corregirVentaV438() { cerrarConfirm(); toggleCarritoV438(true); }
 // No es otro sistema: decide la etapa por lo que está abierto (catálogo / panel de la venta / ventana de cobro) y cambia de etapa con las
 // mismas funciones de siempre. Valida con el carrito real (ventaActual). No registra ventas ni cobros, no cambia cantidades, precios ni medios.
 let _pasoHastaV4364 = 0;
+function _resaltarVentaV4367_() { const v = document.querySelector('.venta-wrap'); if (!v) return; v.classList.remove('resalta-v4367'); void v.offsetWidth; v.classList.add('resalta-v4367'); setTimeout(() => v.classList.remove('resalta-v4367'), 1300); }
 function _pasoActualV4364_() {
     const m = document.getElementById('modalConfirm');
     if (m && m.classList.contains('open')) return 3;
@@ -3161,6 +3195,7 @@ function irPasoV4364(n) {
                              : '🛒 No hay productos para cobrar. Primero cargá los productos de la venta', 'naranja');
         return;
     }
+    if (n === 2 && !_celuV438_()) { if (actual === 3) cerrarConfirm(); _resaltarVentaV4367_(); _pintarPasosV4364_(); return; }   // V43.67: en la PC la venta ya está a la derecha
     if (n === 2) { if (actual === 3) corregirVentaV438(); else toggleCarritoV438(true); }
     else { if (document.body.classList.contains('carrito-on')) toggleCarritoV438(false); abrirConfirm(); }
     _pintarPasosV4364_();
@@ -3501,6 +3536,7 @@ function abrirConfirm() {
 }
 
 function cerrarConfirm() {
+    try { _cbConfOcultarV4367_(); } catch (e) {}   // V43.67
     document.getElementById('modalConfirm').classList.remove('open');
     _deudaFiadoClave = ''; _deudaFiadoSeq++; _ocultarAvisoDeudaFiado(); // V38: la próxima venta vuelve a consultar
     const btnTicket = document.getElementById('btnTicketWA');
@@ -4270,7 +4306,7 @@ function _pmRenderMedios() {
         const oculto = ext && (!(Number(cot[m.moneda]) > 0) || _cobroOcultoV4363_('cobro_monedas')) && !_mxLineas.some(l => _pmIdx(l) === i);   // sin cotización cargada (o V43.63: monedas ocultas en Ajustes): no se muestra
         return '<div class="pm-medio-card" id="pmCard' + i + '"' + (oculto ? ' style="display:none;"' : '') + '>' +
             '<div class="pm-medio-header" onclick="_pmToggleMedioCard(' + i + ')">' +
-                '<span class="pm-medio-nombre"><span class="pm-medio-icono">' + m.emoji + '</span><span>' + m.nombre + (m.sub ? '<span class="pm-medio-sub">' + m.sub + '</span>' : '') + '</span></span>' +
+                '<span class="pm-medio-nombre"><span class="pm-medio-icono">' + _iconoMedioV4367_(m) + '</span><span>' + m.nombre + (m.sub ? '<span class="pm-medio-sub">' + m.sub + '</span>' : '') + '</span></span>' +
                 '<span style="display:flex;align-items:center;gap:8px;"><span class="pm-medio-estado" id="pmEstado' + i + '">Tocar</span><span class="pm-medio-flecha">▾</span></span>' +
             '</div>' +
             '<div class="pm-medio-form"><div id="pmDetalle' + i + '"></div>' + (m.medio === 'TRANSFERENCIA' ? '<div class="pm-alias" id="pmAlias' + i + '"></div>' : '') +
@@ -4499,7 +4535,7 @@ function _pmBoton(r) {
     if (!b || /Procesando|Revisando|Confirmado/.test(b.textContent)) return;
     if (!_mxLineas.length) { b.disabled = true; b.textContent = _cbRapidoActivoV4366_() ? 'Elegí cómo paga' : 'Cargá cuánto paga'; }
     else if (r.falta > 0) { b.disabled = true; b.textContent = 'Falta ' + _mxFmt(r.falta / 100); }
-    else { b.disabled = false; b.textContent = _cbRapidoSimpleV4366_() ? '✅ Cobrar ' + _mxFmt(r.c.totalCts / 100) : '🔎 Revisar cobro'; }   // V43.66: un toque en el caso simple
+    else { b.disabled = false; b.textContent = document.getElementById('modalConfirm').classList.contains('cb-unico') ? 'Cobrar ' + _mxFmt(r.c.totalCts / 100) : '🔎 Revisar cobro'; }   // V43.67: después viene la confirmación
 }
 
 // ---------- Clientes (autocompletado, misma lista que Clientes/Fiados; si falla, se escribe a mano) ----------
@@ -5034,10 +5070,72 @@ function _cbRevisarLocal(op) {
     };
 }
 // V43.50: ¿esta operación del cobro único es una venta común de un solo medio en pesos? (devuelve el método del camino de siempre)
+// ===== V43.67 — billetes de otra moneda, íconos y CONFIRMACIÓN que se lee =====
+const BILLETES_V4367 = { USD: [1, 5, 10, 20, 50, 100], CLP: [1000, 2000, 5000, 10000, 20000] };   // CLP 500 es moneda: no va
+function _iconoMedioV4367_(d) { return d.moneda === 'CLP' ? '<span class="mon-b">CLP</span>' : d.moneda === 'USD' ? '<span class="mon-b">US$</span>' : d.emoji; }
+function _cbExactoMonV4367_(moneda, totCts) {   // lo que cuesta en esa moneda (CLP entero hacia arriba; USD centavos hacia arriba), como _pmSaldoEn
+    const k = Number(_pmCot()[moneda]); if (!(k > 0) || !(totCts > 0)) return 0;
+    return moneda === 'CLP' ? Math.ceil(totCts / 100 / k) : Math.ceil(totCts / k) / 100;
+}
+function _cbSugeridoV4367_(moneda, ex) {   // el billete más chico que alcanza; si ninguno alcanza, redondeo hacia arriba
+    const b = BILLETES_V4367[moneda].find(x => x >= ex); if (b) return b;
+    const paso = moneda === 'USD' ? 1 : 1000; return Math.ceil(ex / paso) * paso;
+}
+function _numMonV4367_(moneda, v) { return Number(v).toLocaleString('es-AR', { maximumFractionDigits: moneda === 'USD' ? 2 : 0 }); }
+function _fmtMonV4367_(moneda, v) { return moneda === 'USD' ? 'US$ ' + _numMonV4367_(moneda, v) : _numMonV4367_(moneda, v) + ' CLP'; }
+function _cbBilleteV4367_(v) {
+    const l = _mxLineas[0]; if (!l || l.medio !== 'EFECTIVO' || l.moneda === 'ARS' || _pmCongelado()) return;
+    l.monto = v > 0 ? Math.round((Number(l.monto || 0) + v) * 100) / 100 : 0;
+    mxCambio();
+}
+// Confirmación: aparece después de la revisión de siempre y antes de registrar. «Sí» hace lo mismo que el segundo toque de antes.
+const CBC_COLOR_V4367 = { 'EFECTIVO|ARS': '#2E7D32', 'DEBITO|ARS': '#1565C0', 'QR_POSNET|ARS': '#1565C0', 'TRANSFERENCIA|ARS': '#6A1B9A', 'FIADO|ARS': '#E65100', 'EFECTIVO|CLP': '#37474F', 'EFECTIVO|USD': '#37474F' };
+const CBC_EN_V4367 = { 'EFECTIVO|ARS': ['💵 EFECTIVO', 'en efectivo'], 'DEBITO|ARS': ['💳 TARJETA', 'con tarjeta'], 'QR_POSNET|ARS': ['💳 TARJETA', 'con tarjeta'], 'TRANSFERENCIA|ARS': ['📱 TRANSFERENCIA', 'por transferencia'],
+                       'EFECTIVO|CLP': ['PESOS CHILENOS', 'en pesos chilenos'], 'EFECTIVO|USD': ['DÓLARES', 'en dólares'], 'FIADO|ARS': ['🧾 FIADO', 'anotar fiado'] };
+let _cbcHastaV4367 = 0, _cbcTimerV4367 = null;
+function _cbcLineaTxtV4367_(l) {
+    const k = l.medio + '|' + (l.moneda || 'ARS'), nom = (CBC_EN_V4367[k] || [l.medio])[0];
+    const m = (l.moneda || 'ARS') === 'ARS' ? _mxFmt(l.monto) : _fmtMonV4367_(l.moneda, l.monto);
+    return nom + ' · ' + m + (l.cliente ? ' — ' + _escH(l.cliente) : '');
+}
+function _cbConfMostrarV4367_(r) {
+    const ov = document.getElementById('cbConfV4367'); if (!ov) return false;
+    const e = (r && r.esperado) || {}, c = _cbCalcular(), tot = c.totalCts / 100, ls = _mxLineas.slice(), uno = ls.length === 1 ? ls[0] : null;
+    const k = uno ? uno.medio + '|' + (uno.moneda || 'ARS') : '', en = CBC_EN_V4367[k];
+    let tit, si;
+    if (uno && uno.medio === 'FIADO') { tit = '¿Anotás ' + _mxFmt(tot) + ' en 🧾 FIADO a ' + _escH(uno.cliente || '') + '?'; si = '✅ Sí, anotar fiado'; }
+    else if (uno && en) { tit = '¿Cobrás ' + _mxFmt(tot) + ' en ' + en[0] + '?'; si = '✅ Sí, ' + en[1]; }
+    else { tit = '¿Cobrás ' + _mxFmt(tot) + ' así?'; si = '✅ Sí, cobrar'; }
+    let det = '';
+    if (!uno || (uno.moneda && uno.moneda !== 'ARS')) det += ls.map(l => '<div class="cbc-l">' + _cbcLineaTxtV4367_(l) + '</div>').join('');
+    if (Number(e.deuda) > 0) det += '<div class="cbc-l">Incluye ' + _mxFmt(e.deuda) + ' de deuda' + (_dc && _dc.cliente ? ' de ' + _escH(_dc.cliente) : '') + '</div>';
+    if (_vd && _vd.monto > 0) det += '<div class="cbc-l">El vuelto (' + _mxFmt(_vd.monto) + ') va a la deuda de ' + _escH(_vd.cliente || '') + '</div>';
+    else if (Number(e.vuelto) > 0) det += '<div class="cbc-v">Recibís ' + _mxFmt(c.pagadoCts / 100) + ' · Vuelto ' + _mxFmt(e.vuelto) + '</div>';
+    else if (!(uno && uno.medio === 'FIADO') && !(Number(e.fiado) > 0)) det += '<div class="cbc-v">Paga justo, sin vuelto</div>';
+    if (Number(e.fiado) > 0 && !(uno && uno.medio === 'FIADO')) det += '<div class="cbc-l">Queda fiado: ' + _mxFmt(e.fiado) + '</div>';
+    document.getElementById('cbcTitV4367').innerHTML = tit;
+    document.getElementById('cbcDetV4367').innerHTML = det;
+    const av = (r && r.avisos) || [];
+    document.getElementById('cbcAvV4367').innerHTML = av.length ? av.map(x => '<div>⚠️ ' + _escH(x) + '</div>').join('') : '';
+    document.getElementById('cbcAvV4367').style.display = av.length ? '' : 'none';
+    document.getElementById('cbcCardV4367').style.borderTopColor = (uno && CBC_COLOR_V4367[k]) || '#37474F';
+    const b = document.getElementById('cbcSiV4367'); b.textContent = si; b.style.background = (uno && CBC_COLOR_V4367[k]) || '#2E7D32';
+    b.disabled = true; _cbcHastaV4367 = Date.now() + 600; clearTimeout(_cbcTimerV4367); _cbcTimerV4367 = setTimeout(() => { b.disabled = false; }, 600);   // un doble toque no confirma
+    ov.style.display = 'flex';
+    return true;
+}
+function _cbConfOcultarV4367_() { const ov = document.getElementById('cbConfV4367'); if (ov) ov.style.display = 'none'; clearTimeout(_cbcTimerV4367); }
+function _cbConfSiV4367_() {
+    const b = document.getElementById('cbcSiV4367'); if (!b || b.disabled || Date.now() < _cbcHastaV4367) return;
+    b.disabled = true; _cbConfOcultarV4367_();
+    confirmarVentaMixto();   // segundo paso de siempre: la revisión ya está hecha (_mxRevisado)
+}
+function _cbConfNoV4367_() { _cbConfOcultarV4367_(); _mxRevisado = null; if (!_pmCongelado()) mxCambio(); }
+
 // ===== V43.66 — COBRO DE UN TOQUE (solo pantalla: usa las tarjetas, validaciones y el registro de siempre) =====
 let _cbDetalleV4366 = false, _cbRapidoClaveV4366 = '';
 const CBR_NOMBRE_V4366 = { 'EFECTIVO|ARS': 'Efectivo', 'EFECTIVO|CLP': 'Pesos chilenos', 'EFECTIVO|USD': 'Dólares', 'DEBITO|ARS': 'Tarjeta / Posnet', 'TRANSFERENCIA|ARS': 'Transferencia', 'FIADO|ARS': 'Fiado' };
-function _cbLineaRapidaV4366_(l) { return !!l && (l.moneda || 'ARS') === 'ARS' && ['EFECTIVO', 'DEBITO', 'TRANSFERENCIA', 'QR_POSNET'].indexOf(l.medio) !== -1; }
+function _cbLineaRapidaV4366_(l) { return !!l && (((l.moneda || 'ARS') === 'ARS' && ['EFECTIVO', 'DEBITO', 'TRANSFERENCIA', 'QR_POSNET'].indexOf(l.medio) !== -1) || (l.medio === 'EFECTIVO' && (l.moneda === 'CLP' || l.moneda === 'USD'))); }   // V43.67: + billetes CLP/USD
 // «Un solo medio»: cobro único, nada congelado, sin vuelto a deuda y como mucho un pago en pesos (efectivo, tarjeta o transferencia).
 function _cbRapidoActivoV4366_() {
     const m = document.getElementById('modalConfirm');
@@ -5063,21 +5161,21 @@ function _cbRapidoRenderV4366_(r) {
     }
     const c = (r && r.c) || _cbCalcular(), tot = c.totalCts, cot = _pmCot(), sel = _cbRapidoIdxV4366_();
     const vis = PM_MEDIOS_DEF.map((d, i) => { const card = document.getElementById('pmCard' + i); return !!card && card.style.display !== 'none'; });
-    const linea = _mxLineas[0] || null, ef = !!(linea && linea.medio === 'EFECTIVO');
-    const clave = [tot, sel, vis.join(''), ef ? 1 : 0, JSON.stringify(cot), (document.getElementById('pmCard5') || {}).className || ''].join('|');
+    const linea = _mxLineas[0] || null, ef = !!(linea && linea.medio === 'EFECTIVO' && (linea.moneda || 'ARS') === 'ARS'), mon = !!(linea && linea.medio === 'EFECTIVO' && (linea.moneda === 'CLP' || linea.moneda === 'USD'));
+    const clave = [tot, sel, vis.join(''), ef ? 1 : 0, linea ? linea.moneda || 'ARS' : '', JSON.stringify(cot), (document.getElementById('pmCard5') || {}).className || ''].join('|');
     if (clave !== _cbRapidoClaveV4366) {
         _cbRapidoClaveV4366 = clave;
         const montoEn = d => {
             if (d.moneda === 'ARS') return _mxFmt(tot / 100);
-            const k = Number(cot[d.moneda]); if (!(k > 0)) return '';
-            return '≈ ' + (d.moneda === 'CLP' ? Math.ceil(tot / 100 / k) : Math.ceil(tot / k) / 100).toLocaleString('es-AR') + ' ' + d.moneda;
+            const ex = _cbExactoMonV4367_(d.moneda, tot); if (!(ex > 0)) return '';
+            return 'paga con ' + _fmtMonV4367_(d.moneda, _cbSugeridoV4367_(d.moneda, ex)) + '</span><span class="cbr-s">son ' + _numMonV4367_(d.moneda, ex);   // V43.67: el billete que alcanza; la conversión, chica
         };
         let h = '<div class="cbr-titulo">¿Cómo paga el cliente?</div><div class="cbr-grid">';
         PM_MEDIOS_DEF.forEach((d, i) => {
             if (!vis[i]) return;
             const apagado = d.medio === 'FIADO' && /pm-apagado/.test((document.getElementById('pmCard' + i) || {}).className || '');
             h += '<button type="button" class="cbr-b' + (i === sel ? ' on' : '') + (apagado ? ' off' : '') + '" data-idx="' + i + '" onclick="_cbRapidoTocarV4366_(' + i + ')">' +
-                 '<span class="cbr-i">' + d.emoji + '</span><span class="cbr-n">' + (CBR_NOMBRE_V4366[d.medio + '|' + d.moneda] || d.nombre) + '</span>' +
+                 '<span class="cbr-i">' + _iconoMedioV4367_(d) + '</span><span class="cbr-n">' + (CBR_NOMBRE_V4366[d.medio + '|' + d.moneda] || d.nombre) + '</span>' +
                  '<span class="cbr-m">' + montoEn(d) + '</span></button>';
         });
         h += '</div><div id="cbrExtraV4366"></div><div id="cbrLineaV4366" class="cbr-linea"></div>' +
@@ -5090,6 +5188,10 @@ function _cbRapidoRenderV4366_(r) {
             ex.innerHTML = '<div class="cbr-sub">¿Te da más? Tocá el billete</div><div class="cbr-bil">' +
                 rap.map((v, k) => '<button type="button" data-v="' + v + '" onclick="_cbPagaConV4366_(' + v + ')">' + (k === 0 ? 'Justo ' : '') + _mxFmt(v) + '</button>').join('') +
                 '<input type="number" inputmode="decimal" min="0" placeholder="Otro" id="cbrOtroV4366" oninput="_cbPagaConV4366_(Number(this.value) || 0, true)"></div>';
+        } else if (mon) {   // V43.67: billetes de la moneda: se suman
+            ex.innerHTML = '<div class="cbr-sub">¿Paga con otros billetes? Tocá «🧹 Borrar» y después los billetes que te da (se suman)</div><div class="cbr-bil mon">' +
+                BILLETES_V4367[linea.moneda].map(v => '<button type="button" onclick="_cbBilleteV4367_(' + v + ')">+ ' + _fmtMonV4367_(linea.moneda, v) + '</button>').join('') +
+                '<button type="button" class="borrar" onclick="_cbBilleteV4367_(0)">🧹 Borrar</button></div>';
         } else if (linea && linea.medio === 'TRANSFERENCIA') {
             const al = (vendedorActual && vendedorActual.aliasPago) || '';
             ex.innerHTML = '<div class="cbr-sub">' + (al ? 'Alias para transferir: <b></b>' : 'Sin alias configurado (se carga en ⚙️ Ajustes)') + '</div>';
@@ -5101,7 +5203,7 @@ function _cbRapidoRenderV4366_(r) {
         const pag = c.pagadoCts, falta = Math.max(0, tot - pag), vu = Math.max(0, pag - tot);
         ln.className = 'cbr-linea' + (falta > 0 && _mxLineas.length ? ' falta' : '');
         ln.innerHTML = !_mxLineas.length ? '' : falta > 0 ? '❌ Falta ' + _mxFmt(falta / 100) + ' · para completar con otro medio tocá «➕ Paga con dos medios»'
-            : vu > 0 ? 'Recibís ' + _mxFmt(pag / 100) + ' · <b>Vuelto ' + _mxFmt(vu / 100) + '</b>' : '✅ Paga justo, sin vuelto';
+            : vu > 0 ? 'Recibís ' + (_mxLineas[0] && _mxLineas[0].moneda && _mxLineas[0].moneda !== 'ARS' ? _fmtMonV4367_(_mxLineas[0].moneda, _mxLineas[0].monto) + ' (' + _mxFmt(pag / 100) + ')' : _mxFmt(pag / 100)) + ' · <b>Vuelto ' + _mxFmt(vu / 100) + '</b>' : '✅ Paga justo, sin vuelto';
     }
     document.querySelectorAll('#cbrExtraV4366 .cbr-bil button').forEach(b => b.classList.toggle('on', !!linea && Math.round(Number(b.dataset.v) * 100) === Math.round(Number(linea.monto) * 100)));
 }
@@ -5111,7 +5213,11 @@ function _cbRapidoTocarV4366_(i) {
     _pmError('');
     _mxLineas = []; _mxRevisado = null;   // un solo medio: tocar otro lo reemplaza
     document.querySelectorAll('.pm-medio-card').forEach(c => c.classList.remove('pm-abierto'));
-    if (d.moneda !== 'ARS' || d.medio === 'FIADO') {   // billetes de otra moneda o nombre del cliente: la tarjeta de siempre
+    if (d.medio === 'EFECTIVO' && d.moneda !== 'ARS') {   // V43.67: billete sugerido de esa moneda; el vuelto sale en pesos
+        const ex = _cbExactoMonV4367_(d.moneda, _cbCalcular().totalCts);
+        if (ex > 0) { _mxLineas = [{ _id: _pmSeq++, medio: 'EFECTIVO', moneda: d.moneda, monto: _cbSugeridoV4367_(d.moneda, ex) }]; mxRender(false); return; }
+    }
+    if (d.moneda !== 'ARS' || d.medio === 'FIADO') {   // sin cotización o nombre del cliente: la tarjeta de siempre
         _cbDetalleV4366 = true; mxRender(false); _pmToggleMedioCard(i); return;
     }
     _pmToggleMedioCard(i);   // carga lo que falta (igual que tocar la tarjeta)
@@ -5203,7 +5309,7 @@ async function confirmarVentaMixto() {
             }
             _mxRevisado = { firma: firma, esperado: r.esperado };
             btn.textContent = '✅ Confirmar cobro';
-            if (_cbRapidoSimpleV4366_() && !(r.avisos && r.avisos.length)) return confirmarVentaMixto();   // V43.66: caso simple → un solo toque (si hay avisos, se leen y se confirma con el segundo toque)
+            if (document.getElementById('modalConfirm').classList.contains('cb-unico') && _cbConfMostrarV4367_(r)) return;   // V43.67: confirmación que se lee (reemplaza el «un toque» de 43.66)
             return;
         }
     }

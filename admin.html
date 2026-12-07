@@ -1063,7 +1063,7 @@ function _banderaVAO(alto, sinMargen) {
     if (p === 'AR') return '<svg role="img" aria-label="Argentina" viewBox="0 0 30 20" style="' + s + '"><title>Argentina</title><rect width="30" height="20" fill="#74ACDF"/><rect y="6.67" width="30" height="6.67" fill="#fff"/><circle cx="15" cy="10" r="2.3" fill="#F6B40E"/></svg>';
     return '';
 }
-const APP_VERSION = 34;   // V34 (servidor v047.0): «🧩 Extras de este comercio» en 🧩 Plan del comercio: un interruptor por complemento opcional (🧁 Recetas, 🎁 Raspadita) que lo prende o apaga SOLO para ese comercio.
+const APP_VERSION = 35;   // V35: en 🧩 Plan, un módulo prendido como extra de este comercio dice «✅ Funciona — extra de este comercio» (antes: «el plan no lo incluye»).
 document.addEventListener('DOMContentLoaded', function(){
     var tag = document.createElement('span');
     tag.id = 'version-tag';
@@ -1799,7 +1799,7 @@ function renderModulosCliente(res) {
         ? 'Plan <b>a medida</b> («Armá tu plan», no se muestra en la página pública): elegí los módulos uno por uno (dentro de lo que permite PLANES_VAO).'
         : 'Los módulos de este plan los define <b>PLANES_VAO</b> y no se cambian uno por uno. Si hay diferencias, usá el checkpoint de arriba. Para elegir módulos sueltos, pasalo a Personalizado.';
     cont.innerHTML = res.modulos.map(m => {
-        const motivo = m.permitidoPorPlan === false ? 'el plan no lo incluye' : (!m.interruptor ? 'apagado para este negocio' : '');
+        const motivo = m.permitidoPorPlan === false ? (m.efectivo ? 'extra de este comercio' : 'el plan no lo incluye') : (!m.interruptor ? 'apagado para este negocio' : '');   // V35
         const bloqueado = !res.editable || (m.permitidoPorPlan === false && !m.interruptor); // V9: solo PERSONALIZADO se edita
         return `<div class="modulo-fila">
             <div><strong>${_esc(m.nombre)}</strong><span class="modulo-estado">${m.efectivo ? '✅ Funciona' : '⛔ No funciona'}${motivo ? ' — ' + motivo : ''}</span></div>
