@@ -10,7 +10,7 @@
 // 🧩 Arquitectura: 1 planilla, multihojas por cliente
 // 🎯 Origen: VAO POS + funciones maduras de Seba21/Copihue
 // ⚠️ ESTE ES EL SISTEMA DE PRUEBAS — NO PRODUCCIÓN
-// 📅 Última edición: 01/11/2026 (v040.6: el mismo cliente aunque cambien tildes, mayúsculas o espacios (_normCliente_); solo cambia cómo se COMPARA, la planilla no se toca. v040.5: sesión del comercio de 30 días que se renueva con el uso. v040.4: + Historial de cambios del comercio, solo lectura (getCambios). v040.3: corrige la falsa alarma de la cadena de huellas de PAGOS_VAO. Base v040.2: modo manual — Mercado Pago en línea apagado por defecto, reporte de cobros, correcciones y anulaciones)
+// 📅 Última edición: 28/11/2026 (v046.1: botonera y planes desde la planilla — BOTONES_VAO, TARJETAS_VAO y PLANES_VAO; ✏️ Corregir productos en P1)
 // ===============================
 
 const SISTEMA = {
@@ -20,14 +20,96 @@ const SISTEMA = {
   claude:        'javierojedabariloche@gmail.com',
   deepseek:      'javierojedabariloche@gmail.com',
   url:           'https://vaopos-ar-staging.vercel.app/',
-  repo:          'almacen-copihue/vaopos-staging',
+  repo:          'almacen-copihue/vaopos-ar-staging',   // v046.0: nombre actual del repositorio (antes vaopos-staging)
   planillaId:    '1EacDxrzI2Xix5uRvOKaZdZIYiRlFfv-K9mWGf0KHIzc',
   api:           'https://script.google.com/macros/s/AKfycbzlfo16ivECUH-qUkjIllj636bK9uE9GuFBxaddKK3KQT06xnrv1BObwlvFQ_3WvY_f/exec',
   arquitectura:  '1 planilla, multihojas por cliente',
   origen:        'VAO POS + funciones maduras de Seba21/Copihue',
-  version:       'v042',
-  ultimaEdicion: '05/11/2026'
+  version:       'v047.5',
+  ultimaEdicion: '10/12/2026'
 };
+
+// v045.4: historial de versiones del SERVIDOR (lo devuelve getInfo; la más nueva primero). Cada cambio del servidor agrega una línea.
+var HISTORIAL_VERSIONES_ = [
+  { version: 'v047.5', fecha: '10/12/2026', entorno: 'STAGING',
+    descripcion: 'Voz (pedido del dueño 10/12: «digo yerba y entiende hierba», «coca-cola 1.5 l» listaba todas): el buscador compara por cómo suena (hierba = yerba, B/V, LL/Y, S/Z/C, H muda, plurales), entiende tamaños con o sin espacio, coma o punto y dichos en palabras (1kg = 1 kg = un kilo = 1000gr; 1,5L = 1.5 l = litro y medio; 2,25L = 2.25l = dos con veinticinco; 200ml = 200cc; medio kilo = 500gr), prueba las varias opciones que da el reconocimiento de voz, elige la más parecida y contesta corto. Solo lee; nada más cambia.',
+    funciones: ['vozConsultarV044', '_vozNormV0475_', '_vozClaveV0475_', '_vozBuscarV0475_', '_vozTextoV0475_'] },
+  { version: 'v047.4', fecha: '10/12/2026', entorno: 'STAGING',
+    descripcion: 'Cobro sin fiado más corto (pedido del dueño 10/12; en JOF «Sesión verificada» tardaba 0,6–1,7 s): el control «fiados pendientes de pasar al libro» (_migracionPendiente41_, que lee completas FIADOS y CLIENTES del comercio) se hace solo cuando el cobro tiene fiado o deuda. Mismo resultado: sin fiado ni deuda ese control nunca bloqueaba. Las operaciones de fiados lo siguen haciendo siempre.',
+    funciones: ['cobrarV041 (orden de la condición)'] },
+  { version: 'v047.3', fecha: '10/12/2026', entorno: 'STAGING',
+    descripcion: 'Cobro más corto (pedido del dueño 10/12, cobro real en AR STAGING: Sesión verificada 1,4 s): en el cobro, las comprobaciones de ANTES de escribir (comercio, plan vigente, módulos, sesión) usan la memoria del pedido de v047.2 y no releen VENDEDORES, CLIENTES_VAO ni CONFIG. Justo antes de tomar el turno de la planilla la memoria se apaga: stock, venta, pagos, caja y saldos leen y escriben la planilla como siempre. No cambia reglas, permisos, cálculos ni datos.',
+    funciones: ['_rutearPedido_ (memoria también al empezar cobrar)', 'cobrarV041 (apaga la memoria antes del turno)'] },
+  { version: 'v047.2', fecha: '10/12/2026', entorno: 'STAGING',
+    descripcion: 'Menos espera al abrir (pedido del dueño 10/12, medición real en CL STAGING): en las consultas de SOLO LECTURA el servidor recuerda, durante ese mismo pedido, las hojas VENDEDORES, CLIENTES_VAO y CONFIG del comercio la primera vez que las lee, en vez de leerlas de nuevo (el arranque del POS las leía 6, 7 y 3 veces). El resultado es el mismo; no cambia reglas, permisos, planes, precios ni datos. Las escrituras (ventas, cobros, fiados, stock, configuración) siguen leyendo siempre la planilla.',
+    funciones: ['_rutearPedido_ (memoria por pedido)', '_datosHojaV0472_ (nueva)', 'LECTURAS_CON_MEMORIA_V0472_ (nueva)', 'obtenerInfoCliente', '_planDeNegocio_', '_obtenerVigenciaCliente_', 'leerConfig', 'getVendedores'] },
+  { version: 'v047.1', fecha: '10/12/2026', entorno: 'STAGING',
+    descripcion: 'Cambiar mi PIN (pedido del dueño 10/12): el comercio elige su propio PIN de 6 números desde Mis datos. Pide el PIN actual (los errores cuentan para el mismo límite de intentos del ingreso), rechaza PINs fáciles (111111, 123456, 654321, 121212, 123123) y el mismo PIN de antes, guarda solo la huella (nunca devuelve el PIN) y cierra la sesión de los OTROS equipos del comercio (el que hizo el cambio sigue adentro). El PIN inicial sigue siendo al azar (generarPinAleatorio). No cambia el ingreso, la duración de la sesión ni el reseteo desde Admin.',
+    funciones: ['cambiarMiPinV0471 (nueva)', '_pinFacilV0471_ (nueva)', '_rutearPedidoV0465_ (+cambiarMiPin)'] },
+  { version: 'v047.0', fecha: '06/12/2026', entorno: 'STAGING',
+    descripcion: 'Extras por comercio (pedido del dueño 06/12): desde Admin → 🧩 Plan del comercio, un interruptor por cada complemento OPCIONAL (🧁 Recetas y costos, 🎁 Raspadita) lo prende o apaga SOLO para ese comercio, sin tocar PLANES_VAO ni a otros comercios. Por dentro: contrato en CONTRATOS_COMPLEMENTOS_VAO (precio vacío, sin vencimiento salvo que se indique) + interruptor en CONFIG_XX + registro en CAMBIOS_PLANES_VAO; si el complemento no estaba en el catálogo COMPLEMENTOS_VAO se agrega su fila. Un opcional con contrato vigente vale aunque la celda de su plan no diga COMPLEMENTO. Si el plan del comercio ya lo incluye (TRUE) no se toca: se informa. Apagar no borra datos (las recetas quedan).',
+    funciones: ['extrasComercioV0470 (nueva, solo lee)', 'setExtraComercioV0470 (nueva)', '_modulosEfectivos_ (opcional con contrato vigente = permitido)', '_incompatiblesV0441_ (no avisa por opcionales)', 'ACCIONES_SIN_PREFIJO_ (+2)', '_rutearPedidoV0465_ (+2)'] },
+  { version: 'v046.9', fecha: '05/12/2026', entorno: 'STAGING',
+    descripcion: 'Fotos y quitar fondo (autorización del 05/12): (F2) al guardar una foto, el servidor dice el motivo real: falta autorizar Google Drive (motivo permiso), Google Drive no respondió (motivo drive) o no se pudo anotar en la planilla (motivo planilla); en todos esos casos confirma que no se guardó y la foto sigue en pantalla. (Q1) Quitar fondo (Photoroom) DESACTIVADO PARA TODOS: 0 recortes por mes en prueba, P2 y P3 (P1 nunca tuvo); el servidor lo rechaza aunque se llame directo y ya no informa un contador. El guardado normal de fotos no cambia. (Admin) Nueva consulta de solo lectura estadoQuitarFondoAdmin: estado real de la función, si la llave está configurada o pendiente (nunca la muestra), planes, fecha de desactivación y decisiones pendientes. No toca precios, PLANES_VAO, COMPLEMENTOS_VAO, contratos ni el error de Drive.',
+    funciones: ['FOTOS_LIMITES_V0451_ (recortes 0)', 'QUITAR_FONDO_V0469_ (nueva)', '_quitarFondoActivoV0469_ (nueva)', 'fotosEstadoV0451 (quitarFondo por plan)', 'fotoRecortarV0451 (rechaza si está desactivado)', 'fotoGuardarV0451 (motivo permiso/drive/planilla)', '_motivoDriveV0469_ (nueva)', 'estadoQuitarFondoAdminV0469 (nueva)', '_rutearPedidoV0465_ (+ estadoQuitarFondoAdmin)'] },
+  { version: 'v046.8', fecha: '05/12/2026', entorno: 'STAGING',
+    descripcion: 'Etapas 1 y 2 (autorización del 05/12): (1) Configuración personal: P1 Esencial también puede ocultar botones; guardar desde un plan menor ya no borra lo que se ocultó en un plan mayor (se conservan los ocultos que no aparecen en la pantalla); las funciones de cobro (combinar medios, dólares y pesos chilenos, fiar una parte, vuelto a deuda, deuda con la venta) se pueden ocultar de la pantalla de cobro, en la misma fila botones_ocultos. Ocultar es solo visual: no cambia permisos, contratos ni suspensiones, y el servidor sigue validando cada acción. (2) Recomendación de P3 PRO: getMiPlan y Admin calculan costo actual (precio real del plan + complementos vigentes con su precio acordado o de catálogo) contra costo con P3 (precio real de P3 + complementos que P3 no incluye); si falta un precio no se recomienda; «Ahora no» la oculta 30 días (CONFIG sugerencia_pro_hasta). No cambia planes, contratos ni pagos.',
+    funciones: ['PLANES_OCULTAR_V0442_ (+BASICO)', 'COBRO_OCULTABLES_V0468_ (nueva)', '_idsOcultablesV0468_ (nueva)', '_ocultosGuardadosV0468_ (nueva)', '_cobroAjustesV0468_ (nueva)', '_ocultosV0442_', 'getAjustesV0442 (+cobro)', 'guardarOcultosV0442 (conserva)', '_sugerenciaProV0468_ (nueva)', 'posponerSugerenciaProV0468 (nueva)', 'getMiPlanV043 (+sugerenciaPRO)', '_catalogoPublicoV043_ (+incluidoEnP3)', 'getPlanesContratacionesV043 (+sugerenciaPRO)', '_rutearPedido_ (+posponerSugerenciaPRO)'] },
+  { version: 'v046.7', fecha: '04/12/2026', entorno: 'STAGING',
+    descripcion: 'Volver al POS sin recargar todo: nueva consulta de SOLO LECTURA getArranque (con liviano:true, solo catálogo con huella, para la vuelta con «atrás») = configuración (mismo control de sesión que getConfig) + datos del comercio + estado de las fotos + catálogo con HUELLA; si el POS ya tiene esa huella, no se mandan los productos. getProductos devuelve también la huella. Ventas, anulaciones, fiados, stock y bitácora sin cambios.',
+    funciones: ['getArranqueV0467 (nueva)', '_huellaProductosV0467_ (nueva)', 'getProductos (+ huella)', '_rutearPedidoV0465_ (+ getArranque)'] },
+  { version: 'v046.6', fecha: '04/12/2026', entorno: 'STAGING',
+    descripcion: 'Bitácora y blindaje: (1) BITACORA_VAO: cada pedido que escribe deja una fila al llegar (APERTURA) y otra al terminar (CIERRE) con comercio, acción, id de la operación, sesión (huella), pantalla y versión declaradas, VAO_BUILD, estado y duración; un pedido repetido queda como otra fila con la misma operación; si la bitácora falla la operación sigue igual (cola y contador). (2) R1 Bajas y R2 premio del Juego: el stock se descuenta con la marca de la operación (StockVer/StockOps) y un reintento después de un corte no vuelve a descontar. (3) Ajuste rápido: una sola escritura de la fila y, si cambia el stock, StockVer/StockOps (marca AJU-). (4) Revisión de encabezados de las hojas de cada comercio con vista previa y respaldo (solo fila 1, solo si es seguro). getInfo informa VAO_BUILD.',
+    funciones: ['_rutearPedido_ (envoltorio con bitácora)', '_rutearPedidoV0465_ (el router de siempre, sin cambios)', '_bitAbrir46_', '_bitCerrar46_', 'registrarSalidaXX (marcaOp)', 'registrarSalidaV044', 'juegoEntregarV044', '_ajustarStockSinLock_', 'getInfo (+build)', 'revisarEncabezadosV0466 / aplicarEncabezadosV0466 (editor)'] },
+  { version: 'v046.5', fecha: '03/12/2026', entorno: 'STAGING',
+    descripcion: 'Anulación de ventas a medias: (H1) la vista previa de una anulación PENDIENTE informa lo que de verdad ya se hizo (devolución en VENTAS, stock por la marca ANU- en INVENTARIO) en vez de «todavía no se cambió nada»; solo LEE (P1: sin crear encabezados; P2: busca la marca en todas las filas y distingue hecho / falta / no se puede comprobar). (H2) si otra ventana termina una anulación PENDIENTE, su opId queda en el Plan (columna I) de ESA fila ANTES de ejecutar (P6), verificando antes la fila (P3), sin perder campos ni duplicar y con tope de 49.000 caracteres (P4); el reintento de esa ventana se reconoce como «ya estaba registrada» buscando solo en las filas de esa venta (P5). No cambia VENTAS, stock, caja, candado, marcas, Bajas, Egresos, MotorCobro ni la estructura de las hojas.',
+    funciones: ['anularVentaV044 (H1 en la vista previa de retomar; H2 antes de ejecutar y en el control de reintento)', '_estadoParcialAnulacion46_ (nueva, solo lectura)', '_registrarOpIdQueTermina46_ (nueva: 1 celda I de la fila PENDIENTE)', '_opIdTerminoAnulacion46_ (nueva, solo lectura)'] },
+  { version: 'v046.4', fecha: '03/12/2026', entorno: 'STAGING',
+    descripcion: 'Anulación de ventas: (R1) si llega de nuevo la MISMA anulación (mismo VentaId y mismo opId de una anulación COMPLETADA) responde éxito «La anulación ya estaba registrada. No se repitió ningún movimiento.» sin escribir nada; con otro opId sigue «Esa venta ya fue anulada el …». (R3) si la anulación se corta a mitad, el mensaje habla de la anulación y no del cobro. No cambia el candado, la fila PENDIENTE, las marcas ANU-, la vista previa ni el formato de las hojas.',
+    funciones: ['anularVentaV044 (R1: reintento propio = éxito informativo; R3: mensaje de corte propio)', '_anulacionesDe44_ (también devuelve los opId de cada anulación terminada; solo lectura de la columna G existente)'] },
+  { version: 'v046.3', fecha: '03/12/2026', entorno: 'STAGING',
+    descripcion: 'Identidad del producto en Bajas y en el premio del Juego (mismo criterio que las ventas, _identidadCoincide_): registrarSalida exige el código y el nombre del producto y rechaza si la fila ya no es ese producto («El inventario cambió. Volvé a elegir el producto.»). El premio del Juego guarda código y nombre del producto (columnas nuevas al final de JUEGO_PREMIOS) y los controla al entregar. Premios guardados antes (sin código ni nombre): no se entregan hasta volver a guardarlos (opción B, decisión de Victor 03/12/2026). No se modifica ningún dato histórico.',
+    funciones: ['registrarSalidaXX (+identidad)', 'registrarSalidaV044 (exige código o nombre; los pasa)', 'juegoGuardarPremioV044 (controla y guarda código y nombre)', 'juegoEntregarV044 (los pasa; premio viejo sin identidad: no entrega)', '_premios44_ (+productoCodigo, productoNombre)', 'ENC44_.JUEGO_PREMIOS (+ProductoCodigo, ProductoNombre)', 'registrarSalidaXX (devuelve también producto y cantidad para el aviso de Bajas)'] },
+  { version: 'v046.2', fecha: '29/11/2026', entorno: 'STAGING',
+    descripcion: 'Navegación en 4 ramas como habla el comerciante: 📦 Productos · 👥 Clientes · 🛒 Ventas · 💰 Plata (Promociones dentro de Ventas; Mi comercio y Voz arriba, en el encabezado). Son valores de la planilla (TARJETAS_VAO / BOTONES_VAO): Admin → Preparar la botonera los propone con vista previa y guarda una copia de las hojas anteriores. Nuevo: ➕ Agregar cliente (acción agregarCliente, mismo formato y mismas reglas de nombre y teléfono que el fiado). Permisos y planes sin cambios.',
+    funciones: ['agregarClienteV0462 (nueva)', 'TARJETAS_DEFECTO_V0461_ (4 ramas + Promociones + Encabezado)', 'BOTONES_DEFECTO_V0461_ (nombres nuevos)', 'TARJETAS_ENC_V0461_ (+Dentro)', '_botoneraV0461_ (+Dentro)', '_tarjetasPublicasV0461_ (+dentro)',
+                '_planBotoneraV0461_ (+ramas4, +filasBotones)', 'prepararBotoneraV0461 (+ramas4, +filasBotones, copia de respaldo)', 'APPS_VAO_ (+nuevocliente)', '_appsV0441_ (pagina con #)', 'MODULO_POR_ACCION_ (+agregarCliente)', 'ACCIONES_ESCRITURA_ (+agregarCliente)'] },
+  { version: 'v046.1', fecha: '28/11/2026', entorno: 'STAGING',
+    descripcion: 'Botonera y planes desde la planilla (una sola fuente): hojas BOTONES_VAO (nombre, ícono, tarjeta, orden y descripción de cada botón) y TARJETAS_VAO (tarjetas por tarea: Vender, Productos, Consultas, PRO, Complementos, Mi comercio); el plan de cada botón se calcula de PLANES_VAO; descripción de cada plan en PLANES_VAO (columna Descripcion); nombres P1/P2/P3 desde PLANES_VAO. Queda en el código qué botones existen, su destino y el permiso. ✏️ Corregir productos (ajuste rápido) pasa a ser su propio permiso pack1_corregir, en P1 (hasta preparar la planilla sigue a pack2_editor_stock). Preparación con vista previa, operador y motivo desde Admin.',
+    funciones: ['_botoneraV0461_', '_grupoDesdePlanesV0461_', '_nombresGrupoV0461_', '_completarAppV0461_', '_tarjetasPublicasV0461_', '_planBotoneraV0461_', 'estadoBotoneraV0461', 'prepararBotoneraV0461',
+                '_appsV0441_ (completa desde la planilla)', '_modulosEfectivos_ (+pack1_corregir)', '_leerPlanes_ (+descripcion)', 'getPlanesPublicos (+descripcion)', '_catalogoPublicoV043_ (+tarjetas, nombres)', 'getConfig (+tarjetas, nombres)', 'getModulosCliente',
+                'MODULOS_IMPLEMENTADOS_ (+pack1_corregir)', 'CLAVES_NUEVAS_V043_V044_ (+pack1_corregir)', 'CLAVES_PARA_TODOS_V0459B_ (+pack1_corregir)', 'GRUPO_MODULO_', 'MODULO_POR_ACCION_ (ajustarStock → pack1_corregir)', 'APPS_VAO_ (nombres nuevos)'] },
+  { version: 'v046.0', fecha: '27/11/2026', entorno: 'STAGING',
+    descripcion: 'Complemento opcional 🧁 Recetas y costos (extra_recetas), etapa 1: ingredientes con sus presentaciones, compras (último costo; «fue una oferta» no lo cambia; aviso si el costo salta más de ±50 %), recetas con rinde (porciones, placa o por peso), empaque, mano de obra, energía, otros y merma, precio de comercio y de público. Hojas propias RECORTADAS (INSUMOS_, COMPRAS_INSUMOS_, RECETAS_, RECETA_ITEMS_) creadas solo con el complemento contratado. 💬 Opiniones: hoja central OPINIONES_VAO, aviso en Admin y correo agrupado solo para problemas. No toca MotorCobro, ventas, stock, fiados, abonos, caja, pagos, PIN ni sesiones. Para habilitarlo: menú de la planilla «5. Pasar los planes a P1 / P2 / P3» (agrega la columna extra_recetas y la fila del catálogo, con vista previa).',
+    funciones: ['recEstadoV046', 'recGuardarInsumoV046', 'recRegistrarCompraV046', 'recGuardarRecetaV046', 'recArchivarRecetaV046', '_recCalcular_', 'enviarOpinionV046', 'misOpinionesV046', 'opinionesPanelV046', 'marcarOpinionV046',
+                'MODULOS_IMPLEMENTADOS_ (+extra_recetas)', 'CLAVES_NUEVAS_V043_V044_ (+extra_recetas)', 'MODULO_POR_ACCION_ (+5 acciones rec*)', 'FAMILIAS_V041_EXTRA_ (+4 hojas)', 'COMPLEMENTOS_P3_ (+Recetas)', 'APPS_VAO_ (+🧁)', 'ACCIONES_SIN_PREFIJO_ (+2 de Admin)', '_rutearPedido_ (+9 acciones)'] },
+  { version: 'v045.9c', fecha: '26/11/2026', entorno: 'STAGING', 
+    descripcion: 'Los mensajes de pago muestran el nombre del plan (P3 PRO) y no el código interno (PLUS). Solo texto: la planilla sigue guardando el código.',
+    funciones: ['_registrarPagoManual_ (mensaje)', '_pagoVariosMesesV0459_ (mensaje)', 'recuperarPagoEnCurso (mensaje)', '_nombrePlanV0459c_ (nueva)'] },
+  { version: 'v045.9b', fecha: '26/11/2026', entorno: 'STAGING',
+    descripcion: 'Checkpoint de módulos y cambios de plan (_planificarModulos_): dejan de comparar el Cobro avanzado y la Gestión completa de fiados, que desde v045.8 están en todos los planes (_modulosEfectivos_). Antes el checkpoint mostraba una diferencia falsa (por ejemplo «Cobro avanzado» en un comercio interno sin contrato) y proponía apagarlo en CONFIG. No cambia lo que cada comercio tiene habilitado ni ningún dato.',
+    funciones: ['_planificarModulos_'] },
+  { version: 'v045.9', fecha: '26/11/2026', entorno: 'STAGING',
+    descripcion: 'Renovar varios meses con una transferencia: confirmarPagoRecibido acepta meses (1, 2, 3, 6 o 12). Se registran N pagos mensuales encadenados con la misma transferencia (llave del mes 1 y «#k/N» para los siguientes; Motivo «PAGO DE N MESES (k/N)»): cada mes con su período, su precio (oferta de lanzamiento mientras dure el beneficio y después regular) y las reglas de siempre de cortesía, anulación y cambio de plan; repetir la operación completa lo que falta sin duplicar. Un mes queda exactamente igual. Además, MotorCobro.cobrar descuenta el stock con N+2 escrituras en vez de 3×N: los avisos «voy a descontar» y «listo» se guardan una vez para todo el carrito (la marca de cada producto sigue en la misma escritura que su stock).',
+    funciones: ['_registrarPagoManual_', '_pagoVariosMesesV0459_', '_planVariosMesesV0459_', '_acreditarPagoSinLock_ (Motivo)', 'MotorCobro.cobrar (etapa STOCK)'] },
+  { version: 'v045.8', fecha: '19/11/2026', entorno: 'STAGING',
+    descripcion: 'Un solo cobro y un solo fiado para todos los planes (decisión del dueño 17/11 y 19/11). En _modulosEfectivos_: el Cobro avanzado (mixto, USD/CLP, vuelto a la deuda, fiar una parte) queda habilitado en P1, P2, P3 PRO y Prueba sin contratar complemento; la gestión de fiados (abonos parciales, ficha, cobros recientes, anulaciones, clientes) sigue a Fiados en todos los planes. Solo lo frena una suspensión de Admin (suspendido_extra_cobro_avanzado / suspendido_extra_fiados_gestion). Clientes pasa a la tarjeta P1. No cambia ningún cálculo del cobro ni ningún dato: contratos y CONFIG quedan como estaban.',
+    funciones: ['_modulosEfectivos_', 'APPS_VAO_'] },
+  { version: 'v045.7', fecha: '19/11/2026', entorno: 'STAGING',
+    descripcion: 'Medición del cobro: cobrar devuelve en resumen.tiempos cuánto tardó cada etapa (sesión, candado, lectura de la planilla, plan, stock, venta, cliente, fiado, abonos, pagos, caja y saldos, cierre) y msServidor. Solo se leen relojes entre etapas que ya existían: no cambia ningún cálculo, escritura ni orden.',
+    funciones: ['MotorCobro.cobrar', 'cobrarV041'] },
+  { version: 'v045.6', fecha: '16/11/2026', entorno: 'STAGING',
+    descripcion: 'Stock crítico integrado (antes era un archivo aparte sin conectar): función getStockCriticoV045, acción getStockCritico en el router, permiso por módulo P2 (pack2_editor_stock) y aplicación «Stock» en la matriz central. Solo lectura. Además: aplicación «SendWA» en la matriz (P2/P3, según diseño del 14/11): el botón del POS y la pantalla pedían un módulo inexistente y nunca se mostraban.',
+    funciones: ['getStockCriticoV045', '_rutearPedido_', 'MODULO_POR_ACCION_', 'APPS_VAO_'] },
+  { version: 'v045.5', fecha: '16/11/2026', entorno: 'STAGING',
+    descripcion: 'Cobro único (POS V43.31): la vista previa del cobro devuelve además, por cada pago, el monto en su moneda, la cotización y el reparto (venta/deuda/vuelto), y el total y lo recibido. Solo lectura: no cambia ningún cálculo ni escritura.',
+    funciones: ['previsualizarCobroV041'] },
+  { version: 'v045.4', fecha: '16/11/2026', entorno: 'STAGING',
+    descripcion: 'Operaciones interrumpidas sin duplicar: venta simple (vender), ingreso de mercadería y anulación de venta guardan el plan antes de escribir y marcan cada stock con su operación; un reintento termina lo que faltaba y nunca repite. Reportes: getVentas y ventasRecientes informan el detalle real de cada pago (medio, moneda, cotización, importe). getInfo con historial.',
+    funciones: ['registrarVenta', '_registrarVentaConPlan45_', '_ingresarMercaderiaSinLock_', 'anularVentaV044', '_anulacionesDe44_', 'listarAnulacionesV044', 'ventasRecientesV044', 'getVentas', 'getInfo', '_stockConMarca45_'] },
+  { version: 'v045.3', fecha: '14/11/2026', entorno: 'STAGING', descripcion: 'Reenvío de correo de bienvenida desde Admin; validación de correo en altas. (El stock crítico se entregó como archivo aparte getStockCritico_v045_3.gs SIN integrar: se integra en v045.6.)', funciones: ['crearVendedor', 'reenviarCorreoAlta'] },
+  { version: 'v045.2', fecha: '13/11/2026', entorno: 'STAGING', descripcion: 'Cotizador pasa a P2 Gestión.', funciones: [] }
+];
 
 // ===============================
 // VAO SmartPOS — Motor API (STAGING)
@@ -42,7 +124,7 @@ const SISTEMA = {
 
 // v024: acciones que no pertenecen a un negocio (admin, login, info).
 // Todas las demás exigen ?prefijo=XX.
-var ACCIONES_SIN_PREFIJO_ = ['getInfo', 'crearVendedor', 'adminLogin', 'clienteLogin', 'cerrarSesionAdmin',
+var ACCIONES_SIN_PREFIJO_ = ['getInfo', 'crearVendedor', 'adminLogin', 'clienteLogin', 'cerrarSesionAdmin', 'estadoQuitarFondoAdmin', 'extrasComercio', 'setExtraComercio',   // v046.9: informe del Admin
                              'renovarVigencia', 'resetPin', 'getResumenAdmin', 'activarCliente', 'suspenderCliente',
                              // v025: administración de planes y módulos (el prefijo va dentro de data)
                              'getPlanes', 'inicializarPlanes', 'previsualizarPlanes', 'guardarPlan', 'verificarPrefijo',
@@ -66,7 +148,12 @@ var ACCIONES_SIN_PREFIJO_ = ['getInfo', 'crearVendedor', 'adminLogin', 'clienteL
                              'cuentasReceptoras', 'estadoPagosVao', 'verificarIntegridadPagos', 'mpConciliarAdmin', 'mpNotificacion', 'estadoCuposPromo', 'mpResolverRetenido',
                              'reporteCobrosVao', 'corregirPagoVao', 'anularPagoVao', 'resolverAnulacionVao',   // v040.2
                              'setCotizacion', 'getOperacionesEnCurso',   // v041 (Admin con sesión)
-                             'getEstadoCobro', 'setCobroAvanzado'];   // v042 (Admin con sesión)
+                             'getEstadoCobro', 'setCobroAvanzado',   // v042 (Admin con sesión)
+                             'setComercioInterno',   // v044.4 (Admin con sesión)
+                             'getPlanesContrataciones', 'setPrestacion', 'contratarComplemento', 'guardarComplemento', 'getHistorialPlanes', 'migrarPlanes', 'registrarInteresPlan',   // v043
+                             'reenviarCorreoAlta',   // v045.3: reenvío de correo de bienvenida desde Admin
+                             'opinionesPanel', 'marcarOpinion',   // v046.0: 💬 Opiniones (Admin con sesión)
+                             'estadoBotonera', 'prepararBotonera'];   // v046.1: botonera desde la planilla (Admin con sesión)
 
 // v026: doGet y doPost comparten el MISMO ruteo. POST sirve para pedidos
 // largos (un carrito grande no entra en la URL). Los GET de siempre no cambian.
@@ -87,7 +174,37 @@ function doPost(e) {
   return _rutearPedido_({ parameter: params });
 }
 
+// v046.6: envoltorio con bitácora. El router de siempre es _rutearPedidoV0465_ (sin cambios).
 function _rutearPedido_(e) {
+  var bit = _bitAbrir46_(e);
+  // v047.2: memoria del pedido SOLO en consultas de lectura (lista cerrada). Se borra siempre al terminar.
+  var acc72 = String(((e && e.parameter) || {}).action || '');
+  _MEMO_V0472_ = (LECTURAS_CON_MEMORIA_V0472_.indexOf(acc72) !== -1 || acc72 === 'cobrar') ? {} : null;   // v047.3: cobrar solo hasta antes de escribir
+  var out;
+  try { out = _rutearPedidoV0465_(e); } finally { _MEMO_V0472_ = null; }
+  _bitCerrar46_(bit, out);
+  return out;
+}
+
+// =====================================================================
+// v047.2 — MEMORIA DEL PEDIDO (pedido del dueño, 10/12/2026)
+//  Medido en CL STAGING: cada lectura de la planilla suma tiempo y el arranque del POS leía
+//  VENDEDORES 6 veces, CLIENTES_VAO 7 y CONFIG_XX 3. En una consulta de SOLO LECTURA, la primera
+//  lectura de esas hojas se recuerda hasta el final del pedido. Nada se guarda entre pedidos.
+//  Las escrituras no usan la memoria (_MEMO_V0472_ = null): leen siempre la planilla, como antes.
+// =====================================================================
+var _MEMO_V0472_ = null;
+var LECTURAS_CON_MEMORIA_V0472_ = ['getConfig', 'getArranque', 'getProductos', 'getClientes', 'getFiados', 'getStockCritico',
+  'getListaCompra', 'ventasRecientes', 'getVentas', 'getCaja', 'getFinanzas', 'getPrestamos', 'getMiPlan', 'getDatosComercio',
+  'getAjustes', 'getCambios', 'listarHojasDescargables'];
+function _datosHojaV0472_(nombre) {
+  if (_MEMO_V0472_ && Object.prototype.hasOwnProperty.call(_MEMO_V0472_, nombre)) return _MEMO_V0472_[nombre];
+  var h = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(nombre);
+  var d = h ? h.getDataRange().getValues() : null;
+  if (_MEMO_V0472_) _MEMO_V0472_[nombre] = d;
+  return d;
+}
+function _rutearPedidoV0465_(e) {
   e = e || {}; e.parameter = e.parameter || {};
   const action  = e.parameter.action  || '';
   // v024: sin prefijo por defecto (antes caía en 'NE', un negocio real).
@@ -109,6 +226,7 @@ function _rutearPedido_(e) {
     else if (prefijo && ACCIONES_ESCRITURA_.indexOf(action) !== -1 &&
              (bloqueoPrueba = _bloqueoSoloLectura_(prefijo, action, data))) { result = bloqueoPrueba; }
     else if (action === 'getInfo')            { result = getInfo(); }
+    else if (action === 'setComercioInterno') { result = setComercioInternoV0443(data); }   // v044.4
     // v041: motor único de cobros (fiado, abonos, mixto, monedas, deuda) y gestión de clientes
     else if (action === 'cobrar')             { result = cobrarV041(prefijo, data); }
     else if (action === 'previsualizarCobro') { result = previsualizarCobroV041(prefijo, data); }
@@ -116,6 +234,7 @@ function _rutearPedido_(e) {
     else if (action === 'getDeudaCliente')    { result = getDeudaClienteV041(prefijo, data); }
     else if (action === 'getCaja')            { result = getCajaV041(prefijo, data); }
     else if (action === 'gestionarCliente')   { result = gestionarClienteV041(prefijo, data); }
+    else if (action === 'agregarCliente')     { result = agregarClienteV0462(prefijo, data); }   // v046.2: ➕ Agregar cliente
     else if (action === 'verificarInventario'){ var eI41 = _requiereSesionLectura_(prefijo, data.token || ''); result = eI41 ? { error: eI41 } : verificarInventarioV041(prefijo); }
     else if (action === 'setCotizacion')      { result = setCotizacionV041(data); }
     else if (action === 'getOperacionesEnCurso') { result = getOperacionesEnCursoV041(data); }
@@ -123,6 +242,56 @@ function _rutearPedido_(e) {
     else if (action === 'getFichaCliente')    { result = getFichaClienteV042(prefijo, data); }
     else if (action === 'getEstadoCobro')     { result = getEstadoCobroV042(data); }
     else if (action === 'setCobroAvanzado')   { result = setCobroAvanzadoV042(data); }
+    // v043: planes P1/P2/P3, complementos y contrataciones
+    else if (action === 'getMiPlan')          { result = getMiPlanV043(prefijo, data); }
+    else if (action === 'registrarInteresPlan') { result = registrarInteresPlanV043(data); }
+    else if (action === 'getPlanesContrataciones') { result = getPlanesContratacionesV043(data); }
+    else if (action === 'setPrestacion')      { result = setPrestacionV043(data); }
+    else if (action === 'contratarComplemento') { result = contratarComplementoV043(data); }
+    else if (action === 'extrasComercio')     { result = extrasComercioV0470(data); }      // v047.0 (Admin, solo lee)
+    else if (action === 'setExtraComercio')   { result = setExtraComercioV0470(data); }    // v047.0 (Admin)
+    else if (action === 'guardarComplemento') { result = guardarComplementoV043(data); }
+    else if (action === 'getHistorialPlanes') { result = getHistorialPlanesV043(data); }
+    // v044: complementos P3 y anulaciones
+    else if (action === 'guardarPresupuesto') { result = guardarPresupuestoV044(prefijo, data); }
+    else if (action === 'listarPresupuestos') { result = listarPresupuestosV044(prefijo, data); }
+    else if (action === 'estadoPresupuesto')  { result = estadoPresupuestoV044(prefijo, data); }
+    else if (action === 'getListaCompra')     { result = getListaCompraV044(prefijo, data); }
+    else if (action === 'crearPedido')        { result = crearPedidoV044(prefijo, data); }
+    else if (action === 'listarPedidos')      { result = listarPedidosV044(prefijo, data); }
+    else if (action === 'estadoPedido')       { result = estadoPedidoV044(prefijo, data); }
+    else if (action === 'anularSalida')       { result = anularSalidaV044(prefijo, data); }
+    else if (action === 'registrarEgreso')    { result = registrarEgresoV044(prefijo, data); }
+    else if (action === 'listarEgresos')      { result = listarEgresosV044(prefijo, data); }
+    else if (action === 'anularEgreso')       { result = anularEgresoV044(prefijo, data); }
+    else if (action === 'getFinanzas')        { result = getFinanzasV044(prefijo, data); }
+    else if (action === 'getAjustes')         { result = getAjustesV0442(prefijo, data); }   // v044.2
+    else if (action === 'guardarOcultos')     { result = guardarOcultosV0442(prefijo, data); }
+    else if (action === 'posponerSugerenciaPRO') { result = posponerSugerenciaProV0468(prefijo, data); }   // v046.8: «Ahora no» (30 días)
+    else if (action === 'setMiCotizacion')    { result = setMiCotizacionV0442(prefijo, data); }
+    else if (action === 'cambiarMiPin')       { result = cambiarMiPinV0471(prefijo, data); }   // v047.1: el comercio elige su PIN
+    else if (action === 'juegoConfig')        { result = juegoConfigV044(prefijo, data); }
+    else if (action === 'juegoGuardarPremio') { result = juegoGuardarPremioV044(prefijo, data); }
+    else if (action === 'juegoJugar')         { result = juegoJugarV044(prefijo, data); }
+    else if (action === 'juegoEntregar')      { result = juegoEntregarV044(prefijo, data); }
+    else if (action === 'juegoHistorial')     { result = juegoHistorialV044(prefijo, data); }
+    else if (action === 'vozConsultar')       { result = vozConsultarV044(prefijo, data); }
+    else if (action === 'vozError')           { result = vozErrorV044(prefijo, data); }
+    else if (action === 'ventasRecientes')    { result = ventasRecientesV044(prefijo, data); }
+    else if (action === 'ventasProducto')     { result = ventasProductoV045(prefijo, data); }   // v045: ficha del producto (solo lee, todos los planes)
+    else if (action === 'getStockCritico')    { result = getStockCriticoV045(prefijo, data); }   // v045.6: stock crítico (stock.html · P2 y P3), integrado desde getStockCritico_v045_3.gs
+    else if (action === 'fotosEstado')        { result = fotosEstadoV0451(prefijo, data); }   // v045.1: fotos de productos (P2, P3 y prueba)
+    else if (action === 'fotosMinis')         { result = fotosMinisV0451(prefijo, data); }
+    else if (action === 'fotoGrande')         { result = fotoGrandeV0451(prefijo, data); }
+    else if (action === 'fotoRecortar')       { result = fotoRecortarV0451(prefijo, data); }
+    else if (action === 'fotoGuardar')        { result = fotoGuardarV0451(prefijo, data); }
+    else if (action === 'fotoQuitar')         { result = fotoQuitarV0451(prefijo, data); }
+    else if (action === 'fotoAsignarCodigo')  { result = fotoAsignarCodigoV0451(prefijo, data); }
+    else if (action === 'anularVenta')        { result = anularVentaV044(prefijo, data); }
+    else if (action === 'listarAnulaciones')  { result = listarAnulacionesV044(prefijo, data); }
+    else if (action === 'getDatosComercio')   { result = getDatosComercioV0441(prefijo, data); }   // v044.1: Mis datos
+    else if (action === 'guardarDatosComercio') { result = guardarDatosComercioV0441(prefijo, data); }
+    else if (action === 'migrarPlanes')       { result = (data && data.token && validarSesionAdmin(data.token)) ? migrarPlanesV043(data) : { error: 'Sesión de administrador vencida. Volvé a entrar.' }; }
     // v038: contrato digital (Etapa 2a). No pasan por módulos, modo consulta ni sesión del POS.
     else if (action === 'getContrato')        { result = getContrato(data); }
     else if (action === 'getAnexoC')          { result = getAnexoC(data); }
@@ -188,6 +357,7 @@ function _rutearPedido_(e) {
     else if (action === 'getVendedores')      { result = getVendedores(prefijo, data.token || ''); }
     else if (action === 'crearVendedor')      { result = crearVendedor(data); }
     else if (action === 'getProductos')       { result = getProductos(prefijo, data.token || ''); }
+    else if (action === 'getArranque')        { result = getArranqueV0467(prefijo, data); }   // v046.7: arranque y vuelta al POS en una sola consulta (solo lectura)
     else if (action === 'vender')             { result = registrarVenta(data, prefijo); }
     else if (action === 'venderFiado')        { result = venderFiado(data, prefijo); }
     else if (action === 'ingresarMercaderia') { result = ingresarMercaderia(data, prefijo); }
@@ -197,6 +367,7 @@ function _rutearPedido_(e) {
     else if (action === 'getVentasDiarias')   { result = getVentasDiarias(data, prefijo); }
     else if (action === 'getTokenMP')         { result = getTokenMP(prefijo); }
     else if (action === 'adminLogin')         { result = adminLogin(data); }
+    else if (action === 'estadoQuitarFondoAdmin') { result = estadoQuitarFondoAdminV0469(data); }   // v046.9: informe del Admin (solo lee)
     else if (action === 'clienteLogin')       { result = clienteLogin(data); }
     else if (action === 'cerrarSesion')       { result = cerrarSesionCliente(prefijo, data.token || ''); }
     else if (action === 'cerrarSesionAdmin')  { result = cerrarSesionAdmin(data.token || ''); }
@@ -217,15 +388,27 @@ function _rutearPedido_(e) {
     else if (action === 'getCambios')         { result = listarCambiosXX(prefijo, data); } // v040.4: Historial de cambios (solo lectura)
     else if (action === 'getPrestamos')       { result = listarPrestamosXX(prefijo, data.token || ''); }
     else if (action === 'registrarPrestamo')  { result = registrarPrestamoXX(prefijo, data); }
-    else if (action === 'pagarCuotaPrestamo') { result = pagarCuotaPrestamoXX(prefijo, data); }
+    else if (action === 'pagarCuotaPrestamo') { result = pagarCuotaPrestamoV044(prefijo, data); }   // v044: con número de operación y egreso opcional
     else if (action === 'cancelarPrestamo')   { result = cancelarPrestamoXX(prefijo, data); }
     else if (action === 'registrarMovimientoCaja') { result = registrarMovimientoCajaXX(prefijo, data); }
     else if (action === 'getMovimientosCaja') { result = listarMovimientosCajaXX(prefijo, data.token || '', data); }
-    else if (action === 'registrarSalida')    { result = registrarSalidaXX(prefijo, data); }
-    else if (action === 'getSalidas')         { result = listarSalidasXX(prefijo, data.token || '', data); }
+    else if (action === 'registrarSalida')    { result = registrarSalidaV044(prefijo, data); }   // v044: con número de operación (no duplica)
+    else if (action === 'getSalidas')         { result = data.v44 ? listarSalidasV044(prefijo, data) : listarSalidasXX(prefijo, data.token || '', data); }
     else if (action === 'ajusteRapido')       { result = { success: false, definitivo: true, error: 'Acción deshabilitada. Usá ✏️ Ajustar desde el POS.' }; } // v021 (P0-2): endpoint alternativo inseguro cerrado; ajustarProductoXX queda definida pero inalcanzable
     else if (action === 'getOfertas')         { result = getOfertasXX(prefijo, data.token || ''); }
     else if (action === 'getRecienLlegados')  { result = getRecienLlegadosXX(prefijo, data.token || ''); }
+    // v046.0: 🧁 Recetas (complemento extra_recetas: el ruteo ya verificó el módulo en MODULO_POR_ACCION_) y 💬 Opiniones (todas las páginas)
+    else if (action === 'recEstado')          { result = recEstadoV046(prefijo, data); }
+    else if (action === 'recGuardarInsumo')   { result = recGuardarInsumoV046(prefijo, data); }
+    else if (action === 'recRegistrarCompra') { result = recRegistrarCompraV046(prefijo, data); }
+    else if (action === 'recGuardarReceta')   { result = recGuardarRecetaV046(prefijo, data); }
+    else if (action === 'recArchivarReceta')  { result = recArchivarRecetaV046(prefijo, data); }
+    else if (action === 'enviarOpinion')      { result = enviarOpinionV046(prefijo, data); }
+    else if (action === 'misOpiniones')       { result = misOpinionesV046(prefijo, data); }
+    else if (action === 'opinionesPanel')     { result = opinionesPanelV046(data); }
+    else if (action === 'marcarOpinion')      { result = marcarOpinionV046(data); }
+    else if (action === 'estadoBotonera')     { result = estadoBotoneraV0461(data); }      // v046.1
+    else if (action === 'prepararBotonera')   { result = prepararBotoneraV0461(data); }    // v046.1
     else                                      { result = { error: 'Acción no reconocida: ' + action }; }
   } catch (err) {
     // v041: el detalle técnico va al registro de ejecuciones, no a la pantalla
@@ -288,7 +471,10 @@ function getInfo() {
     ok: true,
     sistema: SISTEMA,
     version: SISTEMA.version,
+    entorno: String(SISTEMA.entorno || '').toUpperCase(),   // v045.4
     planillaActiva: (function () { try { return SpreadsheetApp.getActiveSpreadsheet().getId() === V041_PLANILLA_STAGING_ ? 'STAGING (correcta)' : 'OTRA PLANILLA: v041 no atiende'; } catch (e) { return 'sin verificar'; } })(),
+    historial: HISTORIAL_VERSIONES_,   // v045.4
+    build: VAO_BUILD,   // v046.6
     fechaConsulta: new Date().toISOString()
   };
 }
@@ -377,10 +563,8 @@ function getVendedores(prefijo, token) {
   var errAcceso = _requiereSesionLectura_(prefijo, token);
   if (errAcceso) return { error: errAcceso, vendedores: [] };
 
-  var ss   = SpreadsheetApp.getActiveSpreadsheet();
-  var hoja = ss.getSheetByName('VENDEDORES');
-  if (!hoja) throw new Error('No existe hoja VENDEDORES');
-  var datos = hoja.getDataRange().getValues();
+  var datos = _datosHojaV0472_('VENDEDORES');   // v047.2: memoria del pedido (solo lecturas)
+  if (!datos) throw new Error('No existe hoja VENDEDORES');
   var vendedores = [];
   for (var i = 1; i < datos.length; i++) {
     var f = datos[i];
@@ -493,12 +677,32 @@ function crearVendedor(data) {
   // alta automática de PRUEBA use exactamente el mismo camino. Acá solo se toma el lock.
   var d0 = String(data.nombre || '').trim();
   if (!d0) return { error: 'Nombre requerido' };
+  // v045.3: validar formato de correo ANTES de crear (si viene correo)
+  var correoAdmin = String(data.correo || '').trim().toLowerCase();
+  if (correoAdmin && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(correoAdmin)) return { error: 'El correo no tiene un formato válido.' };
   var lock = LockService.getScriptLock();
   var tieneLock = false;
   try { tieneLock = lock.tryLock(10000); } catch (e) { tieneLock = false; }
   if (!tieneLock) return { error: MSG41_.ocupadoGeneral, ocupado: true };
-  try { return _altaNegocioSinLock_(data, { origen: 'ADMIN' }); }
-  finally { lock.releaseLock(); }
+  try {
+    var r = _altaNegocioSinLock_(data, { origen: 'ADMIN' });
+    if (!r.success) return r;
+    // v045.3: bienvenida y aviso al admin
+    var correoEnviado = false, errCorreo = null;
+    if (correoAdmin && r.pin) {
+      errCorreo = _correoBienvenida_(correoAdmin, String(data.contacto || data.nombre || '').trim(), d0, r.prefijo, r.pin, r.prueba);
+      correoEnviado = !errCorreo;
+      if (errCorreo) {
+        // No se borra el alta, se registra el fallo
+        try { PropertiesService.getScriptProperties().setProperty('ALTA_CORREO_' + r.prefijo, 'ERROR: ' + errCorreo + ' · ' + new Date().toISOString()); } catch (e) {}
+      }
+    }
+    _avisoAltaAdmin_(d0, correoAdmin || '(sin correo)', 'Admin', r.prefijo, r.prueba);
+    r.correoEnviado = correoEnviado;
+    if (errCorreo) r.avisoCorreo = 'El alta se creó pero no se pudo enviar el correo de bienvenida: ' + errCorreo + '. Entregá el PIN a mano.';
+    if (!correoAdmin) r.avisoCorreo = 'Alta creada sin correo. Entregá el PIN a mano al comercio.';
+    return r;
+  } finally { lock.releaseLock(); }
 }
 
 // v031: alta de un negocio. Quien la llama TIENE QUE tener el lock del script.
@@ -540,7 +744,7 @@ function _altaNegocioSinLock_(data, opciones) {
     // v033: un plan pago se activa SOLO registrando el pago confirmado (💳 Vigencia y pagos), nunca desde el alta.
     if (d.plan !== 'PRUEBA') return { error: 'Los planes pagos se activan registrando el pago confirmado. Dalo de alta como PRUEBA y después registrá el pago en 💳 Vigencia y pagos.', requierePago: true };
     // v029: el alta toma los módulos de PLANES_VAO; si al plan le falta una columna, no se adivina.
-    var faltan = MODULOS_IMPLEMENTADOS_.filter(function (m) { return !plan.definidos[m.clave]; }).map(function (m) { return m.nombre; });
+    var faltan = MODULOS_IMPLEMENTADOS_.filter(function (m) { return !plan.definidos[m.clave] && CLAVES_NUEVAS_V043_V044_.indexOf(m.clave) === -1; }).map(function (m) { return m.nombre; });   // v043: las 2 columnas nuevas se agregan con la migración de planes; mientras falten, el alta sigue como antes
     if (faltan.length) return { error: 'PLANES_VAO está incompleto (falta: ' + faltan.join(', ') + '). Completalo en 🧩 Planes antes de dar altas.' };
     d.modulosPlan = plan.modulos;
 
@@ -594,7 +798,8 @@ function getProductos(prefijo, token) {
       category: fila[6] ? String(fila[6]).trim().toUpperCase() : 'GENERAL'
     });
   }
-  return { productos: productos };
+  _fotosEnProductosV0451_(prefijo, productos);   // v045.1: versión de la foto (solo el número; la imagen se pide aparte)
+  return { productos: productos, huella: _huellaProductosV0467_(productos) };   // v046.7: + huella (el POS la guarda para no volver a bajar lo mismo)
 }
 
 function registrarVenta(data, prefijo) {
@@ -620,26 +825,132 @@ function registrarVenta(data, prefijo) {
   }
 
   try {
-    // ETAPA 1 (VentaId): idempotencia. Dentro del lock: si este VentaId ya
-    // está en VENTAS_XX, la venta ya se procesó — no se vuelve a descontar
-    // stock ni a escribir filas; se devuelve lo que quedó registrado.
-    if (ventaId) {
-      var existente = _buscarVentaPorId_(getHojaVentas(prefijo), ventaId);
-      if (existente.existe) {
-        return {
-          success: true,
-          yaExistia: true,
-          ventaId: ventaId,
-          procesados: existente.procesados,
-          errores: [],
-          bloqueados: []
-        };
-      }
-    }
+    // v045.4: con VentaId la venta va por etapas con plan guardado (un corte a mitad se termina con el mismo VentaId,
+    // sin duplicar filas ni descontar dos veces). Sin VentaId (POS muy viejo) sigue el camino de siempre.
+    if (ventaId) return _registrarVentaConPlan45_(data, prefijo, ventaId);
     return _registrarVentaSinLock_(data, prefijo);
   } finally {
     lock.releaseLock();
   }
+}
+
+// =====================================================================
+// v045.4 — OPERACIONES INTERRUMPIDAS SIN DUPLICAR (venta simple, ingreso, anulación)
+// Mismo criterio que el MotorCobro (probado con cortes en cada escritura):
+//  · el plan se guarda ANTES de escribir en las hojas (Script Properties, en partes de ≤ 8.000 caracteres);
+//  · el stock se escribe con UNA escritura por producto que incluye la marca de la operación (StockVer + StockOps, columnas L y M);
+//  · al reintentar con el mismo id se mira la marca: si está, ese stock ya se escribió; si no, se escribe;
+//  · si la marca pudo perderse (8 o más cambios de stock después del corte) NO se adivina: se bloquea y se avisa.
+// =====================================================================
+var OPS_GUARDADAS45_ = 8, PARTE_PLAN45_ = 8000;
+function _invConMarcas45_(prefijo) { return _hojaCobro_(SpreadsheetApp.getActiveSpreadsheet(), 'INVENTARIO', prefijo); }   // asegura encabezados StockVer/StockOps (solo si están vacíos)
+function _filaInv45_(inv, fila) { var r = inv.getRange(fila, 1, 1, 13).getValues()[0]; while (r.length < 13) r.push(''); return r; }
+function _opsDe45_(r) { return String(r[12] || '').split(' ').filter(Boolean); }
+// Suma delta al stock de la fila (número de fila de la hoja) y deja la marca, en UNA escritura (columnas C..M).
+function _stockConMarca45_(inv, fila, delta, marca) {
+  var r = _filaInv45_(inv, fila), antes = Number(r[2]) || 0, ver = Number(r[11]) || 0;
+  var tramo = r.slice(2, 13); tramo[0] = antes + delta; tramo[9] = ver + 1; tramo[10] = _opsDe45_(r).concat([marca]).slice(-OPS_GUARDADAS45_).join(' ');
+  inv.getRange(fila, 3, 1, 11).setValues([tramo]);
+  return { antes: antes, despues: antes + delta };
+}
+// Plan durable: partes primero, progreso después (si existe el progreso, el plan está completo). Al terminar: progreso, después partes.
+function _guardarPlan45_(clave, plan) {
+  var sp = PropertiesService.getScriptProperties(), t = JSON.stringify(plan), n = Math.ceil(t.length / PARTE_PLAN45_) || 1;
+  for (var i = 0; i < n; i++) sp.setProperty(clave + '_P' + i, t.slice(i * PARTE_PLAN45_, (i + 1) * PARTE_PLAN45_));
+  var pg = { partes: n, etapa: 'PLAN', fecha: new Date().toISOString() };
+  sp.setProperty(clave, JSON.stringify(pg));
+  return pg;
+}
+function _leerPlan45_(clave) {
+  var sp = PropertiesService.getScriptProperties(), pg = sp.getProperty(clave); if (!pg) return null;
+  try { pg = JSON.parse(pg); } catch (e) { return { pg: null, plan: null }; }
+  var t = ''; for (var i = 0; i < pg.partes; i++) { var x = sp.getProperty(clave + '_P' + i); if (x == null) return { pg: pg, plan: null }; t += x; }
+  try { return { pg: pg, plan: JSON.parse(t) }; } catch (e2) { return { pg: pg, plan: null }; }
+}
+function _etapa45_(clave, pg, etapa) { pg.etapa = etapa; PropertiesService.getScriptProperties().setProperty(clave, JSON.stringify(pg)); }
+function _borrarPlan45_(clave, partes) {
+  var sp = PropertiesService.getScriptProperties(); sp.deleteProperty(clave);
+  for (var i = 0; i < (partes || 1); i++) sp.deleteProperty(clave + '_P' + i);
+}
+// Descuenta (o devuelve) el stock del plan, producto por producto, sin repetir. Devuelve la lista de lo que no se pudo verificar.
+function _aplicarStockPlan45_(prefijo, stockPlan, signo, marca) {
+  var inv = _invConMarcas45_(prefijo), revisar = [];
+  stockPlan.forEach(function (s) {
+    var r = _filaInv45_(inv, s.fila);
+    if (!_identidadCoincide_(r, s.codigo, s.nombre)) { revisar.push(s.nombre + ' (' + s.qty + ' u.): la fila del inventario ya no es ese producto'); return; }
+    if (_opsDe45_(r).indexOf(marca) >= 0) return;                                                          // ya estaba escrito
+    if ((Number(r[11]) || 0) - (Number(s.verAntes) || 0) >= OPS_GUARDADAS45_) { revisar.push(s.nombre + ' (' + s.qty + ' u.): hubo muchos cambios de stock después del corte y no se puede saber si ya se escribió'); return; }
+    _stockConMarca45_(inv, s.fila, signo * s.qty, marca);
+  });
+  return revisar;
+}
+
+// ── Venta simple (vender) con VentaId ──
+function _registrarVentaConPlan45_(data, prefijo, ventaId) {
+  var clave = 'VENTA45_' + prefijo + '_' + ventaId, hv = getHojaVentas(prefijo), x = _leerPlan45_(clave), retomada = !!x;
+  if (!x) {
+    var existente = _buscarVentaPorId_(hv, ventaId);
+    if (existente.existe) return { success: true, yaExistia: true, ventaId: ventaId, procesados: existente.procesados, errores: [], bloqueados: [] };
+    var pv = _planVenta45_(data, prefijo, ventaId);
+    if (!pv.plan) return pv.respuesta;                                                                     // rechazo: no se escribió nada
+    x = { pg: _guardarPlan45_(clave, pv.plan), plan: pv.plan };
+  } else if (!x.plan) {
+    return { success: false, ambiguo: true, procesados: [], bloqueados: [], errores: ['Esta venta quedó a medias y su registro no se puede leer. No la cargues de nuevo: avisá a VAO Sistemas.'] };
+  }
+  var plan = x.plan, pg = x.pg;
+  if (pg.etapa === 'PLAN') {
+    if (!_buscarVentaPorId_(hv, ventaId).existe) {                                                        // VENTAS en UNA escritura
+      var f0 = hv.getLastRow() + 1, fecha = new Date(plan.fecha);
+      var filas = plan.lineas.map(function (l) { return [fecha, l.nombre, l.qty, l.precio, plan.metodo, l.precio * l.qty, ventaId]; });
+      hv.getRange(f0, 1, filas.length, 7).setValues(filas);
+      hv.getRange(f0, 1, filas.length, 1).setNumberFormat('dd/mm/yyyy hh:mm');
+      hv.getRange(f0, 4, filas.length, 1).setNumberFormat('"$"#,##0');
+      hv.getRange(f0, 6, filas.length, 1).setNumberFormat('"$"#,##0');
+    }
+    _etapa45_(clave, pg, 'VENTAS');
+  }
+  if (pg.etapa === 'VENTAS') {
+    pg.revisar = _aplicarStockPlan45_(prefijo, plan.stock, -1, ventaId);
+    _etapa45_(clave, pg, 'STOCK');
+  }
+  var revisar = pg.revisar || [];
+  _borrarPlan45_(clave, pg.partes);
+  var res = { success: plan.procesados.length > 0, procesados: plan.procesados,
+              errores: plan.errores.concat(revisar.map(function (t) { return 'Revisar stock de ' + t + '. La venta quedó registrada.'; })), bloqueados: plan.bloqueados };
+  if (retomada) res.retomada = true;
+  return res;
+}
+// Plan de la venta: MISMAS reglas que _registrarVentaSinLock_ (identidad, validación, bloqueo sin stock, vende lo que hay), sin escribir nada.
+function _planVenta45_(data, prefijo, ventaId) {
+  var inv = getHojaInv(prefijo), items = data.items || [], metodo = (data.metodoPago || 'EFECTIVO').toUpperCase();
+  var datosInv = inv.getDataRange().getValues(), errores = [], procesados = [], bloqueados = [], lineas = [], porFila = {};
+  var errItems = _errorItemsVenta_(items, _reglasNegocio_(prefijo));
+  if (errItems) return { respuesta: { success: false, procesados: [], bloqueados: [], errores: [errItems], validacion: true } };
+  var identidadIncorrecta = [];
+  for (var v = 0; v < items.length; v++) {
+    var filaV = parseInt(items[v].id);
+    if (!filaV || filaV < 2 || filaV > datosInv.length) continue;
+    if (!_identidadCoincide_(datosInv[filaV - 1], items[v].codigo, items[v].name))
+      identidadIncorrecta.push(String(items[v].name || ('id ' + items[v].id)).trim().toUpperCase() + ': el inventario cambió — quitalo y volvé a agregarlo');
+  }
+  if (identidadIncorrecta.length > 0) return { respuesta: { success: false, procesados: [], bloqueados: [], errores: identidadIncorrecta, identidad: true } };
+  for (var k = 0; k < items.length; k++) {
+    var item = items[k], filaIdx = parseInt(item.id);
+    if (!filaIdx || filaIdx < 2 || filaIdx > datosInv.length) { errores.push('Producto no encontrado (id ' + item.id + ')'); continue; }
+    var stockActual = parseInt(datosInv[filaIdx - 1][2]) || 0, qty = parseInt(item.qty) || 1;
+    var precio = (item.precioVenta !== undefined && item.precioVenta !== null && item.precioVenta !== '') ? parseFloat(item.precioVenta) : parseFloat(datosInv[filaIdx - 1][4]) || 0;
+    var nombre = String(datosInv[filaIdx - 1][1]).trim().toUpperCase();
+    if (stockActual <= 0) { bloqueados.push(nombre); errores.push(nombre + ': sin stock (venta NO registrada)'); continue; }
+    if (stockActual < qty) { errores.push(nombre + ': stock insuficiente (disponible: ' + stockActual + ')'); qty = stockActual; }
+    lineas.push({ nombre: nombre, qty: qty, precio: precio });
+    if (!porFila[filaIdx]) porFila[filaIdx] = { fila: filaIdx, codigo: String(datosInv[filaIdx - 1][0] || ''), nombre: String(datosInv[filaIdx - 1][1] || ''), qty: 0, verAntes: Number(datosInv[filaIdx - 1][11]) || 0 };
+    porFila[filaIdx].qty += qty;
+    datosInv[filaIdx - 1][2] = stockActual - qty;                                                         // dos renglones del mismo producto: el segundo parte del stock ya descontado
+    procesados.push({ name: nombre, qty: qty, precio: precio });
+  }
+  if (!lineas.length) return { respuesta: { success: false, procesados: procesados, errores: errores, bloqueados: bloqueados } };
+  return { plan: { v: 1, ventaId: ventaId, fecha: new Date().toISOString(), metodo: metodo, lineas: lineas,
+                   stock: Object.keys(porFila).map(function (f) { return porFila[f]; }), procesados: procesados, errores: errores, bloqueados: bloqueados } };
 }
 
 function _registrarVentaSinLock_(data, prefijo) {
@@ -1043,9 +1354,11 @@ function _ingresarMercaderiaSinLock_(data, prefijo) {
   var hist  = getHojaHistorial(prefijo); // crea la hoja sola si un cliente viejo no la tiene
   var idOp  = String(data.idOperacion || '').trim();
 
+  var claveIng45 = 'ING45_' + prefijo + '_' + idOp, sp45 = PropertiesService.getScriptProperties();   // v045.4
   if (idOp) {
     var existente = _buscarIdOperacionHistorial_(hist, idOp);
     if (existente.existe) {
+      if (sp45.getProperty(claveIng45)) sp45.deleteProperty(claveIng45);                                 // v045.4: limpieza tras un corte al final
       return { success: true, yaExistia: true, mensaje: 'La operación ya estaba registrada — no se sumó stock de nuevo.' };
     }
   }
@@ -1077,12 +1390,28 @@ function _ingresarMercaderiaSinLock_(data, prefijo) {
     var stockAnterior = parseInt(datos[filaExistente-1][2]) || 0;
     var nuevoStock     = stockAnterior + cantidad;
     var codigoExist    = String(datos[filaExistente-1][0] || '');
-    inv.getRange(filaExistente,3).setValue(nuevoStock);
+    if (idOp) {
+      // v045.4: el stock se suma UNA vez, con la marca de esta operación en la misma escritura. Si hubo un corte
+      // antes del historial, el reintento ve la marca y solo completa lo que faltaba (no vuelve a sumar).
+      var invM = _invConMarcas45_(prefijo), rM = _filaInv45_(invM, filaExistente), pend = null;
+      try { pend = JSON.parse(sp45.getProperty(claveIng45) || 'null'); } catch (eP) { pend = null; }
+      if (_opsDe45_(rM).indexOf(idOp) >= 0) {
+        nuevoStock = Number(rM[2]) || 0; stockAnterior = pend ? pend.antes : nuevoStock - cantidad;
+      } else if (pend && (Number(rM[11]) || 0) - (Number(pend.ver) || 0) >= OPS_GUARDADAS45_) {
+        return { success: false, ambiguo: true, definitivo: true, error: 'Este ingreso quedó a medias y no se puede saber si el stock de ' + nombre + ' ya se sumó. No se sumó nada: avisá a VAO Sistemas.' };
+      } else {
+        sp45.setProperty(claveIng45, JSON.stringify({ fila: filaExistente, ver: Number(rM[11]) || 0, antes: stockAnterior }));
+        var w45 = _stockConMarca45_(invM, filaExistente, cantidad, idOp); stockAnterior = w45.antes; nuevoStock = w45.despues;
+      }
+    } else {
+      inv.getRange(filaExistente,3).setValue(nuevoStock);
+    }
     if (venta > 0) inv.getRange(filaExistente,5).setValue(venta);
     if (costo > 0) inv.getRange(filaExistente,4).setValue(costo);
     if (prov)      inv.getRange(filaExistente,6).setValue(prov);
 
     hist.appendRow([fechaHist, nombre, cantidad, nuevoStock, codigoExist, prov, costo || '', venta || '', idOp, stockAnterior]);
+    if (idOp && sp45.getProperty(claveIng45)) sp45.deleteProperty(claveIng45);                          // v045.4
 
     return { success: true, mensaje: '📦 Stock actualizado: ' + nombre + ' (+' + cantidad + ')', nuevo: false };
   } else {
@@ -1097,7 +1426,8 @@ function _ingresarMercaderiaSinLock_(data, prefijo) {
       }
     }
     var nuevoCodigo = prefijo + String(ultimoCodigo+1).padStart(3,'0');
-    inv.getRange(ultimaFila,1,1,7).setValues([[nuevoCodigo, nombre, cantidad, costo, venta, prov, cat]]);
+    if (idOp) { _invConMarcas45_(prefijo).getRange(ultimaFila,1,1,13).setValues([[nuevoCodigo, nombre, cantidad, costo, venta, prov, cat, '', '', '', '', 1, idOp]]); }   // v045.4: producto nuevo con la marca del ingreso
+    else inv.getRange(ultimaFila,1,1,7).setValues([[nuevoCodigo, nombre, cantidad, costo, venta, prov, cat]]);
 
     hist.appendRow([fechaHist, nombre, cantidad, cantidad, nuevoCodigo, prov, costo || '', venta || '', idOp, 0]);
 
@@ -1180,10 +1510,20 @@ function _ajustarStockSinLock_(data, prefijo) {
              error: 'El stock cambió (ahora ' + stockAntes + '). Volvé a elegir el producto y ajustá de nuevo.' };
   }
 
-  if (cambiaStock) inv.getRange(filaIdx,3).setValue(nuevoStock);
-  if (!isNaN(nuevoPrecio)  && nuevoPrecio >  0) inv.getRange(filaIdx,5).setValue(nuevoPrecio);
-  if (nuevoNombre) inv.getRange(filaIdx,2).setValue(nuevoNombre);
-  if (nuevoCodigo) inv.getRange(filaIdx,1).setValue(nuevoCodigo);
+  // v046.6 (R3/R4): los cambios de la fila van en UNA escritura (antes hasta 4). Si cambia el stock, también StockVer (+1) y la marca AJU- en StockOps,
+  // así el control de «8 movimientos» de ventas y anulaciones ve este cambio. Lo demás de la fila se reescribe con lo que se acaba de leer (con el candado tomado).
+  var nuevoP46 = !isNaN(nuevoPrecio) && nuevoPrecio > 0;
+  if (cambiaStock) {
+    var invM46 = _invConMarcas45_(prefijo), r46 = _filaInv45_(invM46, filaIdx);
+    if (nuevoCodigo) r46[0] = nuevoCodigo; if (nuevoNombre) r46[1] = nuevoNombre; r46[2] = nuevoStock; if (nuevoP46) r46[4] = nuevoPrecio;
+    r46[11] = (Number(r46[11]) || 0) + 1;
+    r46[12] = _opsDe45_(r46).concat(['AJU-' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmmss')]).slice(-OPS_GUARDADAS45_).join(' ');
+    invM46.getRange(filaIdx, 1, 1, 13).setValues([r46]);
+  } else if (nuevoP46 || nuevoNombre || nuevoCodigo) {
+    var r5 = inv.getRange(filaIdx, 1, 1, 5).getValues()[0];
+    if (nuevoCodigo) r5[0] = nuevoCodigo; if (nuevoNombre) r5[1] = nuevoNombre; if (nuevoP46) r5[4] = nuevoPrecio;
+    inv.getRange(filaIdx, 1, 1, 5).setValues([r5]);
+  }
 
   var stockDespues  = cambiaStock ? nuevoStock : stockAntes; // v021: lo que REALMENTE quedó
   var precioDespues = (!isNaN(nuevoPrecio) && nuevoPrecio >  0) ? nuevoPrecio : precioAntes;
@@ -1301,7 +1641,27 @@ function getVentas(prefijo, token) {
       ventaId: String(fila[6]||'').trim() // v023: identidad de la venta (vacío en ventas viejas y fiados)
     });
   }
-  return { ventas: resultado };
+  // v045.4: detalle real de cada pago (hoja PAGOS) para las ventas del cobro avanzado. Se AGREGA al contrato (no cambia lo anterior):
+  //  · cada fila de esas ventas trae medios (['EFECTIVO USD','DEBITO',...]) y medioDetalle ('EFECTIVO USD + DEBITO');
+  //  · pagosPorVenta[ventaId] = filas de PAGOS con todos sus campos. Las ventas viejas (sin PAGOS) siguen con su columna Modo.
+  var pv = _pagosPorVenta45_(prefijo);
+  resultado.forEach(function (r) { var x = pv.medios[r.ventaId]; if (x) { r.medios = x; r.medioDetalle = x.join(' + '); } });
+  var usados = {}; resultado.forEach(function (r) { if (r.ventaId && pv.pagos[r.ventaId]) usados[r.ventaId] = pv.pagos[r.ventaId]; });
+  return { ventas: resultado, pagosPorVenta: usados };
+}
+// v045.4: lee PAGOS una vez. medios[vid] = medios que pagaron la VENTA (parte AVenta > 0, más FIADO si hubo); pagos[vid] = filas completas.
+function _pagosPorVenta45_(prefijo) {
+  var P = MotorCobro.PAG, tz = Session.getScriptTimeZone(), pagos = {}, medios = {};
+  _storeCobro_(prefijo, true).leer('PAGOS').forEach(function (p) {
+    var vid = String(p[P.VID] || ''); if (!vid) return;
+    var f = p[P.FECHA] instanceof Date ? p[P.FECHA] : new Date(p[P.FECHA]);
+    (pagos[vid] = pagos[vid] || []).push({ fecha: isNaN(f.getTime()) ? String(p[P.FECHA]) : Utilities.formatDate(f, tz, 'yyyy-MM-dd HH:mm'), tipo: String(p[P.TIPO]), opId: String(p[P.OPID]), ventaId: vid,
+      medio: String(p[P.MEDIO]), moneda: String(p[P.MONEDA] || 'ARS'), montoMoneda: Number(p[P.MONTO_MON]) || 0, cotizacion: Number(p[P.COT]) || 1, importeARS: Number(p[P.IMP]) || 0,
+      aventa: Number(p[P.AVENTA]) || 0, adeuda: Number(p[P.ADEUDA]) || 0, aexceso: Number(p[P.AEXCESO]) || 0 });
+    var m = String(p[P.TIPO]) === 'FIADO' ? 'FIADO' : (Number(p[P.AVENTA]) > 0 ? (p[P.MEDIO] === 'EFECTIVO' && p[P.MONEDA] && p[P.MONEDA] !== 'ARS' ? 'EFECTIVO ' + p[P.MONEDA] : String(p[P.MEDIO])) : '');
+    if (m) { medios[vid] = medios[vid] || []; if (medios[vid].indexOf(m) === -1) medios[vid].push(m); }
+  });
+  return { pagos: pagos, medios: medios };
 }
 
 // ===============================
@@ -1463,15 +1823,14 @@ function eliminarPIN(prefijo) {
 function _obtenerVigenciaCliente_(prefijo) {
   // v028: PRUEBA regularizada → se puede entrar y consultar siempre; las
   // escrituras las frena el ruteo cuando está VENCIDA.
+  if (_esInternoV0443_(prefijo)) return { vigente: true, fechaVence: null, revisar: '', interno: true };   // v044.4: comercio interno de VAO
   var ep28 = _estadoPrueba_(prefijo);
   if (ep28 && ep28.regularizada) return { vigente: true, fechaVence: ep28.vence, enTolerancia: ep28.estado === 'GRACIA', revisar: '', prueba: ep28 };
   // v025: + tolerancia del plan y fechas ilegibles. Nunca suspende por un dato
   // dudoso: si la fecha no se puede leer, deja entrar y marca "revisar".
-  var ss   = SpreadsheetApp.getActiveSpreadsheet();
-  var hoja = ss.getSheetByName('CLIENTES_VAO');
-  if (!hoja) return { vigente: true, fechaVence: null };
+  var datos = _datosHojaV0472_('CLIENTES_VAO');   // v047.2: memoria del pedido (solo lecturas)
+  if (!datos) return { vigente: true, fechaVence: null };
 
-  var datos = hoja.getDataRange().getValues();
   for (var i = 1; i < datos.length; i++) {
     if (String(datos[i][0]).trim().toUpperCase() === prefijo) {
       var pl   = _leerPlanes_();
@@ -1613,10 +1972,8 @@ function cerrarSesionAdmin(token) {
 
 function obtenerInfoCliente(prefijo) {
   // Busca en VENDEDORES (planilla del sistema)
-  var ss   = SpreadsheetApp.getActiveSpreadsheet();
-  var hoja = ss.getSheetByName('VENDEDORES');
-  if (!hoja) return null;
-  var datos = hoja.getDataRange().getValues();
+  var datos = _datosHojaV0472_('VENDEDORES');   // v047.2: memoria del pedido (solo lecturas)
+  if (!datos) return null;
   for (var i = 1; i < datos.length; i++) {
     var f = datos[i];
     if (String(f[0]).trim().toUpperCase() === prefijo) {
@@ -2924,17 +3281,36 @@ function registrarSalidaXX(prefijo, data) {
   var datosInv = inv.getDataRange().getValues();
   var filaIdx = parseInt(data.id);
   if (!filaIdx || filaIdx < 2 || filaIdx > datosInv.length) return { error: 'Producto no encontrado' };
+  // v046.3: la fila tiene que seguir siendo el producto que eligió la pantalla (mismo criterio que las ventas).
+  // Sin código ni nombre no se verifica (llamadas internas viejas); la acción registrarSalida los exige (registrarSalidaV044).
+  if ((data.codigo || data.nombre) && !_identidadCoincide_(datosInv[filaIdx - 1], data.codigo, data.nombre))
+    return { error: 'El inventario cambió. Volvé a elegir el producto.', identidad: true };
 
   var stockActual = parseInt(datosInv[filaIdx - 1][2]) || 0;
   var cantidad    = parseFloat(data.cantidad) || 0;
   if (cantidad <= 0) return { error: 'Cantidad inválida' };
-  if (cantidad > stockActual) return { error: 'Stock insuficiente (hay ' + stockActual + '). No se registró nada: corregí la cantidad.' };
+  // v046.6 (R1/R2): con marcaOp el stock se descuenta con la marca de la operación; si la marca ya está, ese descuento ya se hizo.
+  var marcaOp = data.marcaOp ? String(data.marcaOp) : '', invM = null, rM = null, yaDescontado = false;
+  if (marcaOp) {
+    invM = _invConMarcas45_(prefijo); rM = _filaInv45_(invM, filaIdx);
+    yaDescontado = _opsDe45_(rM).indexOf(marcaOp) >= 0;
+    var pend46 = yaDescontado ? null : _leerSal46_(prefijo, marcaOp);
+    if (pend46 && (Number(rM[11]) || 0) - (Number(pend46.ver) || 0) >= OPS_GUARDADAS45_)
+      return { success: false, revisar: true, error: 'Esta baja quedó a medias y hubo muchos movimientos de stock después: no se puede saber si ya se descontó. No se repitió nada: avisá a VAO Sistemas.' };
+  }
+  if (!yaDescontado && cantidad > stockActual) return { error: 'Stock insuficiente (hay ' + stockActual + '). No se registró nada: corregí la cantidad.' };
 
   var nombre = String(datosInv[filaIdx - 1][1] || '').trim().toUpperCase();
   var costo  = parseFloat(datosInv[filaIdx - 1][3]) || 0;
   var precio = parseFloat(datosInv[filaIdx - 1][4]) || 0;
-  var nuevoStock = Math.max(0, stockActual - cantidad);
-  inv.getRange(filaIdx, 3).setValue(nuevoStock);
+  var nuevoStock;
+  if (marcaOp) {   // v046.6: una sola escritura con la marca (StockVer + StockOps); al reintentar no se descuenta de nuevo
+    if (yaDescontado) nuevoStock = stockActual;
+    else { _guardarSal46_(prefijo, marcaOp, { ver: Number(rM[11]) || 0, fila: filaIdx }); nuevoStock = _stockConMarca45_(invM, filaIdx, -cantidad, marcaOp).despues; }
+  } else {
+    nuevoStock = Math.max(0, stockActual - cantidad);
+    inv.getRange(filaIdx, 3).setValue(nuevoStock);
+  }
 
   var tz    = Session.getScriptTimeZone();
   var ahora = new Date();
@@ -2945,8 +3321,9 @@ function registrarSalidaXX(prefijo, data) {
     nombre, 'ID' + filaIdx, cantidad, costo, precio,
     motivo, data.obs || '', data.vendedor || ''
   ]);
+  if (marcaOp) _borrarSal46_(prefijo, marcaOp);
 
-  return { success: true, nuevoStock: nuevoStock };
+  return { success: true, nuevoStock: nuevoStock, producto: nombre, cantidad: cantidad };   // v046.3: + producto y cantidad (para el aviso de Bajas)
 }
 
 // Endpoint: ?action=getSalidas&prefijo=XX&data={token,motivo,fecha,limite}
@@ -3530,7 +3907,7 @@ function getConfig(prefijo, token, data) {
   // a exigir en cada acción, por si alguien altera el navegador.
   if (resultado.config) {
     var ef = _modulosEfectivos_(prefijo, resultado.config);
-    Object.keys(ef.modulos).forEach(function (k) { resultado.config[k] = ef.modulos[k]; });
+    Object.keys(ef.modulos).forEach(function (k) { if (k in resultado.config) resultado.config[k] = ef.modulos[k]; });   // v043: no agrega claves nuevas a config (pantallas viejas)
     resultado.config.plan = ef.codigoPlan;
     resultado.config.planNombre = ef.plan ? ef.plan.nombre : '';
     resultado.config.reglas = _reglasNegocio_(prefijo); // v028: los mismos límites que exige el servidor
@@ -3539,16 +3916,15 @@ function getConfig(prefijo, token, data) {
       ? { estado: ep.estado, dia: ep.dia, venceTxt: ep.venceTxt, finGraciaTxt: ep.finGraciaTxt } : null;
     resultado.config.modoConsulta = consulta || null;   // v036: el POS muestra la franja y desactiva lo que escribe
     resultado.cobro = _infoCobroV042_(prefijo);         // v042: POS V39 muestra 🔀 Mixto solo si está prendido
+    resultado.prestaciones = { tarjetas: _tarjetasPublicasV0461_(), descripcionPlan: ef.plan ? ef.plan.descripcion || '' : '', modulos: ef.modulos, grupos: GRUPO_MODULO_, nombres: _nombresGrupoV0461_(), plan: ef.plan ? ef.plan.nombre : '', complementos: _catalogoP3Pantallas44_(), planesP1P2P3: _planesMigradosV043_(), apps: _appsV0441_(ef.modulos), ocultos: _ocultosV0442_(prefijo, resultado.config) };   // v044.1: botonera desde la matriz central   // v043: tarjetas P1/P2/P3 del POS
   }
   return resultado;
 }
 
 function leerConfig(prefijo) {
-  var ss   = SpreadsheetApp.getActiveSpreadsheet();
-  var hoja = ss.getSheetByName('CONFIG_' + prefijo);
-  if (!hoja) throw new Error('No existe hoja CONFIG_' + prefijo);
+  var datos  = _datosHojaV0472_('CONFIG_' + prefijo);   // v047.2: memoria del pedido (solo lecturas)
+  if (!datos) throw new Error('No existe hoja CONFIG_' + prefijo);
 
-  var datos  = hoja.getDataRange().getValues();
   var config = {};
 
   for (var i = 1; i < datos.length; i++) {
@@ -3590,7 +3966,8 @@ var PREFIJOS_RESERVADOS_ = ['VAO', 'ADM', 'SYS'];
 // Hojas centrales del sistema (no pertenecen a ningún negocio).
 var HOJAS_SISTEMA_ = ['VENDEDORES', 'CLIENTES_VAO', 'PLANES_VAO', 'SOLICITUDES_VAO', 'PROMOCIONES_VAO', 'CUPOS_PROMO_VAO', 'PERIODOS_VAO', // v031: + registro y oferta · v033: + períodos
                       'CONTRATOS_VAO', 'ACEPTACIONES_VAO', // v038: contrato digital
-                      'PAGOS_VAO', 'ORDENES_MP_VAO']; // v040: pagos
+                      'PAGOS_VAO', 'ORDENES_MP_VAO', // v040: pagos
+                      'RESETS_VAO', 'COTIZACIONES_VAO', 'COMPLEMENTOS_VAO', 'CONTRATOS_COMPLEMENTOS_VAO', 'CAMBIOS_PLANES_VAO', 'INTERESES_VAO']; // v041–v043
 
 // Todas las hojas que usa un negocio XX. Un alta exige que NINGUNA exista.
 // (CONF_DIARIA_ no se crea en el alta, pero la usa extra_horarios.)
@@ -3600,43 +3977,89 @@ var FAMILIAS_HOJAS_NEGOCIO_ = ['INVENTARIO_', 'VENTAS_', 'CLIENTES_', 'FIADOS_',
 // Módulos que REALMENTE tienen pantalla en el POS hoy. Solo estos se ofrecen
 // en los planes. Los demás interruptores de CONFIG_XX (préstamos, caja, etc.)
 // no tienen pantalla: un negocio con plan reconocido no los recibe.
-var MODULOS_IMPLEMENTADOS_ = [
-  { clave: 'pack1_ingreso',      nombre: 'Ingreso de mercadería' },
-  { clave: 'pack1_hoy',          nombre: 'Resumen del día' },
-  { clave: 'pack2_editor_stock', nombre: 'Ajuste de stock' },
-  { clave: 'pack2_reportes',     nombre: 'Reportes' },
-  { clave: 'extra_fiados',       nombre: 'Fiados (cuentas de clientes)' }
+var MODULOS_IMPLEMENTADOS_ = [   // v043: nombres comerciales de P1 / P2 / P3 (un solo lugar; las pantallas los leen del servidor)
+  { clave: 'pack1_ingreso',        nombre: 'Ingreso de mercadería' },
+  { clave: 'pack1_hoy',            nombre: 'Caja del día' },
+  { clave: 'pack1_corregir',       nombre: 'Corregir productos (ajuste rápido de productos)' },   // v046.1: antes era parte de pack2_editor_stock
+  { clave: 'extra_fiados',         nombre: 'Fiado sencillo (fiar la compra completa y cobrarla)' },
+  { clave: 'pack2_editor_stock',   nombre: 'Inventario, qué se acaba y anular ventas' },   // v046.1: corregir productos pasó a pack1_corregir
+  { clave: 'pack2_reportes',       nombre: 'Reportes' },
+  { clave: 'extra_fiados_gestion', nombre: 'Gestión completa de fiados (abonos parciales, ficha de clientes, cobros recientes, anulaciones)' },
+  { clave: 'extra_cobro_avanzado', nombre: 'Cobro avanzado (mixto, USD/CLP, vuelto a la deuda, fiado parcial)' },
+  // v044: complementos P3 (se contratan aparte; nombres = COMPLEMENTOS_P3_)
+  { clave: 'extra_cotizador',      nombre: 'Cotización de productos' },
+  { clave: 'extra_lista_compras',  nombre: 'Lista de compra y pedidos' },
+  { clave: 'extra_retiro_local',   nombre: 'Salida del local' },
+  { clave: 'pack3_finanzas',       nombre: 'Finanzas' },
+  { clave: 'extra_prestamos',      nombre: 'Mis deudas' },
+  { clave: 'extra_retiro_caja',    nombre: 'Caja · egresos' },
+  { clave: 'extra_raspadita',      nombre: 'Raspadita y tragamonedas' },
+  { clave: 'extra_voz',            nombre: 'Asistente de voz (Android)' },
+  { clave: 'extra_recetas',        nombre: 'Recetas y costos' }   // v046.0: complemento opcional
 ];
+var CLAVES_NUEVAS_V043_V044_ = ['extra_fiados_gestion', 'extra_cobro_avanzado', 'extra_cotizador', 'extra_lista_compras', 'extra_retiro_local', 'pack3_finanzas', 'extra_prestamos', 'extra_retiro_caja', 'extra_raspadita', 'extra_voz', 'extra_recetas', 'pack1_corregir'];   // v046.1: + pack1_corregir (columna nueva en PLANES_VAO: no frena altas)   // v046.0: + extra_recetas (sin esto, una columna faltante en PLANES_VAO frenaría TODAS las altas)
 
 // Qué módulo exige cada acción del servidor. Se controla en doGet, así el
 // navegador no puede habilitarse un módulo cambiando una variable.
 // (vender y venderFiado son la venta del POS: no se bloquean — ver informe.)
 var MODULO_POR_ACCION_ = {
   ingresarMercaderia: 'pack1_ingreso',
-  ajustarStock:       'pack2_editor_stock',
+  ajustarStock:       'pack1_corregir',      // v046.1: ✏️ Corregir productos (antes pack2_editor_stock)
   getVentas:          'pack2_reportes',
   getVentasDiarias:   'pack2_reportes',
   getEstadisticas:    'pack2_reportes',
   getFiados:          'extra_fiados',
   getFiadosCliente:   'extra_fiados',
-  registrarFiado:     'extra_fiados',
-  abonarFiado:        'extra_fiados',
+  registrarFiado:     'extra_fiados_gestion',   // v043: fiado cargado a mano = P2
+  abonarFiado:        'extra_fiados_gestion',   // v043: abono parcial = P2
   cobrarFiado:        'extra_fiados',
   consultarDeuda:     'extra_fiados',
   getClientes:        'extra_fiados',
   getHistorial:       'extra_fiados',
-  anularAbono:        'extra_fiados',   // v041
+  anularAbono:        'extra_fiados_gestion',   // v041 · v043: P2
   getDeudaCliente:    'extra_fiados',   // v041
-  getFichaCliente:    'extra_fiados',   // v042
-  gestionarCliente:   'extra_fiados',   // v041
+  getFichaCliente:    'extra_fiados_gestion',   // v042 · v043: P2
+  verificarInventario: 'pack2_editor_stock',    // v043: P2
+  getCaja:            'pack1_hoy',              // v043: Caja del día (P1); suspenderla la corta también en el servidor
+  gestionarCliente:   'extra_fiados_gestion',   // v041 · v043: P2
+  agregarCliente:     'extra_fiados_gestion',   // v046.2: mismo permiso que la pantalla Clientes
   getPrestamos:       'extra_prestamos',
   registrarPrestamo:  'extra_prestamos',
   pagarCuotaPrestamo: 'extra_prestamos',
   cancelarPrestamo:   'extra_prestamos',
   registrarMovimientoCaja: 'extra_retiro_caja',
   getMovimientosCaja:      'extra_retiro_caja',
-  registrarSalida:         'extra_retiro_caja',
-  getSalidas:              'extra_retiro_caja'
+  registrarSalida:         'extra_retiro_local',   // v044: salida del local tiene su propio permiso (antes estaba atada a egresos)
+  getSalidas:              'extra_retiro_local',
+  // v044: complementos P3
+  anularSalida:            'extra_retiro_local',
+  registrarEgreso:         'extra_retiro_caja',
+  listarEgresos:           'extra_retiro_caja',
+  anularEgreso:            'extra_retiro_caja',
+  guardarPresupuesto:      'extra_cotizador',
+  listarPresupuestos:      'extra_cotizador',
+  estadoPresupuesto:       'extra_cotizador',
+  getListaCompra:          'extra_lista_compras',
+  getStockCritico:         'pack2_editor_stock',   // v045.6: stock crítico = P2 Gestión (P2, P3 y prueba)
+  crearPedido:             'extra_lista_compras',
+  listarPedidos:           'extra_lista_compras',
+  estadoPedido:            'extra_lista_compras',
+  getFinanzas:             'pack3_finanzas',
+  juegoConfig:             'extra_raspadita',
+  juegoGuardarPremio:      'extra_raspadita',
+  juegoJugar:              'extra_raspadita',
+  juegoEntregar:           'extra_raspadita',
+  juegoHistorial:          'extra_raspadita',
+  vozConsultar:            'extra_voz',
+  vozError:                'extra_voz',
+  ventasRecientes:         'pack2_editor_stock',   // v044: anular venta = P2
+  anularVenta:             'pack2_editor_stock',
+  listarAnulaciones:       'pack2_editor_stock',
+  recEstado:               'extra_recetas',   // v046.0: 🧁 Recetas
+  recGuardarInsumo:        'extra_recetas',
+  recRegistrarCompra:      'extra_recetas',
+  recGuardarReceta:        'extra_recetas',
+  recArchivarReceta:       'extra_recetas'
 };
 
 var PLANES_COLUMNAS_ = ['Plan', 'Nombre', 'Activo', 'Dias_vigencia', 'Dias_tolerancia'];
@@ -3668,7 +4091,8 @@ function _enteroOpcional_(v) {
 
 // v041: PAGOS_ y ABONOS_ se crean al primer cobro (no en el alta). Cuentan para ver si un prefijo está libre
 // (conExtras = true), pero no para verificar que un alta quedó completa.
-var FAMILIAS_V041_EXTRA_ = ['PAGOS_', 'ABONOS_'];
+var FAMILIAS_V041_EXTRA_ = ['PAGOS_', 'ABONOS_',
+                            'INSUMOS_', 'COMPRAS_INSUMOS_', 'RECETAS_', 'RECETA_ITEMS_'];   // v046.0: hojas de 🧁 Recetas (se crean al usar el complemento): un prefijo con recetas viejas no se reutiliza
 function _hojasDelNegocio_(prefijo, conExtras) {
   return FAMILIAS_HOJAS_NEGOCIO_.concat(conExtras ? FAMILIAS_V041_EXTRA_ : []).map(function (f) { return f + prefijo; });
 }
@@ -3743,11 +4167,12 @@ function _leerPlanes_() {
     var f = datos[i];
     var codigo = _normalizarPlan_(f[col('Plan')]);
     if (!codigo) continue;
-    var modulos = {}, definidos = {};
+    var modulos = {}, definidos = {}, complementos = {};
     MODULOS_IMPLEMENTADOS_.forEach(function (m) {
       var c = col(m.clave);
       definidos[m.clave] = c !== -1;                       // v029: columna ausente = "no definido", NO es FALSE
       modulos[m.clave] = c !== -1 && _esVerdadero_(f[c]);
+      complementos[m.clave] = c !== -1 && String(f[c]).trim().toUpperCase() === 'COMPLEMENTO';   // v043: se contrata aparte (P3)
     });
     var dv = _enteroOpcional_(f[col('Dias_vigencia')]);
     var dt = _enteroOpcional_(f[col('Dias_tolerancia')]);
@@ -3761,6 +4186,7 @@ function _leerPlanes_() {
       definidos:      definidos,
       diasRaw:        f[col('Dias_vigencia')], toleranciaRaw: f[col('Dias_tolerancia')],
       modulos:        modulos,
+      complementos:   complementos,   // v043
       fila:           i + 1,
       // v031: datos comerciales (columnas opcionales; si faltan, null = "no configurado")
       precioRegular:     col('Precio_regular') === -1 ? null : _precioOpcional_(f[col('Precio_regular')]),
@@ -3768,7 +4194,8 @@ function _leerPlanes_() {
       moneda:            col('Moneda') === -1 ? null : (String(f[col('Moneda')] || '').trim().toUpperCase() || null),
       periodo:           col('Periodo_facturacion') === -1 ? null : (String(f[col('Periodo_facturacion')] || '').trim().toUpperCase() || null),
       contratable:       (col('Contratable') === -1 || _vacio_(f[col('Contratable')])) ? null : _esVerdadero_(f[col('Contratable')]),
-      visible:           (col('Visible_en_planes') === -1 || _vacio_(f[col('Visible_en_planes')])) ? null : _esVerdadero_(f[col('Visible_en_planes')])
+      visible:           (col('Visible_en_planes') === -1 || _vacio_(f[col('Visible_en_planes')])) ? null : _esVerdadero_(f[col('Visible_en_planes')]),
+      descripcion:       col('Descripcion') === -1 ? '' : String(f[col('Descripcion')] || '').trim().slice(0, 200)   // v046.1: lo que se muestra de cada plan
     };
     if (codigo === 'PRUEBA') { planes[codigo].diasVigencia = DIAS_PRUEBA_; planes[codigo].diasTolerancia = DIAS_GRACIA_PRUEBA_; } // v028: fijo
     orden.push(codigo);
@@ -3782,9 +4209,8 @@ function _planDeNegocio_(prefijo) {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var fuentes = [['CLIENTES_VAO', 5], ['VENDEDORES', 4]];
   for (var k = 0; k < fuentes.length; k++) {
-    var h = ss.getSheetByName(fuentes[k][0]);
-    if (!h) continue;
-    var datos = h.getDataRange().getValues();
+    var datos = _datosHojaV0472_(fuentes[k][0]);   // v047.2: memoria del pedido (solo lecturas)
+    if (!datos) continue;
     for (var i = 1; i < datos.length; i++) {
       if (_normalizarPrefijo_(datos[i][0]) === prefijo) {
         var p = _normalizarPlan_(datos[i][fuentes[k][1]]);
@@ -3806,14 +4232,28 @@ function _modulosEfectivos_(prefijo, config) {
   var codigo = _planDeNegocio_(prefijo);
   var plan = planes.existe ? planes.planes[codigo] : null;
   var res = {};
+  // v043: módulos nuevos. Sin fila en CONFIG: la gestión de fiados sigue a Fiados (como antes de v043) y el cobro avanzado arranca apagado.
+  config = Object.assign({}, config || {});
+  if (!('extra_fiados_gestion' in config)) config.extra_fiados_gestion = config.extra_fiados;
+  CLAVES_NUEVAS_V043_V044_.forEach(function (k) { if (k !== 'extra_fiados_gestion' && !(k in config)) config[k] = CLAVES_P2X_.indexOf(k) !== -1; });   // v044: complementos sin fila = apagados · v045.2: los de P2 (Cotizador) sin fila = prendidos (los limita el plan)
   Object.keys(config || {}).forEach(function (k) {
     if (!/^(pack\d+_|extra_)/.test(k)) return;
     var interruptor = config[k] === true || _esVerdadero_(config[k]);
+    if (_esVerdadero_(config['suspendido_' + k])) interruptor = false;   // v043: prestación suspendida por Admin (no borra nada)
     // v029: si PLANES_VAO no tiene la columna de ese módulo, el plan no lo define
     // y manda CONFIG_XX (como antes). Nunca se apaga algo por una columna ausente.
     var permitido = plan ? (_esModuloImplementado_(k) && (plan.definidos && plan.definidos[k] === false ? true : !!plan.modulos[k])) : true;
+    if (plan && plan.complementos && plan.complementos[k]) permitido = _complementoActivo_(prefijo, k) || _esInternoV0443_(prefijo);
+    if (plan && !permitido && CLAVES_OPC_.indexOf(k) !== -1 && NO_EXTRA_V0470_.indexOf(k) === -1 && _esModuloImplementado_(k) && _complementoActivo_(prefijo, k)) permitido = true;   // v047.0: extra OPCIONAL prendido para este comercio (Admin → 🧩 Plan → Extras)   // v044.4: el comercio interno tiene todos los complementos   // v043: complemento P3 = contratado y vigente
     res[k] = interruptor && permitido;
   });
+  // v045.8: UN SOLO COBRO y UN SOLO FIADO para todos los planes (P1, P2, P3 PRO y Prueba).
+  // No depende del plan, del interruptor de CONFIG ni de un contrato: solo una suspensión de Admin lo frena.
+  res.extra_cobro_avanzado = !_esVerdadero_(config['suspendido_extra_cobro_avanzado']);
+  res.extra_fiados_gestion = res.extra_fiados === true && !_esVerdadero_(config['suspendido_extra_fiados_gestion']);
+  // v046.1: ✏️ Corregir productos. Con la columna en PLANES_VAO manda el plan; sin la columna sigue a pack2_editor_stock (como antes). Solo Admin lo suspende.
+  var defCorr = !!(plan && plan.definidos && plan.definidos[MODULO_CORREGIR_V0461_]);
+  res[MODULO_CORREGIR_V0461_] = (defCorr ? plan.modulos[MODULO_CORREGIR_V0461_] === true : res.pack2_editor_stock === true) && !_esVerdadero_(config['suspendido_' + MODULO_CORREGIR_V0461_]);
   return { modulos: res, plan: plan, codigoPlan: codigo, planReconocido: !!plan };
 }
 
@@ -3825,7 +4265,7 @@ function _verificarModuloAccion_(prefijo, data, modulo) {
   try { config = leerConfig(prefijo).config; } catch (e) { return null; }
   var ef = _modulosEfectivos_(prefijo, config);
   if (ef.modulos[modulo] === true) return null;
-  return 'Este módulo no está habilitado para tu negocio — contactar a VAO Sistemas';
+  return _msgModuloV0441_(prefijo, modulo, config);   // v044.1: dice qué plan la incluye y qué hacer
 }
 
 // Endpoint admin: ?action=getPlanes&data={token}
@@ -3848,11 +4288,11 @@ function getPlanes(data) {
 // Valores iniciales SUGERIDOS de los planes (son datos, no reglas: se editan
 // desde Admin). Duración vacía = sin vencimiento automático.
 function _planesIniciales_() {
-  var todos = MODULOS_IMPLEMENTADOS_.map(function (m) { return m.clave; });
+  var todos = MODULOS_IMPLEMENTADOS_.map(function (m) { return m.clave; }).filter(function (k) { return CLAVES_NUEVAS_V043_V044_.indexOf(k) < 2; });   // v044: complementos nuevos = se contratan
   return [
-    { codigo: 'PRUEBA', nombre: 'Prueba', modulos: todos },
-    { codigo: 'BASICO', nombre: 'Básico', modulos: ['pack1_ingreso', 'pack1_hoy', 'extra_fiados'] }, // v027: Fiados en todos los planes
-    { codigo: 'PRO',    nombre: 'Pro',    modulos: todos }
+    { codigo: 'PRUEBA', nombre: 'Prueba', modulos: todos.concat(['pack1_corregir']) },   // v046.1: ✏️ Corregir productos en todos los planes
+    { codigo: 'BASICO', nombre: 'Básico', modulos: ['pack1_ingreso', 'pack1_hoy', 'pack1_corregir', 'extra_fiados'] }, // v027: Fiados en todos los planes · v046.1: + Corregir
+    { codigo: 'PRO',    nombre: 'Pro',    modulos: todos.concat(['pack1_corregir']) }
   ];
 }
 
@@ -3945,10 +4385,17 @@ function guardarPlan(data) {
   escribir('Dias_vigencia', dv === null ? '' : dv);
   escribir('Dias_tolerancia', dt === null ? 0 : dt);
   }
+  var cambios43 = [];
   MODULOS_IMPLEMENTADOS_.forEach(function (m) {
-    if (p.modulos && m.clave in p.modulos) escribir(m.clave, p.modulos[m.clave] ? 'TRUE' : 'FALSE');
+    if (!(p.modulos && m.clave in p.modulos)) return;
+    if (actual.complementos && actual.complementos[m.clave]) return;   // v043: un COMPLEMENTO no se pisa desde 🧩 Planes (se maneja en 📋 Planes y contrataciones)
+    var nuevo = p.modulos[m.clave] ? 'TRUE' : 'FALSE', antes = !actual.definidos[m.clave] ? '' : (actual.modulos[m.clave] ? 'TRUE' : 'FALSE');
+    escribir(m.clave, nuevo);
+    if (antes !== nuevo) cambios43.push(m.clave + ': ' + (antes || '(sin definir)') + ' → ' + nuevo);
   });
-  _cachePlanes_ = null;
+  if (actual.nombre !== nombre) cambios43.unshift('Nombre: ' + actual.nombre + ' → ' + nombre);
+  if (cambios43.length) { try { _registrarCambioPlanV043_(data.operador || 'Administrador (🧩 Planes)', '', 'PLAN', codigo, '', cambios43.join(' · '), data.motivo || 'edición en 🧩 Planes'); } catch (e43) {} }
+  _cachePlanes_ = null; try { _limpiarCachePublica_(); } catch (eC) {}   // v044.2
   return { success: true, mensaje: '✅ Plan ' + nombre + ' guardado' };
 }
 
@@ -4109,7 +4556,7 @@ function getModulosCliente(data) {
     modulos: MODULOS_IMPLEMENTADOS_.map(function (m) {
       return { clave: m.clave, nombre: m.nombre,
                permitidoPorPlan: ef.plan ? !!ef.plan.modulos[m.clave] : null,
-               interruptor: config[m.clave] === true || _esVerdadero_(config[m.clave]),
+               interruptor: m.clave === MODULO_CORREGIR_V0461_ ? ef.modulos[m.clave] === true : (config[m.clave] === true || _esVerdadero_(config[m.clave])),   // v046.1: no tiene interruptor en CONFIG
                efectivo: ef.modulos[m.clave] === true };
     })
   };
@@ -4443,7 +4890,9 @@ function _errorItemsVenta_(items, r) {
 var DIAS_PRUEBA_ = 7, DIAS_GRACIA_PRUEBA_ = 3;
 var ACCIONES_ESCRITURA_ = ['vender', 'venderFiado', 'ingresarMercaderia', 'ajustarStock', 'registrarFiado', 'abonarFiado',
   'cobrarFiado', 'registrarPrestamo', 'pagarCuotaPrestamo', 'cancelarPrestamo', 'registrarMovimientoCaja', 'registrarSalida',
-  'cobrar', 'anularAbono', 'gestionarCliente'];   // v041
+  'cobrar', 'anularAbono', 'gestionarCliente',   // v041
+  'agregarCliente',   // v046.2
+  'fotoRecortar', 'fotoGuardar', 'fotoQuitar', 'fotoAsignarCodigo'];   // v045.1: fotos (cuenta vencida o suspendida → no)
 
 function _diaSolo_(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
 function _sumarDias_(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
@@ -4580,6 +5029,8 @@ function _interruptoresConfig_(prefijo) {
   return res;
 }
 
+// v045.9b: módulos que desde v045.8 tienen TODOS los planes (_modulosEfectivos_): el checkpoint y los cambios de plan no los comparan.
+var CLAVES_PARA_TODOS_V0459B_ = ['extra_cobro_avanzado', 'extra_fiados_gestion', 'pack1_corregir'];   // v046.1: corregir productos lo decide PLANES_VAO, no CONFIG
 // Qué interruptores habría que cambiar para que CONFIG_XX quede según el plan.
 function _planificarModulos_(prefijo, codigoDestino) {
   var pl = _leerPlanes_();
@@ -4592,6 +5043,10 @@ function _planificarModulos_(prefijo, codigoDestino) {
   var estandar = PLANES_ESTANDAR_.indexOf(codigoDestino) !== -1;
   MODULOS_IMPLEMENTADOS_.forEach(function (m) {
     var actual = (m.clave in cfg) ? cfg[m.clave] : null;    // null = falta la fila en CONFIG
+    // v043: las 2 claves nuevas tienen valor por omisión (gestión hereda Fiados; cobro avanzado apagado): no son diferencia.
+    if (actual === null && m.clave === 'extra_fiados_gestion') actual = (MODULO_FIADOS_ in cfg) ? cfg[MODULO_FIADOS_] : null;
+    if (actual === null && m.clave !== 'extra_fiados_gestion' && CLAVES_NUEVAS_V043_V044_.indexOf(m.clave) !== -1) actual = false;   // v044
+    if (CLAVES_PARA_TODOS_V0459B_.indexOf(m.clave) !== -1) return;   // v045.9b: el cobro avanzado y la gestión de fiados ya no dependen del plan (v045.8): no son diferencia ni se tocan
     if (!plan.definidos[m.clave]) { noDefinidos.push(m.nombre); return; } // no se toca lo que el plan no define
     // v030: PRUEBA, BÁSICO y PRO incluyen Fiados completos (decisión 15/10). Si PLANES_VAO
     // dice otra cosa, se informa y NO se apaga Fiados en ningún negocio por esa planilla.
@@ -4602,7 +5057,8 @@ function _planificarModulos_(prefijo, codigoDestino) {
       return;
     }
     var nuevo;
-    if (codigoDestino === 'PERSONALIZADO') nuevo = plan.modulos[m.clave] ? !!actual : false; // se conserva lo elegido, dentro del tope
+    if (plan.complementos && plan.complementos[m.clave]) nuevo = _complementoActivo_(prefijo, m.clave);   // v043: complemento = según su contratación
+    else if (codigoDestino === 'PERSONALIZADO') nuevo = plan.modulos[m.clave] ? !!actual : false; // se conserva lo elegido, dentro del tope
     else nuevo = !!plan.modulos[m.clave];
     if (actual !== nuevo) cambios.push({ clave: m.clave, nombre: m.nombre, actual: actual, nuevo: nuevo });
   });
@@ -4622,7 +5078,10 @@ function _aplicarCambiosModulos_(prefijo, cambios) {
   });
   var cfg = _interruptoresConfig_(prefijo);
   var activos = [], inactivos = [];
-  MODULOS_IMPLEMENTADOS_.forEach(function (m) { (cfg[m.clave] ? activos : inactivos).push(m.nombre); });
+  MODULOS_IMPLEMENTADOS_.forEach(function (m) {
+    var v = (m.clave in cfg) ? cfg[m.clave] : (m.clave === 'extra_fiados_gestion' ? !!cfg[MODULO_FIADOS_] : false);   // v043: gestión sin fila hereda Fiados
+    (v ? activos : inactivos).push(m.nombre);
+  });
   return { activos: activos, inactivos: inactivos, cambiados: cambios.length };
 }
 
@@ -4908,7 +5367,7 @@ var PRECIOS_INICIALES_ = {
   PRO:           { Precio_regular: 45000, Precio_lanzamiento: 25000, Moneda: 'ARS', Periodo_facturacion: 'MENSUAL', Contratable: 'TRUE',  Visible_en_planes: 'TRUE' },
   PERSONALIZADO: { Precio_regular: '',    Precio_lanzamiento: '',    Moneda: 'ARS', Periodo_facturacion: 'MENSUAL', Contratable: 'TRUE',  Visible_en_planes: 'TRUE' }
 };
-var ORDEN_PUBLICO_ = ['PRUEBA', 'BASICO', 'PLUS', 'PRO', 'PERSONALIZADO'];
+var ORDEN_PUBLICO_ = ['PRUEBA', 'BASICO', 'PRO', 'PLUS', 'PERSONALIZADO'];   // v044.1: PLUS = P3 PRO, al final
 var PROMO_ENC_ = ['Promo_id', 'Nombre', 'Estado', 'Cupo_total', 'Planes_elegibles', 'Meses_beneficio', 'Condiciones', 'Version_condiciones'];
 var PROMO_INICIAL_ = ['LANZAMIENTO_2026', 'Oferta de lanzamiento', 'ACTIVA', 20, 'BASICO,PLUS,PRO', 6,
   'Precio de lanzamiento durante los primeros 6 meses de la contratación paga, para los primeros 20 comercios que contraten un plan pago elegible. No se renueva. Una vez por comercio. La prueba gratuita no cuenta.', 1];
@@ -4976,7 +5435,8 @@ function getPlanesPublicos(data) {
         contratable: contratable, proximamente: !contratable,
         cotizacion: c === 'PERSONALIZADO' && p.precioRegular === null,
         conPromo: promoActiva && promo.planes.indexOf(c) !== -1 && p.precioLanzamiento !== null && contratable,
-        modulos: c === 'PLUS' && !contratable ? [] : modulos
+        modulos: c === 'PLUS' && !contratable ? [] : modulos,
+        descripcion: p.descripcion || ''   // v046.1
       });
     });
   }
@@ -4988,6 +5448,8 @@ function getPlanesPublicos(data) {
     condicionesPrueba: { version: CONDICIONES_PRUEBA_.version, texto: CONDICIONES_PRUEBA_.texto, hash: _sha256Hex_(CONDICIONES_PRUEBA_.texto) },
     generado: new Date().toISOString()
   };
+  res.catalogoV043 = _catalogoPublicoV043_();   // v043: módulos por grupo (P1/P2/P3) y complementos con su precio
+  res.planes.forEach(function (x) { var pp = pl.planes[x.codigo]; x.prestaciones = pp ? MODULOS_IMPLEMENTADOS_.filter(function (m) { return pp.modulos[m.clave]; }).map(function (m) { return { nombre: m.nombre, grupo: GRUPO_MODULO_[m.clave] || '' }; }) : []; });
   if (cache) { try { cache.put('planesPublicos', JSON.stringify(res), 60); } catch (e) {} } // 60 s: evita leer la planilla en cada visita
   res.inscripcion = _estadoInscripcion_().inscripcion;
   return res;
@@ -5145,7 +5607,7 @@ function _sha256Hex_(t) {
 }
 
 // ── CONFIGURACIÓN DE ALTAS AUTOMÁTICAS (Admin) ────────────────────────
-var ALTAS_DEFECTO_ = { activas: false, maxSimultaneas: 10, maxPorDia: 3, maxCodigosPorDia: 40 }; // v032: solo Admin las habilita
+var ALTAS_DEFECTO_ = { activas: true, maxSimultaneas: 500, maxPorDia: 100, maxCodigosPorDia: 40 }; // v045.3: altas abiertas por defecto
 function _configAltas_() {
   var c = {}; try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty('ALTAS_AUTO_CONFIG') || '{}'); } catch (e) { c = {}; }
   return { activas: c.activas === undefined ? ALTAS_DEFECTO_.activas : c.activas === true,
@@ -5332,7 +5794,8 @@ function registroSolicitarCodigo(data) {
       '\n\nVence en 15 minutos y sirve una sola vez.\nSi no lo pediste, ignorá este correo.\n\nVAO Sistemas');
     if (err) { props.deleteProperty('REG_OTP_' + sol.Solicitud_id); return { error: err + '. Probá de nuevo en unos minutos.' }; }
     per.n++; props.setProperty(kPer, JSON.stringify(per)); props.setProperty(kDia, String(enviadosHoy + 1));
-    if (['CODIGO_ENVIADO', 'HABILITADA', 'CREANDO'].indexOf(sol.Estado) === -1) _guardarSolicitud_(sol, { Estado: 'CODIGO_ENVIADO' });
+    if (['CODIGO_ENVIADO', 'HABILITADA', 'CREANDO', 'LISTA_ESPERA'].indexOf(sol.Estado) === -1) _guardarSolicitud_(sol, { Estado: 'CODIGO_ENVIADO' });
+    else _guardarSolicitud_(sol, { Estado: 'CODIGO_ENVIADO' }); // v045.3: LISTA_ESPERA también puede pedir código
     return { success: true, solicitudId: sol.Solicitud_id, correo: _enmascararCorreo_(correo), venceMin: 15,
              mensaje: 'Te enviamos un código de 6 números a ' + _enmascararCorreo_(correo) + '. Revisá también la carpeta de spam.' };
   });
@@ -5355,8 +5818,8 @@ function _respuestaEstado_(s) {
   var base = { solicitudId: s.Solicitud_id, estado: s.Estado, correo: _enmascararCorreo_(s.Correo) };
   if (s.Estado === 'ACTIVADA') return Object.assign(base, { success: true, yaCreado: true, prefijo: s.Prefijo, posUrl: _posUrl_(s.Prefijo),
     mensaje: 'Tu prueba ya está creada. Entrá con el enlace y el PIN que te enviamos por correo.' });
-  if (s.Estado === 'LISTA_ESPERA') return Object.assign(base, { success: true, listaEspera: true, // v032: la habilitación depende de Admin
-    mensaje: 'Quedaste en la lista de espera. En este momento las nuevas pruebas las habilita VAO Sistemas en forma manual: si habilita la tuya, te llega un correo con el enlace para comenzar. No hay una fecha asegurada.' });
+  if (s.Estado === 'LISTA_ESPERA') return Object.assign(base, { success: true, listaEspera: true, // v045.3: altas abiertas → puede pedir código
+    mensaje: 'Podés crear tu prueba ahora mismo. Pedí tu código de verificación para continuar.' });
   if (s.Estado === 'CODIGO_ENVIADO' || s.Estado === 'HABILITADA') return Object.assign(base, { success: true, esperaCodigo: true,
     habilitada: s.Estado === 'HABILITADA', mensaje: s.Estado === 'HABILITADA' ? 'VAO Sistemas te habilitó: pedí tu código para crear la prueba.' : 'Ingresá el código que te enviamos por correo.' });
   if (s.Estado === 'CREANDO') return Object.assign(base, { success: true, esperaCodigo: true, reanudar: true,   // v032
@@ -5379,7 +5842,8 @@ function registroConfirmar(data) {
   return _conLock_(function () {
     var s = _buscarSolicitud_(data.solicitudId);
     if (!s) return { error: 'Solicitud no encontrada' };
-    if (s.Estado !== 'CODIGO_ENVIADO' && s.Estado !== 'HABILITADA' && s.Estado !== 'CREANDO') return _respuestaEstado_(s);
+    // v045.3: LISTA_ESPERA ahora puede confirmar código también (altas abiertas)
+    if (s.Estado !== 'CODIGO_ENVIADO' && s.Estado !== 'HABILITADA' && s.Estado !== 'CREANDO' && s.Estado !== 'LISTA_ESPERA') return _respuestaEstado_(s);
     // v032: TODO camino que pueda crear o recuperar un negocio (y entregar un PIN) exige un código válido,
     // enviado al correo verificado. Conocer el solicitudId no alcanza.
     var v = _verificarCodigoRegistro_(s, data.codigo);
@@ -5405,6 +5869,36 @@ function registroConfirmar(data) {
   });
 }
 
+// v045.3: texto de bienvenida unificado para alta pública y desde Admin
+function _correoBienvenida_(correo, responsable, comercio, pref, pin, prueba) {
+  var asunto = 'Tu prueba de VAO POS está lista';
+  var texto = 'Hola ' + responsable + ':\n\n' +
+    'Tu prueba gratuita de VAO POS para "' + comercio + '" ya está activa.\n\n' +
+    'Entrá desde: ' + _posUrl_(pref) + '\n' +
+    'Tu PIN: ' + pin + '\n\n' +
+    'La prueba dura 7 días (hasta el ' + prueba.venceTxt + ') más 3 días de gracia (hasta el ' + prueba.finGraciaTxt + ').\n' +
+    'Guardá este correo. Cuidá tu PIN: quien lo tenga puede operar tu POS.\n\n' +
+    'Pasado el período de prueba no se cobra nada automáticamente. Para seguir usándolo, elegís un plan.\n\n' +
+    'VAO Sistemas';
+  return _enviarCorreo_(correo, asunto, texto);
+}
+
+// v045.3: aviso al administrador cuando se crea un alta (pública o desde Admin). No lleva PIN.
+function _avisoAltaAdmin_(comercio, correo, origen, pref, prueba) {
+  var dest = '';
+  try { dest = PropertiesService.getScriptProperties().getProperty('CORREO_AVISOS_VAO') || ''; } catch (e) {}
+  if (!dest || dest.indexOf('@') < 0) {
+    // No hay correo configurado: solo se registra en propiedades
+    try { var k = 'ALTA_SIN_AVISO_' + pref; PropertiesService.getScriptProperties().setProperty(k, new Date().toISOString()); } catch (e) {}
+    return null;
+  }
+  var asunto = 'VAO POS: nuevo alta de "' + comercio + '" (' + origen + ')';
+  var texto = 'Alta registrada:\n\nComercio: ' + comercio + '\nCorreo: ' + correo + '\nOrigen: ' + origen +
+    '\nFecha: ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm') +
+    '\nPrefijo: ' + pref + '\nVence: ' + prueba.venceTxt + ' (gracia: ' + prueba.finGraciaTxt + ')\n\nVAO Sistemas (mensaje automático)';
+  try { return _enviarCorreo_(dest, asunto, texto); } catch (e) { return String(e); }
+}
+
 function _crearAltaDeSolicitud_(s, pref) {
   var r = _altaNegocioSinLock_({ prefijo: pref, nombre: s.Comercio, contacto: s.Responsable, telefono: String(s.Telefono).replace(/^'/, ''),
                                  correo: s.Correo, plan: 'PRUEBA' },
@@ -5414,12 +5908,10 @@ function _crearAltaDeSolicitud_(s, pref) {
     return { error: 'No pudimos crear tu prueba en este momento. VAO Sistemas ya fue avisado y lo revisa.', enRevision: true, detalle: r.error };
   }
   _guardarSolicitud_(s, { Estado: 'ACTIVADA', Fecha_activacion: new Date(), Detalle: '' });
-  var errMail = _enviarCorreo_(s.Correo, 'Tu prueba de VAO POS está lista',
-    'Hola ' + s.Responsable + ':\n\nTu prueba gratuita de VAO POS para "' + s.Comercio + '" ya está activa.\n\n' +
-    'Entrá desde: ' + _posUrl_(pref) + '\nTu PIN: ' + r.pin + '\n\n' +
-    'La prueba dura 7 días (hasta el ' + r.prueba.venceTxt + ') más 3 días de gracia (hasta el ' + r.prueba.finGraciaTxt + ').\n' +
-    'Guardá este correo. Cuidá tu PIN: quien lo tenga puede operar tu POS.\n\nVAO Sistemas');
+  // v045.3: bienvenida unificada
+  var errMail = _correoBienvenida_(s.Correo, s.Responsable, s.Comercio, pref, r.pin, r.prueba);
   if (errMail) _guardarSolicitud_(s, { Detalle: 'Correo con PIN no enviado: ' + errMail });
+  _avisoAltaAdmin_(s.Comercio, s.Correo, 'AUTO (planes.html)', pref, r.prueba);
   return { success: true, creado: true, prefijo: pref, pin: r.pin, posUrl: _posUrl_(pref),
            venceTxt: r.prueba.venceTxt, finGraciaTxt: r.prueba.finGraciaTxt, correoEnviado: !errMail };
 }
@@ -5537,6 +6029,55 @@ function registrosPanel(data) {
     cuotaCorreo: quota, pausada: pausada, solicitudes: lista,
     pagoBloqueado: _entornoPagosSimulados_() ? 'Pagos REALES y los 20 cupos: bloqueados hasta tener el contrato digital revisado. En STAGING está habilitado el registro de pagos SIMULADOS (sin dinero real).'
                                              : 'La contratación paga y los 20 cupos están bloqueados hasta tener el contrato digital revisado.' };
+}
+
+// v045.3: reenvío de correo de alta desde Admin. Genera PIN nuevo. Una vez por minuto por comercio.
+function reenviarCorreoAlta(data) {
+  if (!validarSesionAdmin(data.token || '')) return { error: 'Sesión admin inválida o expirada' };
+  var prefijo = _normalizarPrefijo_(data.prefijo);
+  if (!prefijo) return { error: 'Prefijo requerido' };
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var hV = ss.getSheetByName('VENDEDORES');
+  if (!hV) return { error: 'No existe hoja VENDEDORES' };
+  var fV = _filaPrefijo_(hV, prefijo);
+  if (fV === -1) return { error: 'No se encontró el comercio ' + prefijo };
+  var fila = hV.getRange(fV, 1, 1, hV.getLastColumn()).getValues()[0];
+  var enc = ['Prefijo','Nombre','Telefono','Correo','Categoria','Fecha Alta','Activo','Comision%','Alias Pago','Link MP','Notas'];
+  var idx = {}; enc.forEach(function (n, i) { idx[n] = i; });
+  var correo = String(fila[idx['Correo']] || '').trim().toLowerCase();
+  var nombre = String(fila[idx['Nombre']] || '').trim();
+  var contacto = String(fila[idx['Telefono']] || nombre).trim();
+  var alta = _fechaValida_(fila[idx['Fecha Alta']]);
+  if (!correo || correo.indexOf('@') < 0) return { error: 'El comercio no tiene correo registrado. Editalo en VENDEDORES y volvé a intentarlo.' };
+  // Verificar que tiene PRUEBA activa
+  var props = PropertiesService.getScriptProperties();
+  var marcaPrueba = props.getProperty('PRUEBA_7_3_' + prefijo);
+  if (!marcaPrueba) return { error: 'No se encontró la marca de prueba para ' + prefijo + '. Solo se puede reenviar a comercios en prueba.' };
+  // Anti-doble-clic: una vez por minuto
+  var kLim = 'REENV_LIM_' + prefijo;
+  var ultimo = Number(props.getProperty(kLim) || 0);
+  if (new Date().getTime() - ultimo < 60000) return { error: 'Ya se envió un correo hace menos de un minuto. Esperá un momento.', limite: true };
+  // Vista previa (sin confirmar)
+  if (data.confirmar !== true) {
+    var cp = _calcularPrueba_(_fechaValida_(JSON.parse(marcaPrueba).alta) || alta || new Date());
+    return { success: true, vistaPrevia: true, correo: _enmascararCorreo_(correo), nombre: nombre, prefijo: prefijo,
+             impacto: 'Se genera un PIN nuevo para ' + prefijo + ' y se envía a ' + _enmascararCorreo_(correo) + '. El PIN anterior deja de funcionar y las sesiones abiertas de ese comercio se cierran.' };
+  }
+  // Confirmar: generar PIN nuevo y enviar
+  return _conLock_(function () {
+    var nuevoPin = generarPinAleatorio();
+    props.setProperty('PIN_' + prefijo, _hashFuerte_(nuevoPin, prefijo));
+    // Cerrar sesiones del comercio
+    try { props.deleteProperty('SESSION_' + prefijo + '_'); } catch (e) {}
+    var cp = _calcularPrueba_(_fechaValida_(JSON.parse(props.getProperty('PRUEBA_7_3_' + prefijo) || '{}').alta) || alta || new Date());
+    var err = _correoBienvenida_(correo, nombre || contacto, nombre, prefijo, nuevoPin, cp);
+    props.setProperty(kLim, String(new Date().getTime()));
+    if (err) {
+      try { props.setProperty('ALTA_CORREO_' + prefijo, 'REENV_ERROR: ' + err + ' · ' + new Date().toISOString()); } catch (e) {}
+      return { error: 'El PIN fue cambiado pero el correo no se pudo enviar: ' + err + '. Entregá el PIN a mano.', pinCambiado: true };
+    }
+    return { success: true, mensaje: '✅ PIN nuevo enviado a ' + _enmascararCorreo_(correo) + '. El PIN anterior ya no sirve.' };
+  });
 }
 
 function registrosConfig(data) {
@@ -5908,7 +6449,7 @@ function recuperarPagoEnCurso(data) {
     if (pa !== r2.destino) { var p = _planificarModulos_(prefijo, r2.destino); if (p.error) return { error: p.error }; _ejecutarCambioPlanInterno_(prefijo, r2.destino, pa, p); }
     _escribirVence_(prefijo, new Date(r2.fin));
     PropertiesService.getScriptProperties().deleteProperty(_claveCambioPago_(prefijo));
-    return { success: true, mensaje: '✅ Pago completado: ' + r2.destino + ' hasta el ' + _fmtDia_(r2.fin) };
+    return { success: true, mensaje: '✅ Pago completado: ' + _nombrePlanV0459c_(r2.destino) + ' hasta el ' + _fmtDia_(r2.fin) };
   });
 }
 
@@ -6022,7 +6563,7 @@ function estadoVigenciaCliente(data) {
       .reverse().map(function (r) { return { tipo: r.Tipo + (r._anulado ? ' (ANULADO)' : ''), plan: r.Plan, inicio: _fmtDia_(r.Inicio), fin: _fmtDia_(r.Fin), ciclo: r.Ciclo, ancla: r.Ancla,
       importe: r.Importe, medio: r.Medio, referencia: String(r.Referencia || '').replace(/^'/, ''), motivo: r.Motivo, admin: r.Admin }; }),
     contratables: contratables, pagosSimulados: _entornoPagosSimulados_(),
-    modoPagos: _modoPagos_(), cuentas: _cuentasReceptoras_(_modoPagos_()), pagosVao: _pagosVaoDe_(prefijo), mpEnLinea: _mpEnLinea_(), // v040 · v040.2
+    modoPagos: _modoPagos_(), cuentas: _cuentasReceptoras_(_modoPagos_()), interno: _datosInternoV0443_(prefijo), terminos: { contrato: _hayContratoComercialV0443_(), aceptados: _terminosAceptadosV0443_(prefijo), version: TERMINOS_VERSION_V0443_ }, /* v044.4 */ pagosVao: _pagosVaoDe_(prefijo), mpEnLinea: _mpEnLinea_(), // v040 · v040.2
     puedeCortesia: plan !== 'PRUEBA' && !!ultC && !cortesiaUsada && !(ult && ult.Tipo === 'CORTESIA'),
     puedeRegularizar: plan !== 'PRUEBA' && !_periodosDe_(prefijo, todos).length,
     limiteRegularizar: Utilities.formatDate(_unMesAdelante_(new Date()), Session.getScriptTimeZone(), 'yyyy-MM-dd'),
@@ -6117,7 +6658,11 @@ var HOJAS_DESCARGA_ = [
   { clave: 'HORARIOS',      base: 'CONF_DIARIA_',      nombre: 'Horarios',  soloConFilas: true },
   { clave: 'DATOS_NEGOCIO', base: 'CONFIG_',           nombre: 'Datos del negocio', filtrada: true },
   { clave: 'PAGOS',         base: 'PAGOS_',            nombre: 'Pagos (v041)',  soloConFilas: true },
-  { clave: 'ABONOS',        base: 'ABONOS_',           nombre: 'Abonos (v041)', soloConFilas: true }
+  { clave: 'ABONOS',        base: 'ABONOS_',           nombre: 'Abonos (v041)', soloConFilas: true },
+  { clave: 'PRESUPUESTOS',  base: 'PRESUPUESTOS_',     nombre: 'Presupuestos', soloConFilas: true },   // v044
+  { clave: 'PEDIDOS',       base: 'PEDIDOS_',          nombre: 'Pedidos a proveedores', soloConFilas: true },
+  { clave: 'JUEGO',         base: 'JUEGO_JUGADAS_',    nombre: 'Juego promocional', soloConFilas: true },
+  { clave: 'ANULACIONES',   base: 'ANULACIONES_',      nombre: 'Anulaciones', soloConFilas: true }
 ];
 // Datos del negocio: SOLO estos campos comerciales de CONFIG (lista de permitidos; lo nuevo no sale).
 // Excluidos a propósito: sesión, intentos, módulos, reglas internas y Wi-Fi (incluye una clave).
@@ -6908,14 +7453,16 @@ function _modoPagos_() {
   if (_entornoPagosSimulados_()) return 'SIMULADO';
   if (_esPlanillaStaging_()) return 'BLOQUEADO';
   if (PropertiesService.getScriptProperties().getProperty('PAGOS_REALES_HABILITADOS') !== 'SI') return 'BLOQUEADO';
-  var cv = _contratoVigente_();
-  if (cv.error || !cv.contrato || cv.contrato.Ambito !== 'COMERCIAL') return 'BLOQUEADO';
-  return 'REAL';
+  return 'REAL';   // v044.4: sin contrato COMERCIAL publicado alcanza con aceptar los Términos de uso (lo controla _faltaContratoParaPagar_)
 }
-var MSJ_PAGOS_BLOQUEADOS_ = 'La contratación paga está bloqueada: falta el contrato COMERCIAL publicado y la habilitación de pagos reales. No se registró ningún pago.';
+var MSJ_PAGOS_BLOQUEADOS_ = 'El cobro de planes está apagado: falta habilitar los pagos reales (PAGOS_REALES_HABILITADOS). No se registró ningún pago.';   // v044.4
 // Para un pago REAL, el comercio tiene que tener aceptado el contrato comercial vigente.
-function _faltaContratoParaPagar_(prefijo, modo) {
+function _faltaContratoParaPagar_(prefijo, modo, aceptaTerminosAhora) {
   if (modo !== 'REAL') return '';
+  if (!_hayContratoComercialV0443_()) {   // v044.4: sin contrato publicado → Términos de uso (terminos.html)
+    return (aceptaTerminosAhora === true || _terminosAceptadosV0443_(prefijo)) ? ''
+      : 'Falta que el comercio acepte los Términos de uso: tildá «El comercio aceptó los Términos de uso» (por ejemplo, si te lo confirmó por WhatsApp o en persona). No se registró nada.';
+  }
   var a = _aceptacionVigente_(prefijo);
   return a.valida ? '' : 'El comercio no tiene aceptado el contrato comercial vigente (' + a.motivo + ').';
 }
@@ -7034,7 +7581,7 @@ function _acreditarPagoSinLock_(p) {
     Importe: Number(p.importe), Moneda: p.moneda || 'ARS', Fecha_pago: p.fechaPago, Cuenta_receptora: p.cuenta || '', Banco_origen: p.banco || '',
     Titular_ref: p.titular || '', Referencia: p.referencia ? "'" + p.referencia : '', MP_payment_id: p.mpPaymentId ? "'" + p.mpPaymentId : '',
     MP_orden: p.mpOrden || '', MP_estado: p.mpEstado || '', Periodo_inicio: per.inicio, Periodo_fin: per.fin, Operador: p.operador || '',
-    Origen: p.origen || '', Fecha_registro: new Date(), Pago_relacionado: p.pagoRelacionado || '', Motivo: p.pagoRelacionado ? 'RESUELTO: oferta aplicada por Admin' : '' };
+    Origen: p.origen || '', Fecha_registro: new Date(), Pago_relacionado: p.pagoRelacionado || '', Motivo: p.pagoRelacionado ? 'RESUELTO: oferta aplicada por Admin' : (p.motivo || '') };   // v045.9: + «PAGO DE N MESES (k/N)»
   var filaPago = _armarFilaPago_(Object.assign({}, objPago), todos);
   var filaPer = _filaPeriodo_({ Registro_id: Utilities.getUuid(), Prefijo: p.prefijo, Plan: p.plan, Tipo: p.tipoPeriodo, Inicio: per.inicio, Fin: per.fin,
     Ancla: per.ancla, Ciclo: per.ciclo, Importe: Number(p.importe), Moneda: p.moneda || 'ARS', Medio: p.medio, Referencia: p.referencia ? "'" + p.referencia : '',
@@ -7104,7 +7651,8 @@ function _registrarPagoManual_(data) {
   if (modo === 'BLOQUEADO') return { error: MSJ_PAGOS_BLOQUEADOS_, bloqueado: true };
   var prefijo = _normalizarPrefijo_(data.prefijo), destino = _normalizarPlan_(data.plan);
   if (!obtenerInfoCliente(prefijo)) return { error: 'Cliente no encontrado' };
-  var falta = _faltaContratoParaPagar_(prefijo, modo); if (falta) return { error: falta, sinContrato: true };
+  if (_esInternoV0443_(prefijo)) return { error: prefijo + ' es comercio interno de VAO: no se le registran pagos. Si querés cobrarle, primero quitale la marca de interno.' };   // v044.4
+  var falta = _faltaContratoParaPagar_(prefijo, modo, data.aceptoTerminos === true); if (falta) return { error: falta, sinContrato: true, faltanTerminos: !_hayContratoComercialV0443_() };
   var medio = String(data.medio || 'TRANSFERENCIA').toUpperCase();
   if (medio !== 'TRANSFERENCIA' && medio !== 'MERCADO_PAGO') return { error: 'Medio no admitido: solo transferencia bancaria o un pago de Mercado Pago ya acreditado.' };
   var importe = String(data.importe || '');
@@ -7137,6 +7685,11 @@ function _registrarPagoManual_(data) {
   if (modo === 'REAL' && operador.length < 2) return { error: 'Indicá quién verificó el ingreso del dinero (operador).', campo: 'operador' };
   var enCursoM = _llavesEnCurso_();
   if (enCursoM[llave]) return { error: 'Esa transferencia está a medio registrar en ' + enCursoM[llave] + ': completala primero (Recuperar pago en curso).', pagoEnCurso: true };
+  // v045.9: una transferencia que paga VARIOS meses (1, 2, 3, 6 o 12). Un mes sigue exactamente como antes.
+  var meses = data.meses === undefined || data.meses === null || data.meses === '' ? 1 : Number(data.meses);
+  if (MESES_PAGO_V0459_.indexOf(meses) === -1) return { error: 'Cantidad de meses no admitida: ' + MESES_PAGO_V0459_.join(', ') + '. No se registró nada.', campo: 'meses' };
+  if (meses > 1) return _pagoVariosMesesV0459_(data, { modo: modo, prefijo: prefijo, destino: destino, medio: medio, importe: Number(importe), fechaPago: fechaPago, llave: llave,
+                                                       cuenta: cuenta, banco: banco, titular: titular, referencia: refTexto, operador: operador, meses: meses });
   var todos = _leerPagos_(), ya = _pagoBloqueantePorLlave_(llave, todos, prefijo);   // v040.2: contempla cobros anulados
   if (ya && ya.anulacionPendiente) return { error: _msjAnulacionPendiente_(ya), anulacionPendiente: true };
   if (ya) return { success: true, yaRegistrado: true, pagoId: ya.Pago_id, prefijo: ya.Prefijo, inicio: _fmtDia_(ya.Periodo_inicio), fin: _fmtDia_(ya.Periodo_fin),
@@ -7162,6 +7715,8 @@ function _registrarPagoManual_(data) {
   var ben = _beneficioPromo_(prefijo, destino, plan, per.inicio);
   var precioEsperado = ben.tipo === 'LANZAMIENTO' ? Number(plan.precioLanzamiento) : plan.precioRegular;
   var avisos = [];
+  var compl43 = _precioComplementosV043_(prefijo);   // v043: los complementos P3 contratados se suman al importe esperado
+  if (compl43.total && precioEsperado !== null && precioEsperado !== undefined) { precioEsperado = Number(precioEsperado) + compl43.total; avisos.push('Incluye complementos: ' + compl43.detalle + '.'); }
   if (ben.tipo === 'LANZAMIENTO') avisos.push(ben.nuevo ? '🚀 Oferta de lanzamiento: si paga $' + plan.precioLanzamiento + ' toma un cupo (' + ben.motivo + '); beneficio hasta el ' + _fmtDia_(ben.finBeneficio) + '.'
                                                       : '🚀 Beneficio de lanzamiento vigente hasta el ' + _fmtDia_(ben.finBeneficio) + ': precio $' + plan.precioLanzamiento + '.');
   else if (plan.precioLanzamiento) avisos.push('Precio regular: ' + ben.motivo + '.');
@@ -7182,8 +7737,102 @@ function _registrarPagoManual_(data) {
   pago.firmaEsperada = String(data.firma || '');
   return _conLock_(function () {
     var r = _acreditarPagoSinLock_(pago);
-    if (r.registrado) r.mensaje = '✅ Pago ' + (modo === 'SIMULADO' ? 'SIMULADO ' : '') + 'registrado: ' + destino + ' del ' + r.inicio + ' al ' + r.fin;
+    if (r.registrado && modo === 'REAL' && data.aceptoTerminos === true && !_hayContratoComercialV0443_()) _registrarTerminosV0443_(prefijo, operador);   // v044.4
+    if (r.registrado) r.mensaje = '✅ Pago ' + (modo === 'SIMULADO' ? 'SIMULADO ' : '') + 'registrado: ' + (plan.nombre || destino) + ' del ' + r.inicio + ' al ' + r.fin;
     return r.registrado ? Object.assign({}, resumen, r) : r;
+  });
+}
+// ── v045.9: UNA transferencia que paga N meses = N pagos mensuales encadenados (mismo período, oferta, cortesía, anulación y cambio de plan que hoy).
+// Llaves: el mes 1 usa la de la transferencia; el mes k, la misma + «#k/N» (únicas; repetir la operación completa lo que falte, nunca duplica).
+// Precio de cada mes: la regla de hoy (oferta de lanzamiento mientras dure el beneficio, después regular; + complementos).
+var MESES_PAGO_V0459_ = [1, 2, 3, 6, 12];
+// v045.9c: en los mensajes de pago se muestra el nombre del plan («P3 PRO»), no el código interno («PLUS»). Solo texto.
+function _nombrePlanV0459c_(codigo) { try { var x = _leerPlanes_().planes[codigo]; return (x && x.nombre) || codigo; } catch (e) { return codigo; } }
+function _llaveMesV0459_(llave, k, n) { return k === 1 ? llave : llave + '#' + k + '/' + n; }
+function _planVariosMesesV0459_(b, hechos) {
+  // Simula los meses que FALTAN a partir del estado real (los ya registrados están en PERIODOS_VAO). No escribe.
+  var pl = _leerPlanes_(), plan = pl.planes[b.destino];
+  if (!plan || b.destino === 'PRUEBA') return { error: 'Elegí un plan pago' };
+  if (!plan.activo || plan.contratable === false) return { error: 'El plan ' + plan.nombre + ' no se puede contratar' };
+  var bl = _bloqueosComunes_(b.prefijo); if (bl) return { error: bl, pagoEnCurso: !!_pagoPendiente_(b.prefijo) };
+  var planActual = _planDeNegocio_(b.prefijo), per = _proximoPeriodoPago_(b.prefijo, planActual, _leerPeriodos_());
+  var noAun = _cambioPlanAnticipado_(planActual, b.destino, per, pl); if (noAun) return noAun;
+  var mods = b.destino !== planActual ? _planificarModulos_(b.prefijo, b.destino) : { cambios: [] };
+  if (mods.error) return { error: mods.error };
+  var compl = _precioComplementosV043_(b.prefijo), ben1 = _beneficioPromo_(b.prefijo, b.destino, plan, per.inicio), seq = [], prev = null;
+  for (var k = 1; k <= b.meses; k++) {
+    if (hechos[k - 1]) continue;
+    var pk = prev ? (function () { var m = _periodoMensual_(_sumarDias_(prev.fin, 1), prev.ancla); return { inicio: m.inicio, fin: m.fin, ancla: prev.ancla, ciclo: 'RENOVACION' }; })() : per;
+    var bk = !prev ? ben1 : (ben1.tipo === 'LANZAMIENTO' ? (_diaSolo_(pk.inicio).getTime() < _diaSolo_(ben1.finBeneficio).getTime() ? { tipo: 'LANZAMIENTO', nuevo: false, finBeneficio: ben1.finBeneficio } : { tipo: 'REGULAR' })
+                                                     : _beneficioPromo_(b.prefijo, b.destino, plan, pk.inicio));
+    var crudo = bk.tipo === 'LANZAMIENTO' ? plan.precioLanzamiento : plan.precioRegular;
+    var precio = crudo === null || crudo === undefined || crudo === '' ? NaN : Number(crudo);   // sin precio cargado: no se inventa $0
+    if (isFinite(precio) && compl.total) precio += compl.total;
+    seq.push({ k: k, inicio: pk.inicio, fin: pk.fin, ancla: pk.ancla, ciclo: pk.ciclo, oferta: bk.tipo === 'LANZAMIENTO', precio: isFinite(precio) ? precio : null });
+    prev = pk;
+  }
+  return { plan: plan, planActual: planActual, mods: mods, seq: seq, ben1: ben1, compl: compl };
+}
+function _pagoVariosMesesV0459_(data, b) {
+  var N = b.meses, llaves = [], todos = _leerPagos_(), hechos = [];
+  for (var k = 1; k <= N; k++) { llaves.push(_llaveMesV0459_(b.llave, k, N)); hechos.push(_pagoBloqueantePorLlave_(llaves[k - 1], todos, b.prefijo)); }
+  var pend = hechos.filter(function (h) { return h && h.anulacionPendiente; })[0]; if (pend) return { error: _msjAnulacionPendiente_(pend), anulacionPendiente: true };
+  var otro = hechos.filter(function (h) { return h && h.Prefijo !== b.prefijo; })[0];
+  if (otro) return { success: true, yaRegistrado: true, pagoId: otro.Pago_id, prefijo: otro.Prefijo, mensaje: 'Esa transferencia ya estaba registrada en OTRO comercio (' + otro.Prefijo + '). No se duplicó.' };
+  var nHechos = hechos.filter(Boolean).length;
+  for (var j = 0; j < nHechos; j++) if (!hechos[j]) return { error: 'Ese pago de ' + N + ' meses quedó registrado salteado. No se registró nada: avisá a VAO Sistemas.' };
+  if (nHechos === N) return { success: true, yaRegistrado: true, pagoId: hechos[0].Pago_id, prefijo: b.prefijo, meses: N, inicio: _fmtDia_(hechos[0].Periodo_inicio), fin: _fmtDia_(hechos[N - 1].Periodo_fin),
+                              mensaje: 'Ese pago de ' + N + ' meses ya estaba registrado completo (no se duplicó).' };
+  var retomando = nHechos > 0;
+  if (!retomando) {   // mismo control que un mes: importe igual, mismo día y misma cuenta en este comercio → posible duplicado
+    var estAnu = _estadoCobros_(todos).anul;
+    var parecido = todos.filter(function (r) { return r.Tipo === 'CREDITO' && !estAnu[r.Pago_id] && r.Prefijo === b.prefijo && r.Cuenta_receptora === b.cuenta && r.Fecha_pago && _diaSolo_(new Date(r.Fecha_pago)).getTime() === b.fechaPago.getTime() &&
+                                                     String(r.Motivo || '').indexOf('PAGO DE ' + N + ' MESES') === 0; });
+    if (parecido.length && String(data.frase || '').trim().toUpperCase() !== 'ES OTRA TRANSFERENCIA')
+      return { error: 'Ya hay un pago de ' + N + ' meses el mismo día y a la misma cuenta. Si es otra transferencia distinta, escribí ES OTRA TRANSFERENCIA.', posibleDuplicado: true };
+  }
+  var pv = _planVariosMesesV0459_(b, hechos); if (pv.error) return pv;
+  // Importe de cada mes: si el total coincide con lo que corresponde, cada mes su precio; si no, en partes iguales (resto en el último) y se avisa.
+  var pagado = hechos.reduce(function (t, h) { return t + (h ? Number(h.Importe) || 0 : 0); }, 0), resto = b.importe - pagado;
+  var esperado = pv.seq.every(function (m) { return m.precio !== null; }) ? pv.seq.reduce(function (t, m) { return t + m.precio; }, 0) : null;
+  var avisos = [];
+  if (resto <= 0) return { error: 'El importe ($' + b.importe + ') no alcanza para los meses que faltan. No se registró nada.' };
+  if (esperado !== null && resto === esperado) pv.seq.forEach(function (m) { m.importe = m.precio; });
+  else {
+    var base = Math.floor(resto / pv.seq.length); pv.seq.forEach(function (m, i) { m.importe = i === pv.seq.length - 1 ? resto - base * (pv.seq.length - 1) : base; });
+    if (esperado !== null) avisos.push('El importe ($' + resto + ') no coincide con lo que corresponde por ' + pv.seq.length + (pv.seq.length === 1 ? ' mes' : ' meses') + ' ($' + esperado + '): se reparte en partes iguales.');
+  }
+  // misma regla que un mes: no se puede pagar por debajo del precio regular sin derecho a la oferta
+  var bajo = pv.seq.filter(function (m) { return !m.oferta && pv.plan.precioRegular && Number(m.importe) < Number(pv.plan.precioRegular) && Number(pv.plan.precioLanzamiento) > 0; })[0];
+  if (bajo) return { error: 'No se puede registrar a precio de lanzamiento el mes ' + bajo.k + ' (' + _fmtDia_(bajo.inicio) + '): el precio que corresponde es $' + pv.plan.precioRegular + '.', sinCupo: true };
+  if (pv.ben1.tipo === 'LANZAMIENTO' && pv.seq.some(function (m) { return !m.oferta; })) avisos.push('🚀 La oferta de lanzamiento termina el ' + _fmtDia_(pv.ben1.finBeneficio) + ': los meses siguientes van a precio regular.');
+  if (pv.compl.total) avisos.push('Incluye complementos: ' + pv.compl.detalle + '.');
+  if (b.destino !== pv.planActual) avisos.push(pv.planActual === 'PRUEBA' ? 'Termina la PRUEBA: el negocio pasa a ' + pv.plan.nombre + '.' : 'Cambio de plan ' + pv.planActual + ' → ' + b.destino + ' desde el primer mes.');
+  if (retomando) avisos.push('Ya estaban registrados ' + nHechos + ' de ' + N + ' meses: se completan los que faltan (no se duplica nada).');
+  if (b.modo === 'SIMULADO') avisos.push('SIMULADO (STAGING): no hay dinero real.');
+  var firma = _firma_(['pago459', b.prefijo, pv.planActual, b.destino, N, nHechos, b.llave, String(b.importe), b.medio, _fmtDia_(b.fechaPago), (pv.mods.cambios || []),
+                       pv.seq.map(function (m) { return [m.k, _fmtDia_(m.inicio), _fmtDia_(m.fin), m.importe, m.oferta]; })]);
+  var ult = pv.seq[pv.seq.length - 1], prim = pv.seq[0];
+  var resumen = { prefijo: b.prefijo, planActual: pv.planActual, planNuevo: b.destino, planNombre: pv.plan.nombre, meses: N, faltan: pv.seq.length, inicio: _fmtDia_(prim.inicio), fin: _fmtDia_(ult.fin),
+                  proxima: _fmtDia_(_sumarDias_(ult.fin, 1)), importe: b.importe, medio: b.medio, referencia: b.referencia, cuenta: b.cuenta, banco: b.banco, llave: b.llave, precioEsperado: esperado === null ? null : esperado + pagado,
+                  detalle: pv.seq.map(function (m) { return { mes: m.k, inicio: _fmtDia_(m.inicio), fin: _fmtDia_(m.fin), importe: m.importe, oferta: m.oferta }; }),
+                  avisos: avisos, simulado: b.modo === 'SIMULADO', modo: b.modo,
+                  seActivan: pv.mods.cambios.filter(function (c) { return c.nuevo; }).map(function (c) { return c.nombre; }), seDesactivan: pv.mods.cambios.filter(function (c) { return !c.nuevo; }).map(function (c) { return c.nombre; }) };
+  if (data.confirmar !== true) return Object.assign({ success: true, vistaPrevia: true, firma: firma }, resumen);
+  if (String(data.firma || '') !== firma) return { error: 'Algo cambió desde la vista previa (por ejemplo, se ocupó el último cupo de la oferta): volvé a revisar. No se registró nada.', firmaDistinta: true };
+  return _conLock_(function () {
+    var hechosAhora = 0;
+    for (var i = 0; i < pv.seq.length; i++) {
+      var m = pv.seq[i];
+      var p = { llave: _llaveMesV0459_(b.llave, m.k, N), medio: b.medio, entorno: b.modo, prefijo: b.prefijo, plan: b.destino, importe: m.importe, moneda: 'ARS', fechaPago: b.fechaPago, cuenta: b.cuenta,
+                banco: b.banco, titular: b.titular, referencia: b.referencia, operador: b.operador, origen: 'ADMIN', tipoPeriodo: b.modo === 'REAL' ? 'PAGO' : 'PAGO_SIMULADO', motivo: 'PAGO DE ' + N + ' MESES (' + m.k + '/' + N + ')' };
+      var r = _acreditarPagoSinLock_(p);
+      if (!(r.registrado || r.yaRegistrado)) return Object.assign({}, r, { error: (r.error || 'No se pudo registrar') + ' — se registraron ' + (nHechos + hechosAhora) + ' de ' + N + ' meses. Confirmá de nuevo para completar los que faltan (no se duplica nada).', parcial: true, registrados: nHechos + hechosAhora });
+      if (r.registrado && _fmtDia_(m.inicio) !== r.inicio) return { error: 'El período del mes ' + m.k + ' no coincidió con la vista previa (' + r.inicio + '). Se registraron ' + (nHechos + hechosAhora + 1) + ' de ' + N + ' meses: revisá antes de seguir.', parcial: true };
+      hechosAhora++;
+    }
+    if (b.modo === 'REAL' && data.aceptoTerminos === true && !_hayContratoComercialV0443_()) _registrarTerminosV0443_(b.prefijo, b.operador);
+    return Object.assign({}, resumen, { success: true, registrado: true, mensaje: '✅ Pago ' + (b.modo === 'SIMULADO' ? 'SIMULADO ' : '') + 'de ' + N + ' meses registrado: ' + (pv.plan.nombre || b.destino) + ' del ' + resumen.inicio + ' al ' + resumen.fin });
   });
 }
 function _negocioActivo40_(prefijo) { var i = obtenerInfoCliente(prefijo); return i ? !!i.activo : null; }
@@ -8293,6 +8942,8 @@ var MotorCobro = (function () {
     if (!guardado && filasCon(store, H.VENTAS, VEN.VID, opId).length) return { ok: false, ambiguo: true, error: 'Este cobro quedó a medias y necesita revisión. No lo cobres de nuevo: avisá a VAO Sistemas.' };
     if (guardado && JSON.parse(guardado).etapa === 'FIN') { borrarPlan(store, opId); store.delProp(key); return { ok: true, yaExistia: true, opId: opId }; }
     var pg, plan;
+    var _tm = Date.now(), tiempos = [];                                           // v045.7: medición por etapa (solo relojes)
+    function marca(p) { var t = Date.now(); tiempos.push({ paso: p, ms: t - _tm }); _tm = t; }
     if (guardado) {
       pg = JSON.parse(guardado); plan = leerPlan(store, opId, pg.partes);
       if (!plan) return { ok: false, ambiguo: true, opId: opId, error: 'Este cobro quedó a medias y necesita revisión. No lo cobres de nuevo: avisá a VAO Sistemas.' };
@@ -8302,35 +8953,44 @@ var MotorCobro = (function () {
       pg = { etapa: 'PLAN', fecha: ahora.toISOString(), partes: n, stock: {}, clienteId: null, abonos: null, revisar: [], prefijo: store.prefijo || '' };
       store.setProp(key, JSON.stringify(pg));                                     // desde acá el cobro "existe"
     }
+    marca(guardado ? 'RETOMA' : 'PLAN');
     var fecha = new Date(pg.fecha);
     function guardar() { store.setProp(key, JSON.stringify(pg)); }
-    function avanzar(e) { pg.etapa = e; guardar(); }
+    function avanzar(e) { pg.etapa = e; guardar(); marca(e); }
     var abonos = pg.abonos || plan.abonos;
 
     // STOCK: cada producto se escribe con UNA escritura de la fila: stock nuevo + StockVer+1 + este OpId en StockOps.
     // Así "¿ya se descontó?" se responde mirando la marca, no adivinando por el valor.
+    // v045.9: los avisos «voy a descontar» y «listo» se guardan UNA vez para todo el carrito (antes, dos por producto):
+    // la marca de cada producto viaja en la misma escritura que su stock, y es ella la que dice si ya se descontó.
+    // Escrituras: N productos + 2 (antes 3 × N).
     if (pg.etapa === 'PLAN') {
+      var pendStock = [];
       for (var si = 0; si < plan.stock.length; si++) {
         var s0 = plan.stock[si], qty = s0.antes - s0.despues, e0 = pg.stock[si];
         if (e0 && e0.hecho) continue;
         var fi = store.leer(H.INV)[s0.fila];
         if (!fi || String(fi[INV.NOM]) !== String(s0.nombre) || String(fi[INV.COD]) !== String(s0.codigo)) {
-          pg.revisar.push({ nombre: s0.nombre, qty: qty, motivo: 'la fila ya no es ese producto' }); pg.stock[si] = { hecho: true }; guardar(); continue;
+          pg.revisar.push({ nombre: s0.nombre, qty: qty, motivo: 'la fila ya no es ese producto' }); pg.stock[si] = { hecho: true }; continue;
         }
         var ops = opsDe(fi), ver = Number(fi[INV.VER]) || 0;
-        if (ops.indexOf(opId) >= 0) { pg.stock[si] = { hecho: true }; guardar(); continue; }          // ya estaba escrito
+        if (ops.indexOf(opId) >= 0) { pg.stock[si] = { hecho: true }; continue; }                    // ya estaba escrito
         if (e0 && e0.verAntes != null && ver - e0.verAntes >= OPS_GUARDADAS) {                        // la marca pudo perderse
           pg.revisar.push({ nombre: s0.nombre, qty: qty, motivo: 'corte al descontar y después hubo ' + (ver - e0.verAntes) + ' cambios de stock: no se puede saber' });
-          pg.stock[si] = { hecho: true }; guardar(); continue;
+          pg.stock[si] = { hecho: true }; continue;
         }
-        pg.stock[si] = { verAntes: ver }; guardar();                                                  // "voy a escribir"
-        var act = Number(fi[INV.STOCK]) || 0, nuevoOps = ops.concat([opId]).slice(-OPS_GUARDADAS).join(' '), cambios = {};
-        cambios[INV.STOCK] = act - qty; cambios[INV.VER] = ver + 1; cambios[INV.OPS] = nuevoOps;
-        store.escribirFila(H.INV, s0.fila, cambios);                                                  // UNA escritura (setValues del tramo)
-        if (act - qty < 0) pg.revisar.push({ nombre: s0.nombre, qty: qty, motivo: 'quedó en negativo (se vendió en el medio)' });
-        pg.stock[si] = { hecho: true }; guardar();
+        pg.stock[si] = { verAntes: ver }; pendStock.push({ si: si, s0: s0, qty: qty, ops: ops, ver: ver });
       }
-      avanzar('STOCK');
+      guardar();                                                                                      // "voy a escribir" (todos juntos)
+      for (var pi = 0; pi < pendStock.length; pi++) {
+        var ps = pendStock[pi], fi2 = store.leer(H.INV)[ps.s0.fila];
+        var act = Number(fi2[INV.STOCK]) || 0, nuevoOps = ps.ops.concat([opId]).slice(-OPS_GUARDADAS).join(' '), cambios = {};
+        cambios[INV.STOCK] = act - ps.qty; cambios[INV.VER] = ps.ver + 1; cambios[INV.OPS] = nuevoOps;
+        store.escribirFila(H.INV, ps.s0.fila, cambios);                                               // UNA escritura (setValues del tramo)
+        if (act - ps.qty < 0) pg.revisar.push({ nombre: ps.s0.nombre, qty: ps.qty, motivo: 'quedó en negativo (se vendió en el medio)' });
+        pg.stock[ps.si] = { hecho: true };
+      }
+      avanzar('STOCK');                                                                               // "listo" (guarda el progreso de todos)
     }
     if (pg.etapa === 'STOCK') {
       if (plan.lineas.length && !filasCon(store, H.VENTAS, VEN.VID, opId).length)
@@ -8383,7 +9043,9 @@ var MotorCobro = (function () {
       refrescarCache(store, toc, fecha); avanzar('CACHE');
     }
     avanzar('FIN'); borrarPlan(store, opId); store.delProp(key);   // FIN → partes → progreso: un corte en cualquier punto se limpia al reintentar
+    marca('LIMPIEZA');
     var res = resumen(plan);
+    res.tiempos = tiempos;   // v045.7
     if (pg.abonos) res.abonos = pg.abonos.map(function (a) { return { idFiado: a.idFiado, importe: pesos(a.importe) }; });
     if (pg.aDevolver) { res.deuda = pesos(plan.deuda - pg.aDevolver); res.aDevolver = pesos(pg.aDevolver);
       res.avisos.push('Devolverle $' + pesos(pg.aDevolver) + ' a ' + plan.clienteDeuda.nombre + ': esa parte de su deuda ya la había cobrado otro equipo. El cobro quedó registrado.'); }
@@ -8630,8 +9292,9 @@ function _storeCobro_(prefijo, soloLectura) {
   try {
     // Interruptor de STAGING: se lee directo de CONFIG_XX (no está en los planes ni en MODULOS_IMPLEMENTADOS_
     // hasta que exista la pantalla nueva del POS; así no cambian los planes, la página pública ni las altas).
+    // v043: el cobro avanzado es el complemento P3: vale lo HABILITADO (plan o contrato vigente, interruptor y sin suspensión).
     var conf = leerConfig(prefijo).config;
-    cfg.avanzado = conf.extra_cobro_avanzado === true || _esVerdadero_(conf.extra_cobro_avanzado);
+    cfg.avanzado = _modulosEfectivos_(prefijo, conf).modulos.extra_cobro_avanzado === true;
     ['USD', 'CLP'].forEach(function (m) { var v = _parseNumeroFlexible41_(conf['cot_' + m]); if (v > 0) cfg.cot[m] = v; });
   } catch (e) {}
   store.cfg = cfg;
@@ -8721,19 +9384,30 @@ function _itemsAlMotor41_(prefijo, items) {
 }
 function _medio41_(m) { m = String(m || '').trim().toUpperCase(); return m === 'TARJETA' ? 'DEBITO' : m; }
 function cobrarV041(prefijo, data) {
+  var _t0 = Date.now(), _tp = [];   // v045.7: medición (solo relojes)
   var errS = _requiereSesionValida_(prefijo, data.token || ''); if (errS) return { success: false, error: errS };
   var op = data.op || {};
   // Cobrar deuda exige el módulo Fiados (igual que abonarFiado); fiar una compra no (igual que venderFiado en el POS).
-  if (op.deuda) { var errMod41 = _verificarModuloAccion_(prefijo, data, 'extra_fiados'); if (errMod41) return { success: false, error: errMod41, moduloNoHabilitado: true }; }
-  if (_migracionPendiente41_(prefijo) && (op.fiado || op.deuda)) return { success: false, error: MSG41_.migracion, migracionPendiente: true, definitivo: true };
+  if (op.deuda) {   // v043: pagar deuda desde el cobro = Fiados y (gestión completa P2 o cobro avanzado P3)
+    var errMod41 = _verificarModuloAccion_(prefijo, data, 'extra_fiados');
+    if (!errMod41 && _verificarModuloAccion_(prefijo, data, 'extra_fiados_gestion') && _verificarModuloAccion_(prefijo, data, 'extra_cobro_avanzado')) errMod41 = 'Cobrar deuda dentro de una venta es de P2 Gestión o del complemento Cobro avanzado. No se registró nada: cobrá la deuda desde Fiados.';
+    if (errMod41) return { success: false, error: errMod41, moduloNoHabilitado: true, definitivo: true };
+  }
+  if ((op.fiado || op.deuda) && _migracionPendiente41_(prefijo)) return { success: false, error: MSG41_.migracion, migracionPendiente: true, definitivo: true };
+  var _tAntes = Date.now(); _tp.push({ paso: 'SESION', ms: _tAntes - _t0 });
+  _MEMO_V0472_ = null;   // v047.3: desde acá (turno, lectura, stock, venta, pagos, caja) todo lee la planilla, sin memoria
   return _conCandado41_(function () {
+    var _tL = Date.now(); _tp.push({ paso: 'CANDADO', ms: _tL - _tAntes });
     var store = _storeCobro_(prefijo), mi = _itemsAlMotor41_(prefijo, op.items);
     if (mi.error) return { success: false, definitivo: true, error: mi.error };
     var errItems = _errorItemsVenta_(op.items || [], _reglasNegocio_(prefijo)); if (errItems) return { success: false, definitivo: true, error: errItems };
     var o = { opId: op.opId, items: mi.items, pagos: (op.pagos || []).map(function (p) { return { medio: _medio41_(p.medio), moneda: p.moneda || 'ARS', monto: p.monto }; }),
               fiado: op.fiado || null, deuda: op.deuda || null, esperado: op.esperado || null };
+    _tp.push({ paso: 'LECTURA', ms: Date.now() - _tL });
     var r = MotorCobro.cobrar(store, o, new Date());
-    return _respuestaCobro41_(r);
+    var out = _respuestaCobro41_(r);
+    if (out.success && out.resumen) { out.resumen.tiempos = _tp.concat(out.resumen.tiempos || []); out.resumen.msServidor = Date.now() - _t0; }   // v045.7
+    return out;
   });
 }
 function previsualizarCobroV041(prefijo, data) {
@@ -8743,7 +9417,8 @@ function previsualizarCobroV041(prefijo, data) {
   var r = MotorCobro.calcularPlan(store, { opId: op.opId || 'PREVIA00', items: mi.items, pagos: (op.pagos || []).map(function (p) { return { medio: _medio41_(p.medio), moneda: p.moneda || 'ARS', monto: p.monto }; }), fiado: op.fiado || null, deuda: op.deuda || null });
   if (!r.ok) return { success: false, error: r.error, falta: r.falta };
   var p = r.plan;
-  return { success: true, esperado: { total: p.total / 100, deuda: p.deuda / 100, fiado: p.fiado / 100, vuelto: p.vuelto / 100, cot: store.cfg.cot }, avisos: p.avisos, ingresos: p.ingresos.map(function (x) { return { medio: x.medio, moneda: x.moneda, importe: x.imp / 100 }; }) };
+  return { success: true, esperado: { total: p.total / 100, deuda: p.deuda / 100, fiado: p.fiado / 100, vuelto: p.vuelto / 100, cot: store.cfg.cot }, avisos: p.avisos, ingresos: p.ingresos.map(function (x) { return { medio: x.medio, moneda: x.moneda, importe: x.imp / 100, monto: x.montoMon / 100, cot: x.cot, venta: x.aV / 100, deuda: x.aD / 100, exceso: x.aX / 100 }; }),   // v045.5: + monto en su moneda, cotización y reparto (solo lectura)
+           total: p.total / 100, recibido: p.recibido / 100 };
 }
 function _respuestaCobro41_(r) {
   if (r.ok) return { success: true, yaExistia: !!r.yaExistia, opId: r.opId, resumen: r.resumen,
@@ -8899,13 +9574,7 @@ function setCotizacionV041(data) {
   if (['USD', 'CLP'].indexOf(moneda) === -1) return { error: 'Moneda no reconocida. No se cambió nada.' };
   if (valor !== '' && !(valor > 0 && valor < 1000000)) return { error: 'La cotización no es válida. No se cambió nada: escribí cuántos pesos vale 1 ' + moneda + '.' };
   return _conCandado41_(function () {
-    var ss = SpreadsheetApp.getActiveSpreadsheet(), h = ss.getSheetByName('CONFIG_' + prefijo);
-    if (!h) return { error: 'No se encontró el comercio ' + prefijo + '. No se cambió nada.' };
-    var d = h.getDataRange().getValues(), clave = 'cot_' + moneda, anterior = '', fila = 0;
-    for (var i = 1; i < d.length; i++) if (String(d[i][0]).trim() === clave) { fila = i + 1; anterior = d[i][1]; break; }
-    if (fila) h.getRange(fila, 2).setValue(valor); else h.appendRow([clave, valor, 'cotización (v041): 1 ' + moneda + ' = $ … · vacía = moneda apagada']);
-    var log = ss.getSheetByName('COTIZACIONES_VAO') || (function () { _crearHojaConEncabezado_(ss, 'COTIZACIONES_VAO', ['Fecha', 'Prefijo', 'Moneda', 'Anterior', 'Nueva']); return ss.getSheetByName('COTIZACIONES_VAO'); })();
-    log.appendRow([new Date(), prefijo, moneda, anterior, valor]);
+    var r = _guardarCotizacionV0442_(prefijo, moneda, valor, 'VAO (Admin)'); if (r.error) return r;   // v044.2: misma escritura que el comercio (+ fecha y origen)
     return { success: true, mensaje: valor === '' ? moneda + ' apagado para ' + prefijo + '.' : 'Cotización guardada: 1 ' + moneda + ' = $' + valor + ' para ' + prefijo + '.' };
   });
 }
@@ -9152,9 +9821,10 @@ function onOpen() {
   if (_guardaEntornoV041_()) return;                                           // otra planilla: no se agrega nada
   SpreadsheetApp.getUi().createMenu('VAO POS (STAGING)')
     .addItem('1. Qué versión hay instalada', 'v041MenuInfo')
-    .addItem('2. Preparar la planilla para v041', 'v041MenuPreparar')
+    .addItem('2. Preparar la planilla', 'v041MenuPreparar')
     .addItem('3. Pasar los fiados de un comercio al libro', 'v041MenuMigrar')
     .addItem('4. Verificar el inventario de un comercio', 'v041MenuInventario')
+    .addItem('5. Pasar los planes a P1 / P2 / P3', 'v043MenuPlanes')
     .addSeparator()
     .addItem('Cobros sin terminar', 'v041MenuEnCurso')
     .addSeparator()
@@ -9233,8 +9903,9 @@ function _infoCobroV042_(prefijo) {
   var out = { avanzado: false, cot: {} };
   try {
     var conf = leerConfig(prefijo).config;
-    out.avanzado = conf.extra_cobro_avanzado === true || _esVerdadero_(conf.extra_cobro_avanzado);
+    out.avanzado = _modulosEfectivos_(prefijo, conf).modulos.extra_cobro_avanzado === true;   // v043: habilitado de verdad
     ['USD', 'CLP'].forEach(function (m) { var v = _parseNumeroFlexible41_(conf['cot_' + m]); if (v > 0) out.cot[m] = v; });
+    out.fechas = _fechasCotV0442_(conf);   // v044.2: fecha del último cambio y aviso de revisar (7 días)
   } catch (e) {}
   return out;
 }
@@ -9287,6 +9958,10 @@ function _usoPlanillaV042_() {
 function setCobroAvanzadoV042(data) {
   if (!validarSesionAdmin(data.token || '')) return { error: 'Sesión de administrador vencida. Volvé a entrar.' };
   var prefijo = _normalizarPrefijo_(data.prefijo), activo = data.activo === true;
+  var pl43 = _leerPlanes_().planes[_planDeNegocio_(prefijo)];
+  if (pl43 && pl43.complementos && pl43.complementos.extra_cobro_avanzado) {   // v043: con P1/P2/P3 se registra como contratación del complemento
+    return contratarComplementoV043({ token: data.token, prefijo: prefijo, clave: 'extra_cobro_avanzado', accion: activo ? 'ALTA' : 'BAJA', operador: data.operador || 'Administrador', motivo: data.motivo || 'desde 💱 Cobro' });
+  }
   return _conCandado41_(function () {
     var ss = SpreadsheetApp.getActiveSpreadsheet(), h = ss.getSheetByName('CONFIG_' + prefijo);
     if (!h) return { error: 'No se encontró el comercio ' + prefijo + '. No se cambió nada.' };
@@ -9298,4 +9973,3238 @@ function setCobroAvanzadoV042(data) {
     log.appendRow([new Date(), prefijo, 'COBRO_AVANZADO', String(anterior), activo ? 'TRUE' : 'FALSE']);
     return { success: true, mensaje: 'Cobro avanzado ' + (activo ? 'PRENDIDO' : 'APAGADO') + ' para ' + prefijo + '.' + (activo ? ' El POS muestra el botón 🔀 Mixto al volver a entrar.' : '') };
   });
+}
+
+// =====================================================================
+// v043 — PLANES P1 ESENCIAL / P2 GESTIÓN / P3 COMPLEMENTOS (STAGING)
+// Una sola fuente por dato:
+//   catálogo de planes y qué incluye cada uno ........ PLANES_VAO (TRUE / FALSE / COMPLEMENTO por módulo, precios)
+//   catálogo de complementos y su precio .............. COMPLEMENTOS_VAO
+//   qué complementos contrató cada comercio ........... CONTRATOS_COMPLEMENTOS_VAO
+//   prestación suspendida temporalmente por Admin ..... CONFIG_XX → suspendido_<módulo> = TRUE
+//   registro de cada cambio administrativo ............ CAMBIOS_PLANES_VAO
+// Habilitado = interruptor de CONFIG Y lo permite el plan (incluido, o complemento contratado y vigente) Y no suspendido.
+// =====================================================================
+// v044: catálogo completo de complementos P3 (decisión de Víctor, 06/11/2026: misión de finalización). Una sola lista: de acá salen
+// el grupo de cada prestación, la matriz de la migración, el catálogo inicial y los valores por omisión.
+var COMPLEMENTOS_P3_ = [
+  { clave: 'extra_cobro_avanzado', paquete: 'OPCIONAL', nombre: 'Cobro avanzado',              icono: '🔀', pagina: '',              descripcion: 'Cobro mixto (varios medios en una venta), dólares y pesos chilenos con cotización, vuelto aplicado a la deuda y fiar lo que falta durante el cobro.' },
+  { clave: 'extra_cotizador', paquete: 'P2',       nombre: 'Cotización de productos',     icono: '📝', pagina: 'cotizador.html', descripcion: 'Presupuestos para tus clientes con precios, cantidades, descuento y total, para compartir por WhatsApp o imprimir. No descuenta stock ni toca la caja.' },
+  { clave: 'extra_lista_compras', paquete: 'PRO',  nombre: 'Lista de compra y pedidos',   icono: '🛒', pagina: 'compras.html',   descripcion: 'Qué reponer según tus ventas y tu stock, agrupado por proveedor, con el último costo pagado; armá el pedido y mandalo por WhatsApp.' },
+  { clave: 'extra_retiro_local', paquete: 'PRO',   nombre: 'Salida del local',            icono: '📤', pagina: 'salidas.html',   descripcion: 'Registrá mercadería que sale sin venderse (consumo, merma, vencido, regalo, rotura, uso interno), con motivo, operador e historial.' },
+  { clave: 'pack3_finanzas', paquete: 'PRO',       nombre: 'Finanzas',                    icono: '💹', pagina: 'finanzas.html',  descripcion: 'Ingresos, egresos y resultado por día, mes o período, por medio y por categoría, desde los registros reales del comercio.' },
+  { clave: 'extra_prestamos', paquete: 'PRO',      nombre: 'Mis deudas',                  icono: '🏦', pagina: 'deudas.html',    descripcion: 'Las deudas del comercio (préstamos y compromisos con acreedores) con cuotas, vencimientos y pagos. No son los fiados de tus clientes.' },
+  { clave: 'extra_retiro_caja', paquete: 'PRO',    nombre: 'Caja · egresos',              icono: '💸', pagina: 'egresos.html',   descripcion: 'Registrá la plata que sale de la caja (proveedores, servicios, retiros, gastos) con categoría, medio y motivo, y consultá el historial.' },
+  { clave: 'extra_raspadita', paquete: 'OPCIONAL',      nombre: 'Raspadita y tragamonedas',    icono: '🎁', pagina: 'juego.html',     descripcion: 'Promoción de regalos al azar para tus clientes: vos definís los premios, las cantidades y las chances. No es un juego de apuestas: no se juega dinero.' },
+  { clave: 'extra_voz', paquete: 'PRO',            nombre: 'Asistente de voz (Android)',  icono: '🎙️', pagina: 'voz.html',       descripcion: 'Preguntale al celular cuánto stock hay de un producto o cómo va la caja del día. Funciona en Android con Chrome.' },
+  { clave: 'extra_recetas', paquete: 'OPCIONAL',     nombre: 'Recetas y costos',            icono: '🧁', pagina: 'recetas.html',   descripcion: 'Cuánto te cuesta cada receta con el último precio que pagaste: ingredientes, rinde (porciones, placa o por peso), empaque, mano de obra, energía y merma, con tu precio para comercio y para público. No descuenta stock.' }   // v046.0
+];
+var CLAVES_P3_ = COMPLEMENTOS_P3_.map(function (c) { return c.clave; });
+var GRUPO_MODULO_ = { pack1_ingreso: 'P1', pack1_hoy: 'P1', pack1_corregir: 'P1', extra_fiados: 'P1', pack2_editor_stock: 'P2', pack2_reportes: 'P2', extra_fiados_gestion: 'P1' };   // v045.8: fiado profesional en P1
+// v044.1: P3 = PAQUETE PRO (plan completo: todo P1 + P2 + las herramientas PRO). Complementos opcionales = aparte, para cualquier plan.
+var CLAVES_PRO_ = COMPLEMENTOS_P3_.filter(function (c) { return c.paquete === 'PRO'; }).map(function (c) { return c.clave; });
+var CLAVES_OPC_ = COMPLEMENTOS_P3_.filter(function (c) { return c.paquete === 'OPCIONAL'; }).map(function (c) { return c.clave; });   // v045.2: solo los opcionales
+var CLAVES_P2X_ = COMPLEMENTOS_P3_.filter(function (c) { return c.paquete === 'P2'; }).map(function (c) { return c.clave; });   // v045.2: herramientas de P2 Gestión (Cotizador)
+CLAVES_PRO_.forEach(function (k) { GRUPO_MODULO_[k] = 'P3'; });
+CLAVES_OPC_.forEach(function (k) { GRUPO_MODULO_[k] = 'C'; });
+CLAVES_P2X_.forEach(function (k) { GRUPO_MODULO_[k] = 'P2'; });   // v045.2
+var NOMBRES_GRUPO_ = { P1: 'P1 Esencial', P2: 'P2 Gestión', P3: 'P3 PRO', C: 'Complementos' };
+var PRECIOS_V0441_ = { BASICO: 28000, PRO: 35000, PLUS: 50000 };   // precios iniciales del Manual Maestro (06/11/2026); se cargan con la vista previa del menú 5
+var COMPLEMENTOS_ENC_ = ['Clave', 'Nombre', 'Descripcion', 'Precio_regular', 'Precio_lanzamiento', 'Moneda', 'Periodo', 'Disponible', 'Planes_base', 'Notas'];
+var CONTRATOS_ENC_ = ['Prefijo', 'Complemento', 'Estado', 'Desde', 'Vence', 'Precio', 'Moneda', 'Origen', 'Actualizado', 'Notas'];
+var CAMBIOS_PLANES_ENC_ = ['Fecha', 'Operador', 'Comercio', 'Tipo', 'Clave', 'Anterior', 'Nuevo', 'Motivo'];
+var INTERESES_ENC_ = ['Fecha', 'Solicitud_id', 'Comercio', 'Correo', 'Plan', 'Complementos', 'Total_mensual', 'Estado', 'Actualizado'];
+// Lo que la migración deja en PLANES_VAO (decisión de Víctor, 05/11/2026). Solo se completan celdas que faltan
+// y se cambian los nombres; nada se borra.
+var MATRIZ_V043_ = {
+  BASICO:        { nombre: 'P1 Esencial', modulos: { pack1_ingreso: 'TRUE', pack1_hoy: 'TRUE', extra_fiados: 'TRUE', pack2_editor_stock: 'FALSE', pack2_reportes: 'FALSE', extra_fiados_gestion: 'FALSE' } },
+  PRO:           { nombre: 'P2 Gestión',  modulos: { pack1_ingreso: 'TRUE', pack1_hoy: 'TRUE', extra_fiados: 'TRUE', pack2_editor_stock: 'TRUE',  pack2_reportes: 'TRUE',  extra_fiados_gestion: 'TRUE' } },
+  PRUEBA:        { nombre: null,          modulos: { extra_fiados_gestion: 'TRUE' } },   // la prueba sigue con todo P1+P2; los complementos se pueden contratar para probarlos
+  PERSONALIZADO: { nombre: 'Armá tu plan', modulos: { extra_fiados_gestion: 'TRUE' }, visible: 'FALSE' },
+  PLUS:          { nombre: 'P3 PRO',      modulos: { pack1_ingreso: 'TRUE', pack1_hoy: 'TRUE', extra_fiados: 'TRUE', pack2_editor_stock: 'TRUE', pack2_reportes: 'TRUE', extra_fiados_gestion: 'TRUE' }, activo: 'TRUE', visible: 'TRUE', contratable: 'TRUE' }   // v044.1: el código PLUS (retirado) pasa a ser P3 PRO
+};
+['BASICO', 'PRO', 'PLUS'].forEach(function (c) { MATRIZ_V043_[c].precio = PRECIOS_V0441_[c]; });
+['BASICO', 'PRO', 'PLUS', 'PRUEBA'].forEach(function (c) { MATRIZ_V043_[c].modulos.pack1_corregir = 'TRUE'; });   // v046.1: ✏️ Corregir productos en todos los planes (decisión de Víctor, 28/11/2026)
+// v044.1: herramientas PRO = solo en P3 PRO (FALSE en P1, P2 y la prueba). Complementos opcionales = COMPLEMENTO en todos los planes.
+CLAVES_PRO_.forEach(function (k) {
+  MATRIZ_V043_.BASICO.modulos[k] = 'FALSE'; MATRIZ_V043_.PRO.modulos[k] = 'FALSE'; MATRIZ_V043_.PRUEBA.modulos[k] = 'FALSE';
+  MATRIZ_V043_.PERSONALIZADO.modulos[k] = 'TRUE'; MATRIZ_V043_.PLUS.modulos[k] = 'TRUE';
+});
+// v045.2 (decisión del dueño, 13/11/2026): el Cotizador es de P2 Gestión → P1 no; P2, P3 y la prueba (P1 + P2) sí.
+CLAVES_P2X_.forEach(function (k) {
+  MATRIZ_V043_.BASICO.modulos[k] = 'FALSE'; MATRIZ_V043_.PRO.modulos[k] = 'TRUE'; MATRIZ_V043_.PRUEBA.modulos[k] = 'TRUE';
+  MATRIZ_V043_.PERSONALIZADO.modulos[k] = 'TRUE'; MATRIZ_V043_.PLUS.modulos[k] = 'TRUE';
+});
+CLAVES_OPC_.forEach(function (k) {
+  MATRIZ_V043_.BASICO.modulos[k] = 'COMPLEMENTO'; MATRIZ_V043_.PRO.modulos[k] = 'COMPLEMENTO'; MATRIZ_V043_.PRUEBA.modulos[k] = 'COMPLEMENTO';
+  MATRIZ_V043_.PERSONALIZADO.modulos[k] = 'TRUE'; MATRIZ_V043_.PLUS.modulos[k] = 'COMPLEMENTO';
+});
+var PLANES_BASE_V0441_ = function (c) { return c.paquete === 'PRO' ? 'PLUS' : c.paquete === 'P2' ? 'PRO,PLUS' : 'BASICO,PRO,PLUS'; };   // v045.2: P2 = en P2 y P3
+var COMPLEMENTOS_INICIALES_ = COMPLEMENTOS_P3_.map(function (c) {
+  return [c.clave, c.nombre, c.descripcion, '', '', 'ARS', 'MENSUAL', 'TRUE', PLANES_BASE_V0441_(c), c.paquete === 'PRO' ? 'Incluido en el paquete P3 PRO' : c.paquete === 'P2' ? 'Incluido en P2 Gestión y P3 PRO' : 'Complemento opcional: precio a definir por VAO Sistemas en Admin'];
+});
+
+function _hojaV043_(nombre, enc) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), h = ss.getSheetByName(nombre);
+  if (h && h.getLastRow() === 0) { h.getRange(1, 1, 1, enc.length).setValues([enc]); return h; }
+  if (h) return h;
+  _crearHojaConEncabezado_(ss, nombre, enc);
+  return ss.getSheetByName(nombre);
+}
+function _filasComo_(h, enc) {
+  if (!h || h.getLastRow() < 2) return [];
+  var d = h.getRange(1, 1, h.getLastRow(), Math.max(h.getLastColumn(), enc.length)).getValues(), cab = d[0].map(function (x) { return String(x).trim(); });
+  return d.slice(1).map(function (r, i) { var o = { _fila: i + 2 }; enc.forEach(function (c) { var j = cab.indexOf(c); o[c] = j === -1 ? '' : r[j]; }); return o; });
+}
+function _precioV043_(v) { if (v === '' || v === null || v === undefined) return null; var n = Number(v); return isFinite(n) && n >= 0 ? n : null; }
+
+function _leerComplementos_() {
+  var h = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('COMPLEMENTOS_VAO');
+  var lista = _filasComo_(h, COMPLEMENTOS_ENC_).filter(function (r) { return String(r.Clave).trim(); }).map(function (r) {
+    return { clave: String(r.Clave).trim(), nombre: String(r.Nombre || r.Clave), descripcion: String(r.Descripcion || ''),
+             precioRegular: _precioV043_(r.Precio_regular), precioLanzamiento: _precioV043_(r.Precio_lanzamiento),
+             moneda: String(r.Moneda || 'ARS').toUpperCase(), periodo: String(r.Periodo || 'MENSUAL').toUpperCase(),
+             disponible: _esVerdadero_(r.Disponible), planesBase: String(r.Planes_base || '').split(',').map(_normalizarPlan_).filter(Boolean), fila: r._fila };
+  });
+  var por = {}; lista.forEach(function (c) { por[c.clave] = c; });
+  return { existe: !!h, lista: lista, porClave: por };
+}
+function _contratosDe_(prefijo) {
+  var h = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CONTRATOS_COMPLEMENTOS_VAO'), out = {};
+  _filasComo_(h, CONTRATOS_ENC_).forEach(function (r) {
+    if (_normalizarPrefijo_(r.Prefijo) !== prefijo) return;
+    out[String(r.Complemento).trim()] = { estado: String(r.Estado || '').toUpperCase(), desde: r.Desde, vence: r.Vence, precio: _precioV043_(r.Precio), fila: r._fila };
+  });
+  return out;
+}
+function _complementoVigenteV043_(c) {
+  if (!c || c.estado !== 'ACTIVO') return false;
+  if (!c.vence) return true;
+  var v = c.vence instanceof Date ? c.vence : new Date(c.vence); if (isNaN(v.getTime())) return true;
+  var hoy = new Date(); hoy.setHours(0, 0, 0, 0); return v.getTime() >= hoy.getTime();
+}
+function _complementoActivo_(prefijo, clave) { return _complementoVigenteV043_(_contratosDe_(prefijo)[clave]); }
+function _planesMigradosV043_() {
+  var pl = _leerPlanes_(); if (!pl.existe) return false;
+  // v043: migrado = columnas nuevas + catálogo de complementos (lo crea solo la migración; una planilla nueva trae las columnas pero no el catálogo)
+  return pl.encabezados.indexOf('extra_fiados_gestion') !== -1 && pl.encabezados.indexOf('extra_cobro_avanzado') !== -1 && !!SpreadsheetApp.getActiveSpreadsheet().getSheetByName('COMPLEMENTOS_VAO') &&
+    !!(pl.planes.PLUS && pl.planes.PLUS.activo && pl.planes.PLUS.modulos.extra_cotizador === true);   // v044.1: P3 PRO armado
+}
+function _cobroAvanzadoEfectivo_(prefijo) {
+  try { var ef = _modulosEfectivos_(prefijo, leerConfig(prefijo).config); return ef.modulos.extra_cobro_avanzado === true; } catch (e) { return false; }
+}
+function _registrarCambioPlanV043_(operador, prefijo, tipo, clave, anterior, nuevo, motivo) {
+  _hojaV043_('CAMBIOS_PLANES_VAO', CAMBIOS_PLANES_ENC_).appendRow([new Date(), String(operador || 'Administrador').slice(0, 60), prefijo || '(todos)', tipo, clave, String(anterior), String(nuevo), String(motivo || '').slice(0, 300)]);
+}
+function _validarAdminCambioV043_(data) {
+  if (!validarSesionAdmin(data.token || '')) return 'Sesión de administrador vencida. Volvé a entrar.';
+  if (!String(data.operador || '').trim()) return 'Indicá quién hace el cambio (operador). No se cambió nada.';
+  if (String(data.motivo || '').trim().length < 3) return 'Escribí el motivo del cambio. No se cambió nada.';
+  return null;
+}
+function _escribirConfigV043_(prefijo, clave, valor, nota) {
+  var h = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CONFIG_' + prefijo); if (!h) return null;
+  var d = h.getDataRange().getValues();
+  for (var i = 1; i < d.length; i++) if (String(d[i][0]).trim() === clave) { var ant = d[i][1]; h.getRange(i + 1, 2).setValue(valor); return { anterior: ant }; }
+  h.appendRow([clave, valor, nota || '']); return { anterior: '' };
+}
+
+// Estado de cada prestación de un comercio: catálogo / contratado / habilitado / suspendido.
+function _prestacionesV043_(prefijo, config) {
+  config = config || leerConfig(prefijo).config;
+  var ef = _modulosEfectivos_(prefijo, config), plan = ef.plan, contratos = _contratosDe_(prefijo);
+  return MODULOS_IMPLEMENTADOS_.map(function (m) {
+    var incluido = plan ? (plan.definidos[m.clave] === false ? null : !!plan.modulos[m.clave]) : null;
+    var esCompl = !!(plan && plan.complementos && plan.complementos[m.clave]);
+    var contratado = esCompl ? _complementoVigenteV043_(contratos[m.clave]) : (incluido === null ? _esVerdadero_(config[m.clave]) : incluido);
+    return { clave: m.clave, nombre: m.nombre, grupo: GRUPO_MODULO_[m.clave] || '',
+             catalogo: incluido === null ? 'SEGUN_CONFIG' : (incluido ? 'INCLUIDO' : (esCompl ? 'COMPLEMENTO' : 'NO_INCLUIDO')),
+             contratado: !!contratado, habilitado: ef.modulos[m.clave] === true, suspendido: _esVerdadero_(config['suspendido_' + m.clave]),
+             contrato: esCompl && contratos[m.clave] ? { estado: contratos[m.clave].estado, vence: contratos[m.clave].vence ? _fmtDia_(new Date(contratos[m.clave].vence)) : '' } : null };
+  });
+}
+
+// ── v046.8: recomendación de P3 PRO (SOLO LECTURA: no cambia plan, contratos ni pagos) ──
+// Costo actual  = precio real del plan actual + Σ complementos vigentes (precio acordado del contrato o, si está vacío, el del catálogo).
+// Costo con P3  = precio real de P3 + Σ complementos vigentes que P3 NO incluye (PLANES_VAO.PLUS ≠ TRUE), que el comercio conservaría.
+// «Precio real» = el que se cobraría en el próximo período (lanzamiento si el comercio tiene ese beneficio, si no el regular): _precioOrden_.
+// Se recomienda si costo actual ≥ costo con P3. Si falta un precio necesario, no se recomienda. «Ahora no» = CONFIG sugerencia_pro_hasta.
+var SUG_PRO_DIAS_V0468_ = 30;
+function _pesosV0468_(n) { return '$' + String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+function _sugerenciaProV0468_(prefijo, config, ctx) {
+  ctx = ctx || {};
+  try {
+    var codigo = _planDeNegocio_(prefijo);
+    if (codigo !== 'BASICO' && codigo !== 'PRO') return { mostrar: false, conviene: false, motivo: 'solo para P1 Esencial y P2 Gestión' };
+    var pl = _leerPlanes_(), planA = pl.planes[codigo], planP3 = pl.planes.PLUS;
+    if (!planA || !planP3 || !planP3.activo || planP3.contratable === false) return { mostrar: false, conviene: false, motivo: 'P3 PRO no se puede contratar' };
+    var per = _proximoPeriodoPago_(prefijo, codigo, ctx.periodos || _leerPeriodos_());
+    var pA = _precioOrden_(prefijo, codigo, planA, per.inicio), p3 = _precioOrden_(prefijo, 'PLUS', planP3, per.inicio);
+    if (!pA || !p3 || !(pA.importe > 0) || !(p3.importe > 0)) return { mostrar: false, conviene: false, motivo: 'falta el precio del plan actual o de P3 PRO' };
+    var cat = ctx.cat || _leerComplementos_(), cs = _contratosDe_(prefijo), detalle = [], falta = '';
+    var costoA = pA.importe, costoP3 = p3.importe;
+    Object.keys(cs).forEach(function (k) {
+      if (!_complementoVigenteV043_(cs[k])) return;
+      var nombre = cat.porClave[k] ? cat.porClave[k].nombre : k;
+      var precio = cs[k].precio !== null ? cs[k].precio : (cat.porClave[k] ? cat.porClave[k].precioRegular : null);
+      if (precio === null || precio === undefined) { falta = falta || nombre; return; }
+      var incluido = !!(planP3.modulos && planP3.modulos[k] === true);
+      costoA += precio; if (!incluido) costoP3 += precio;
+      detalle.push({ clave: k, nombre: nombre, precio: precio, origenPrecio: cs[k].precio !== null ? 'CONTRATO' : 'CATALOGO', incluidoEnP3: incluido });
+    });
+    if (falta) return { mostrar: false, conviene: false, motivo: 'falta el precio de ' + falta };
+    var conviene = costoA >= costoP3, dif = costoA - costoP3;
+    var hasta = _fechaValida_(config && config.sugerencia_pro_hasta), hoy = _diaSolo_(new Date());
+    var pospuesta = !!(hasta && _diaSolo_(hasta).getTime() > hoy.getTime());
+    return { mostrar: conviene && !pospuesta, conviene: conviene, pospuestaHasta: pospuesta ? _fmtDia_(hasta) : '',
+             costoActual: costoA, costoConP3: costoP3, diferencia: dif, igual: dif === 0,
+             planActual: planA.nombre, precioPlan: pA.importe, tipoPrecioPlan: pA.tipo, planP3: planP3.nombre, precioP3: p3.importe, tipoPrecioP3: p3.tipo,
+             complementos: detalle,
+             mensaje: !conviene ? '' : (dif === 0 ? 'Por el mismo precio puedes tener el plan PRO con todas sus funciones. ¿Quieres conocerlo?'
+                                                  : 'Con el plan PRO pagarías ' + _pesosV0468_(dif) + ' menos por mes y tendrías todas sus funciones. ¿Quieres conocerlo?') };
+  } catch (e) { return { mostrar: false, conviene: false, motivo: 'no se pudo calcular' }; }
+}
+// «Ahora no»: preferencia del comercio en su CONFIG (no toca plan, contratos ni pagos).
+function posponerSugerenciaProV0468(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  return _conCandado41_(function () {
+    if (!SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CONFIG_' + prefijo)) return { success: false, error: 'No se encontró el comercio. No se cambió nada.' };
+    var hasta = _sumarDias_(_diaSolo_(new Date()), SUG_PRO_DIAS_V0468_);
+    _escribirConfigV043_(prefijo, 'sugerencia_pro_hasta', hasta, 'recomendación de P3 PRO pospuesta por el comercio («Ahora no», v046.8)');
+    return { success: true, hasta: _fmtDia_(hasta), mensaje: 'Listo: no te lo volvemos a mostrar hasta el ' + _fmtDia_(hasta) + '.' };
+  }, 'No se pudo guardar. No se cambió nada: volvé a intentar.');
+}
+
+// ── Comercio: "Mi plan" (solo lectura) ──
+function getMiPlanV043(prefijo, data) {
+  var errS = _requiereSesionLectura_(prefijo, data.token || ''); if (errS) return { success: false, error: errS };
+  var config = leerConfig(prefijo).config, ef = _modulosEfectivos_(prefijo, config), vig = _obtenerVigenciaCliente_(prefijo) || {};
+  var pres = _prestacionesV043_(prefijo, config), cat = _leerComplementos_(), contratos = _contratosDe_(prefijo), total = ef.plan && ef.plan.precioRegular ? Number(ef.plan.precioRegular) : null;
+  var compl = Object.keys(contratos).filter(function (k) { return _complementoVigenteV043_(contratos[k]); }).map(function (k) {
+    var p = contratos[k].precio !== null ? contratos[k].precio : (cat.porClave[k] ? cat.porClave[k].precioRegular : null);
+    if (total !== null && p !== null) total += p;
+    return { clave: k, nombre: cat.porClave[k] ? cat.porClave[k].nombre : k, precio: p, vence: contratos[k].vence ? _fmtDia_(new Date(contratos[k].vence)) : '' };
+  });
+  var ep = _estadoPrueba_(prefijo);
+  return { success: true, plan: ef.codigoPlan, planNombre: ef.plan ? ef.plan.nombre : (ef.codigoPlan || 'Sin plan'),
+           estado: ep && ep.regularizada ? 'PRUEBA ' + ep.estado : (vig.vigente === false ? 'VENCIDO' : 'ACTIVO'),
+           vence: ep && ep.regularizada ? ep.venceTxt : (vig.fechaVence ? _fmtDia_(new Date(vig.fechaVence)) : ''),
+           prestaciones: pres.filter(function (p) { return p.habilitado; }).map(function (p) { return { nombre: p.nombre, grupo: p.grupo }; }),
+           suspendidas: pres.filter(function (p) { return p.contratado && p.suspendido; }).map(function (p) { return p.nombre; }),
+           complementos: compl, totalMensual: total,
+           sugerenciaPRO: _sugerenciaProV0468_(prefijo, config),   // v046.8: recomendación de P3 PRO (solo lectura)
+           planesP1P2P3: _planesMigradosV043_(), pagoEnLinea: (function () { try { return _mpEnLinea_(); } catch (e) { return false; } })() };   // v044: «Mi plan» coherente; sin pago en línea = pedido a VAO
+}
+
+// ── Público: catálogo para planes.html (todo sale de PLANES_VAO y COMPLEMENTOS_VAO) ──
+function _catalogoPublicoV043_() {
+  var cat = _leerComplementos_(), pl = _leerPlanes_();
+  return {
+    grupos: _nombresGrupoV0461_(),   // v046.1: nombres desde PLANES_VAO
+    tarjetas: _tarjetasPublicasV0461_(),   // v046.1: tarjetas por tarea (TARJETAS_VAO)
+    modulos: MODULOS_IMPLEMENTADOS_.map(function (m) { return { clave: m.clave, nombre: m.nombre, grupo: GRUPO_MODULO_[m.clave] || '' }; }),
+    paquetePRO: COMPLEMENTOS_P3_.filter(function (c) { return c.paquete === 'PRO'; }).map(function (c) { return { clave: c.clave, nombre: c.nombre, icono: c.icono, descripcion: c.descripcion }; }),   // v044.1
+    apps: _appsV0441_(null),   // v044.1: matriz central de aplicaciones
+    complementos: cat.lista.filter(function (c) { return c.disponible && CLAVES_PRO_.indexOf(c.clave) === -1 && CLAVES_P2X_.indexOf(c.clave) === -1; })   /* v045.2: el Cotizador es de P2, no opcional */.map(function (c) {
+      return { clave: c.clave, nombre: c.nombre, descripcion: c.descripcion, precioRegular: c.precioRegular, precioLanzamiento: c.precioLanzamiento,
+               incluidoEnP3: !!(pl.planes.PLUS && pl.planes.PLUS.modulos && pl.planes.PLUS.modulos[c.clave] === true),   // v046.8: para la recomendación de P3 en planes.html
+               moneda: c.moneda, periodo: c.periodo, planesBase: c.planesBase.filter(function (b) { return pl.planes[b] && pl.planes[b].activo; }) };
+    }),
+    migrado: _planesMigradosV043_()
+  };
+}
+
+// ── Público: lo que eligió en planes.html queda anotado junto a su solicitud de prueba ──
+function registrarInteresPlanV043(data) {
+  var id = String(data.solicitudId || '').trim();
+  if (!/^[0-9a-f-]{36}$/.test(id)) return { error: 'No se pudo anotar la elección. Igual podés seguir con tu prueba.' };
+  var sol = _buscarSolicitud_(id); if (!sol) return { error: 'No se pudo anotar la elección. Igual podés seguir con tu prueba.' };
+  var plan = _normalizarPlan_(data.plan), pl = _leerPlanes_(), p = pl.planes[plan];
+  if (['BASICO', 'PRO', 'PLUS'].indexOf(plan) === -1 || !p || !p.activo) return { error: 'Plan no disponible.' };   // v044.1: P3 PRO
+  var cat = _leerComplementos_(), comp = (Array.isArray(data.complementos) ? data.complementos : []).map(String).filter(function (k, i, a) { return a.indexOf(k) === i; });
+  for (var i = 0; i < comp.length; i++) { var c = cat.porClave[comp[i]]; if (!c || !c.disponible || c.planesBase.indexOf(plan) === -1) return { error: 'Complemento no disponible para ese plan.' }; }
+  var total = p.precioRegular === null ? null : Number(p.precioRegular);
+  comp.forEach(function (k) { var pr = cat.porClave[k].precioRegular; total = (total === null || pr === null) ? null : total + pr; });
+  return _conCandado41_(function () {
+    var h = _hojaV043_('INTERESES_VAO', INTERESES_ENC_), filas = _filasComo_(h, INTERESES_ENC_), ya = filas.filter(function (r) { return String(r.Solicitud_id) === id; })[0];
+    var fila = [ya ? ya.Fecha : new Date(), id, sol.Comercio || '', sol.Correo || '', plan, comp.join(','), total === null ? '' : total, 'PENDIENTE', new Date()];
+    if (ya) h.getRange(ya._fila, 1, 1, fila.length).setValues([fila]); else h.appendRow(fila);
+    return { success: true, mensaje: 'Anotamos tu elección: ' + p.nombre + (comp.length ? ' + ' + comp.map(function (k) { return cat.porClave[k].nombre; }).join(' + ') : '') + '. Se activa cuando VAO Sistemas confirme tu pago, al terminar la prueba.' };
+  }, 'No se pudo anotar la elección. Igual podés seguir con tu prueba.');
+}
+
+// ── Admin: panel PLANES Y CONTRATACIONES (solo lectura) ──
+function getPlanesContratacionesV043(data) {
+  if (!validarSesionAdmin(data.token || '')) return { error: 'Sesión de administrador vencida. Volvé a entrar.' };
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), hV = ss.getSheetByName('VENDEDORES'), pl = _leerPlanes_(), cat = _leerComplementos_();
+  var comercios = [], ctxSug = { cat: cat, periodos: (function () { try { return _leerPeriodos_(); } catch (e) { return []; } })() };   // v046.8
+  (hV ? hV.getDataRange().getValues().slice(1) : []).forEach(function (r) {
+    var p = _normalizarPrefijo_(r[0]); if (!p || !ss.getSheetByName('CONFIG_' + p)) return;
+    var config; try { config = leerConfig(p).config; } catch (e) { return; }
+    var codigo = _planDeNegocio_(p), plan = pl.planes[codigo], vig = _obtenerVigenciaCliente_(p) || {}, ep = _estadoPrueba_(p), info = obtenerInfoCliente(p) || {};
+    comercios.push({ prefijo: p, nombre: String(r[1] || ''), plan: codigo, planNombre: plan ? plan.nombre : (codigo || 'Sin plan'),
+      estado: info.activo === false ? 'SUSPENDIDO' : (ep && ep.regularizada ? 'PRUEBA_' + ep.estado : (vig.vigente === false ? 'VENCIDO' : 'ACTIVO')),
+      vence: ep && ep.regularizada ? ep.venceTxt : (vig.fechaVence ? _fmtDia_(new Date(vig.fechaVence)) : ''),
+      prestaciones: _prestacionesV043_(p, config), incompatibles: _incompatiblesV0441_(p, plan, config),   // v044.1
+      sugerenciaPRO: _sugerenciaProV0468_(p, config, ctxSug) });   // v046.8: le conviene P3 PRO (solo lectura)
+  });
+  var intereses = _filasComo_(ss.getSheetByName('INTERESES_VAO'), INTERESES_ENC_).filter(function (r) { return r.Estado === 'PENDIENTE'; })
+    .map(function (r) { return { fecha: r.Fecha instanceof Date ? _fmtDia_(r.Fecha) : String(r.Fecha), comercio: r.Comercio, correo: r.Correo, plan: r.Plan, complementos: r.Complementos, total: r.Total_mensual }; });
+  return { success: true, migrado: _planesMigradosV043_(), grupos: NOMBRES_GRUPO_,
+           planes: pl.existe ? ['BASICO', 'PRO', 'PLUS', 'PRUEBA', 'PERSONALIZADO'].filter(function (c) { return pl.planes[c]; }).map(function (c) { var x = pl.planes[c];
+             return { codigo: c, nombre: x.nombre, activo: x.activo, contratable: x.contratable !== false, visible: x.visible !== false, precioRegular: x.precioRegular, precioLanzamiento: x.precioLanzamiento,
+                      modulos: MODULOS_IMPLEMENTADOS_.map(function (m) { return { clave: m.clave, valor: !x.definidos[m.clave] ? 'SIN DEFINIR' : (x.complementos && x.complementos[m.clave] ? 'COMPLEMENTO' : (x.modulos[m.clave] ? 'TRUE' : 'FALSE')) }; }) }; }) : [],
+           complementos: cat.lista.map(function (c) { var x = COMPLEMENTOS_P3_.filter(function (k) { return k.clave === c.clave; })[0]; c.paquete = x ? x.paquete : 'OPCIONAL'; return c; }),
+           apps: _appsV0441_(null), comercios: comercios, intereses: intereses };   // v044.1
+}
+
+// ── Admin: suspender / reactivar una prestación de un comercio (TRUE/FALSE), con motivo ──
+function setPrestacionV043(data) {
+  var e = _validarAdminCambioV043_(data); if (e) return { error: e };
+  var prefijo = _normalizarPrefijo_(data.prefijo), clave = String(data.clave || '');
+  if (!_esModuloImplementado_(clave)) return { error: 'Prestación desconocida. No se cambió nada.' };
+  var suspender = data.suspender === true;
+  return _conCandado41_(function () {
+    if (!SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CONFIG_' + prefijo)) return { error: 'No se encontró el comercio ' + prefijo + '. No se cambió nada.' };
+    var w = _escribirConfigV043_(prefijo, 'suspendido_' + clave, suspender ? 'TRUE' : 'FALSE', 'suspensión temporal de la prestación (v043)');
+    _registrarCambioPlanV043_(data.operador, prefijo, 'PRESTACION', clave, _esVerdadero_(w.anterior) ? 'SUSPENDIDA' : 'HABILITADA', suspender ? 'SUSPENDIDA' : 'HABILITADA', data.motivo);
+    var nom = (MODULOS_IMPLEMENTADOS_.filter(function (m) { return m.clave === clave; })[0] || {}).nombre || clave;
+    return { success: true, mensaje: nom + (suspender ? ' quedó SUSPENDIDA para ' + prefijo + '. Los datos no se tocan; se vuelve a habilitar desde acá.' : ' quedó HABILITADA otra vez para ' + prefijo + ' (si el plan o un complemento la incluye).') };
+  });
+}
+
+// ── Admin: alta o baja de un complemento P3 de un comercio ──
+function contratarComplementoV043(data) {
+  var e = _validarAdminCambioV043_(data); if (e) return { error: e };
+  var prefijo = _normalizarPrefijo_(data.prefijo), clave = String(data.clave || ''), accion = String(data.accion || '').toUpperCase();
+  if (['ALTA', 'BAJA'].indexOf(accion) === -1) return { error: 'Acción no reconocida. No se cambió nada.' };
+  var cat = _leerComplementos_(), c = cat.porClave[clave];
+  if (!c) return { error: 'Ese complemento no está en el catálogo. No se cambió nada.' };
+  var vence = '';
+  if (data.vence) { var v = new Date(String(data.vence) + 'T12:00:00'); if (isNaN(v.getTime())) return { error: 'La fecha de vencimiento no es válida. No se cambió nada.' }; vence = v; }
+  var precio = data.precio === '' || data.precio == null ? '' : Number(data.precio);
+  if (precio !== '' && !(precio >= 0 && precio < 100000000)) return { error: 'El precio no es válido. No se cambió nada.' };
+  return _conCandado41_(function () {
+    if (!SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CONFIG_' + prefijo)) return { error: 'No se encontró el comercio ' + prefijo + '. No se cambió nada.' };
+    var codigo = _planDeNegocio_(prefijo), plan = _leerPlanes_().planes[codigo];
+    if (accion === 'ALTA') {
+      if (!c.disponible) return { error: c.nombre + ' no está disponible para contratar. No se cambió nada.' };
+      if (plan && plan.modulos[clave]) return { error: 'El plan ' + plan.nombre + ' ya incluye ' + c.nombre + ': no hace falta contratarlo aparte. No se cambió nada.' };
+      if (plan && !(plan.complementos && plan.complementos[clave]) && !(codigo === 'PRUEBA' && CLAVES_OPC_.indexOf(clave) !== -1))
+        return { error: c.nombre + (CLAVES_PRO_.indexOf(clave) !== -1 ? ' es parte del paquete P3 PRO: para tenerlo, el comercio pasa a P3 PRO (se registra con el pago).' : CLAVES_P2X_.indexOf(clave) !== -1 ? ' es parte de P2 Gestión: para tenerlo, el comercio pasa a P2 Gestión o P3 PRO (se registra con el pago).' : ' no se puede sumar al plan ' + plan.nombre + '.') + ' No se cambió nada.' };   // v044.1
+      if (clave === 'extra_cobro_avanzado' && _migracionPendiente41_(prefijo)) return { error: 'Primero pasá los fiados de ' + prefijo + ' al libro (menú de la planilla, opción 3). No se cambió nada.' };
+    }
+    var h = _hojaV043_('CONTRATOS_COMPLEMENTOS_VAO', CONTRATOS_ENC_), actual = _contratosDe_(prefijo)[clave];
+    var fila = [prefijo, clave, accion === 'ALTA' ? 'ACTIVO' : 'BAJA', actual && actual.desde && accion === 'ALTA' && actual.estado === 'ACTIVO' ? actual.desde : new Date(), vence,
+                precio === '' ? (actual && actual.precio !== null && accion === 'ALTA' ? actual.precio : '') : precio, c.moneda, 'ADMIN', new Date(), String(data.motivo).slice(0, 200)];
+    if (actual) h.getRange(actual.fila, 1, 1, fila.length).setValues([fila]); else h.appendRow(fila);
+    _escribirConfigV043_(prefijo, clave, accion === 'ALTA' ? 'TRUE' : 'FALSE', c.nombre + ' (complemento v043)');
+    _registrarCambioPlanV043_(data.operador, prefijo, 'COMPLEMENTO', clave, actual ? actual.estado : 'SIN CONTRATAR', accion === 'ALTA' ? 'ACTIVO' + (vence ? ' hasta ' + _fmtDia_(vence) : '') : 'BAJA', data.motivo);
+    return { success: true, mensaje: accion === 'ALTA' ? c.nombre + ' contratado para ' + prefijo + (vence ? ' hasta el ' + _fmtDia_(vence) : '') + '. Aparece en el POS al volver a entrar.'
+                                                     : c.nombre + ' dado de baja para ' + prefijo + '. Los cobros ya registrados no se tocan.' };
+  });
+}
+
+// ── v047.0: EXTRAS POR COMERCIO (Admin → 🧩 Plan del comercio) ──
+// Un interruptor por complemento OPCIONAL (Recetas, Raspadita): prende o apaga SOLO para ese comercio. No toca PLANES_VAO ni a otros comercios.
+// El cobro avanzado no va: desde v045.8 es para todos los planes y solo Admin lo suspende.
+var NO_EXTRA_V0470_ = ['extra_cobro_avanzado'];
+function _esExtraV0470_(c) { return c.paquete === 'OPCIONAL' && NO_EXTRA_V0470_.indexOf(c.clave) === -1 && _esModuloImplementado_(c.clave); }
+function extrasComercioV0470(data) {
+  data = data || {};
+  if (!validarSesionAdmin(data.token || '')) return { error: 'Sesión de administrador vencida. Volvé a entrar.' };
+  var prefijo = _normalizarPrefijo_(data.prefijo);
+  if (!prefijo || !SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CONFIG_' + prefijo)) return { error: 'No se encontró el comercio ' + (prefijo || '') + '.' };
+  var ef = _modulosEfectivos_(prefijo, leerConfig(prefijo).config), cs = _contratosDe_(prefijo), interno = _esInternoV0443_(prefijo);
+  var extras = COMPLEMENTOS_P3_.filter(_esExtraV0470_).map(function (c) {
+    var ct = cs[c.clave], incl = !!(ef.plan && ef.plan.modulos[c.clave]);
+    return { clave: c.clave, nombre: c.nombre, icono: c.icono, incluidoPlan: incl, interno: interno && !incl,
+             encendido: ef.modulos[c.clave] === true, contratado: _complementoVigenteV043_(ct),
+             vence: ct && ct.vence ? _fmtDia_(ct.vence instanceof Date ? ct.vence : new Date(ct.vence)) : '' };
+  });
+  return { success: true, prefijo: prefijo, plan: ef.codigoPlan, planNombre: ef.plan ? ef.plan.nombre : ef.codigoPlan, extras: extras };
+}
+function setExtraComercioV0470(data) {
+  data = data || {};
+  if (!validarSesionAdmin(data.token || '')) return { error: 'Sesión de administrador vencida. Volvé a entrar.' };
+  var prefijo = _normalizarPrefijo_(data.prefijo), clave = String(data.clave || ''), encender = data.encender === true || data.encender === 'true';
+  var def = COMPLEMENTOS_P3_.filter(function (c) { return c.clave === clave && _esExtraV0470_(c); })[0];
+  if (!def) return { error: 'Ese extra no se maneja por comercio. No se cambió nada.' };
+  var vence = '';
+  if (encender && data.vence) { var v = new Date(String(data.vence) + 'T12:00:00'); if (isNaN(v.getTime())) return { error: 'La fecha no es válida. No se cambió nada.' }; vence = v; }
+  return _conCandado41_(function () {
+    if (!SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CONFIG_' + prefijo)) return { error: 'No se encontró el comercio ' + prefijo + '. No se cambió nada.' };
+    var plan = _leerPlanes_().planes[_planDeNegocio_(prefijo)];
+    if (plan && plan.modulos[clave]) return { error: def.nombre + ' ya viene incluido en el plan ' + plan.nombre + ' (lo tienen todos sus comercios). Para que sea solo de algunos, sacalo de ese plan en 🧩 Planes. No se cambió nada.' };
+    // catálogo: si falta la fila del complemento, se agrega (la misma que crea la migración de planes)
+    if (!_leerComplementos_().porClave[clave]) {
+      var hc = _hojaV043_('COMPLEMENTOS_VAO', COMPLEMENTOS_ENC_);
+      COMPLEMENTOS_INICIALES_.filter(function (r) { return r[0] === clave; }).forEach(function (r) { hc.appendRow(r); });
+    }
+    var h = _hojaV043_('CONTRATOS_COMPLEMENTOS_VAO', CONTRATOS_ENC_), actual = _contratosDe_(prefijo)[clave];
+    var antes = actual ? actual.estado : 'SIN CONTRATAR';
+    if (!encender && !actual) { _escribirConfigV043_(prefijo, clave, 'FALSE', def.nombre + ' (extra por comercio v047.0)'); return { success: true, mensaje: def.nombre + ' ya estaba apagado para ' + prefijo + '.' }; }
+    var fila = [prefijo, clave, encender ? 'ACTIVO' : 'BAJA', actual && actual.desde && encender && actual.estado === 'ACTIVO' ? actual.desde : new Date(), vence,
+                actual && actual.precio !== null && actual.precio !== undefined ? actual.precio : '', 'ARS', 'ADMIN', new Date(), String(data.motivo || 'Extras del comercio (Admin)').slice(0, 200)];
+    if (actual) h.getRange(actual.fila, 1, 1, fila.length).setValues([fila]); else h.appendRow(fila);
+    _escribirConfigV043_(prefijo, clave, encender ? 'TRUE' : 'FALSE', def.nombre + ' (extra por comercio v047.0)');
+    _registrarCambioPlanV043_(String(data.operador || '').trim() || 'Administrador', prefijo, 'EXTRA', clave, antes, encender ? 'ACTIVO' + (vence ? ' hasta ' + _fmtDia_(vence) : '') : 'BAJA', String(data.motivo || 'Extras del comercio (Admin)'));
+    return { success: true, mensaje: encender ? def.icono + ' ' + def.nombre + ' prendido para ' + prefijo + (vence ? ' hasta el ' + _fmtDia_(vence) : '') + '. Aparece en su POS al volver a entrar.'
+                                              : def.icono + ' ' + def.nombre + ' apagado para ' + prefijo + '. No se borró nada de lo que cargó.' };
+  });
+}
+
+// ── Admin: precio y disponibilidad de un complemento (catálogo) ──
+function guardarComplementoV043(data) {
+  var e = _validarAdminCambioV043_(data); if (e) return { error: e };
+  var cat = _leerComplementos_(), c = cat.porClave[String(data.clave || '')];
+  if (!c) return { error: 'Ese complemento no está en el catálogo. No se cambió nada.' };
+  var reg = data.precioRegular === '' || data.precioRegular == null ? '' : Number(data.precioRegular), lan = data.precioLanzamiento === '' || data.precioLanzamiento == null ? '' : Number(data.precioLanzamiento);
+  if ((reg !== '' && !(Math.round(reg) === reg && reg >= 0 && reg < 100000000)) || (lan !== '' && !(Math.round(lan) === lan && lan >= 0 && lan < 100000000))) return { error: 'Los precios van en pesos enteros, sin puntos ni signos. No se cambió nada.' };
+  if (reg !== '' && lan !== '' && lan > reg) return { error: 'El precio de lanzamiento no puede ser mayor que el regular. No se cambió nada.' };
+  var disp = data.disponible === undefined ? c.disponible : data.disponible === true;
+  return _conCandado41_(function () {
+    var h = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('COMPLEMENTOS_VAO'), cab = h.getRange(1, 1, 1, h.getLastColumn()).getValues()[0].map(function (x) { return String(x).trim(); });
+    var antes = [c.precioRegular, c.precioLanzamiento, c.disponible].join(' / ');
+    h.getRange(c.fila, cab.indexOf('Precio_regular') + 1).setValue(reg);
+    h.getRange(c.fila, cab.indexOf('Precio_lanzamiento') + 1).setValue(lan);
+    h.getRange(c.fila, cab.indexOf('Disponible') + 1).setValue(disp ? 'TRUE' : 'FALSE');
+    _registrarCambioPlanV043_(data.operador, '', 'PRECIO_COMPLEMENTO', c.clave, antes, [reg === '' ? null : reg, lan === '' ? null : lan, disp].join(' / '), data.motivo);
+    try { _limpiarCachePublica_(); } catch (e2) {}
+    return { success: true, mensaje: c.nombre + ': precio ' + (reg === '' ? 'sin definir' : '$' + reg) + (lan !== '' ? ' (lanzamiento $' + lan + ')' : '') + ', ' + (disp ? 'disponible' : 'no disponible') + '. Afecta solo contrataciones nuevas.' };
+  });
+}
+
+// ── Admin: historial de cambios de planes, prestaciones y complementos ──
+function getHistorialPlanesV043(data) {
+  if (!validarSesionAdmin(data.token || '')) return { error: 'Sesión de administrador vencida. Volvé a entrar.' };
+  var pref = _normalizarPrefijo_(data.prefijo || '');
+  var filas = _filasComo_(SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CAMBIOS_PLANES_VAO'), CAMBIOS_PLANES_ENC_)
+    .filter(function (r) { return !pref || r.Comercio === pref || r.Comercio === '(todos)'; }).reverse().slice(0, 200)
+    .map(function (r) { return { fecha: r.Fecha instanceof Date ? Utilities.formatDate(r.Fecha, Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm') : String(r.Fecha), operador: r.Operador, comercio: r.Comercio, tipo: r.Tipo, clave: r.Clave, anterior: r.Anterior, nuevo: r.Nuevo, motivo: r.Motivo }; });
+  return { success: true, cambios: filas };
+}
+
+// ── Migración de PLANES_VAO a P1/P2/P3 (vista previa → confirmación; se puede repetir) ──
+function _planMigracionPlanesV043_() {
+  var pl = _leerPlanes_(); if (!pl.existe) return { error: 'Todavía no hay PLANES_VAO: inicializá los planes primero (🧩 Planes).' };
+  var cambios = [], enc = pl.encabezados.slice(), d = pl.hoja.getDataRange().getValues();
+  ['extra_fiados_gestion'].concat(CLAVES_P3_).forEach(function (k) { if (enc.indexOf(k) === -1) { cambios.push({ tipo: 'columna', col: k }); enc.push(k); } });   // v044: todas las columnas P3
+  var celda = function (plan, col, valor, siVacia) {
+    var p = pl.planes[plan]; if (!p) return;
+    var j = enc.indexOf(col), actual = j < d[p.fila - 1].length && j !== -1 ? d[p.fila - 1][j] : '';
+    if (j === -1) { cambios.push({ tipo: 'nota', texto: 'PLANES_VAO no tiene la columna ' + col + ' (se deja como está)' }); return; }
+    if (siVacia && String(actual).trim() !== '') return;
+    if (String(actual).trim().toUpperCase() !== String(valor).toUpperCase()) cambios.push({ tipo: 'celda', plan: plan, col: col, antes: actual, valor: valor });
+  };
+  Object.keys(MATRIZ_V043_).forEach(function (plan) {
+    var m = MATRIZ_V043_[plan]; if (!pl.planes[plan]) return;
+    if (m.nombre) celda(plan, 'Nombre', m.nombre, false);
+    Object.keys(m.modulos).forEach(function (k) { celda(plan, k, m.modulos[k], k !== 'extra_fiados_gestion' && CLAVES_P3_.indexOf(k) === -1 && plan !== 'BASICO' && plan !== 'PRO' && plan !== 'PLUS'); });
+    if (m.precio && enc.indexOf('Precio_regular') !== -1) celda(plan, 'Precio_regular', m.precio, false);   // v044.1: precios del Manual Maestro (se ven en la vista previa)
+    if ((plan === 'BASICO' || plan === 'PRO' || plan === 'PLUS') && enc.indexOf('Precio_lanzamiento') !== -1) celda(plan, 'Precio_lanzamiento', '', false);   // v044.2: decisión del dueño (06/11): sin oferta de lanzamiento; solo $28.000 / $35.000 / $50.000
+    if (m.activo) celda(plan, 'Activo', m.activo, false);
+    if (m.visible && enc.indexOf('Visible_en_planes') !== -1) celda(plan, 'Visible_en_planes', m.visible, false);
+    if (m.contratable && enc.indexOf('Contratable') !== -1) celda(plan, 'Contratable', m.contratable, false);
+  });
+  if (pl.planes.PLUS && pl.planes.PRO) celda('PLUS', 'Dias_vigencia', pl.planes.PRO.diasRaw == null ? '' : pl.planes.PRO.diasRaw, true);   // v044.1 · v044.2: igual que P2 (vacío = sin vencimiento propio; la vigencia la da el pago)
+  if (pl.planes.PLUS && pl.planes.PRO) celda('PLUS', 'Dias_tolerancia', pl.planes.PRO.toleranciaRaw === '' || pl.planes.PRO.toleranciaRaw == null ? 0 : pl.planes.PRO.toleranciaRaw, true);
+  var prV0442 = null; try { prV0442 = _leerPromo_(); } catch (e) {}   // v044.2: la oferta de lanzamiento se pausa (se puede volver a activar en 🧩 Planes)
+  if (prV0442 && prV0442.estado === 'ACTIVA') {
+    cambios.push({ tipo: 'promo', texto: 'Oferta de lanzamiento: ACTIVA → PAUSADA (los planes se muestran solo con su precio; se puede volver a activar en 🧩 Planes)' });
+    var confV0442 = 0; try { confV0442 = _cuposConfirmados_(prV0442.id); } catch (e) {}
+    if (confV0442 > 0) cambios.push({ tipo: 'nota', texto: 'Hay ' + confV0442 + ' lugar(es) de la oferta ya confirmados: al borrar el precio de lanzamiento, esos comercios pasan a pagar el precio regular en su próximo período.' });
+  }
+  if (!pl.planes.PLUS) cambios.push({ tipo: 'filaPLUS', texto: 'PLANES_VAO: agregar la fila del plan P3 PRO (código PLUS)' });
+  if (enc.indexOf('Visible_en_planes') === -1) cambios.push({ tipo: 'nota', texto: 'PLANES_VAO todavía no tiene precios preparados: cuando los prepares (🧩 Planes → Preparar precios), volvé a usar «Pasar los planes a P1/P2/P3» para que PLUS y «Armá tu plan» no aparezcan como tarjetas.' });
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss.getSheetByName('COMPLEMENTOS_VAO')) cambios.push({ tipo: 'hoja', nombre: 'COMPLEMENTOS_VAO', texto: 'Crear el catálogo COMPLEMENTOS_VAO: paquete P3 PRO y complementos opcionales (' + COMPLEMENTOS_P3_.length + ', disponibles, precio a definir en Admin)' });
+  else {   // v044: complementos que todavía no están en el catálogo (se agregan al final; los que ya están no se tocan)
+    var yaCat = _leerComplementos_().porClave;
+    COMPLEMENTOS_P3_.forEach(function (c) { if (!yaCat[c.clave]) cambios.push({ tipo: 'catalogo', clave: c.clave, texto: 'COMPLEMENTOS_VAO: agregar «' + c.nombre + '» (disponible, precio a definir)' });
+      else if (yaCat[c.clave].planesBase.join(',') !== PLANES_BASE_V0441_(c)) cambios.push({ tipo: 'catalogoBase', clave: c.clave, fila: yaCat[c.clave].fila, valor: PLANES_BASE_V0441_(c),
+        texto: 'COMPLEMENTOS_VAO · ' + c.nombre + ': «' + yaCat[c.clave].planesBase.join(',') + '» → «' + PLANES_BASE_V0441_(c) + '»' + (c.paquete === 'PRO' ? ' (pasa al paquete P3 PRO)' : c.paquete === 'P2' ? ' (incluido en P2 Gestión y P3 PRO)' : ' (complemento opcional)') }); });   // v044.1
+  }
+  // Impacto en comercios existentes (se informa, no se esconde)
+  var impacto = [], hV = ss.getSheetByName('VENDEDORES');
+  (hV ? hV.getDataRange().getValues().slice(1) : []).forEach(function (r) {
+    var p = _normalizarPrefijo_(r[0]); if (!p) return;
+    var codigo = _planDeNegocio_(p), m = MATRIZ_V043_[codigo]; if (!m) return;
+    var cfg = {}; try { cfg = leerConfig(p).config; } catch (e) { return; }
+    var pierde = [], cobro = _esVerdadero_(cfg.extra_cobro_avanzado);
+    if (m.modulos.extra_fiados_gestion === 'FALSE' && _esVerdadero_(cfg.extra_fiados)) pierde.push('Gestión completa de fiados (abonos parciales, ficha, cobros recientes, anulaciones): en P1 queda Fiado sencillo (fiar y cobrar la compra completa)');
+    COMPLEMENTOS_P3_.forEach(function (c) {   // v044: cada complemento que hoy estaba prendido en CONFIG pasa a necesitar contratación
+      if (_esVerdadero_(cfg[c.clave]) && m.modulos[c.clave] === 'COMPLEMENTO' && !_complementoActivo_(p, c.clave))
+        pierde.push(c.nombre + ': estaba prendido; pasa a ser complemento opcional y hay que registrarlo como contratado (Admin → Planes y contrataciones) para que siga');
+      if ((_esVerdadero_(cfg[c.clave]) || _complementoActivo_(p, c.clave)) && m.modulos[c.clave] === 'FALSE')   // v044.1 · v045.2: dice a qué plan pertenece
+        pierde.push(c.nombre + (c.paquete === 'P2' ? ': es de P2 Gestión; para usarlo, el comercio tiene que pasar a P2 Gestión o P3 PRO (se registra con el pago)' : ': pasa al paquete P3 PRO; para seguir usándolo, el comercio tiene que pasar a P3 PRO (se registra con el pago)'));
+    });
+    if (pierde.length) impacto.push({ prefijo: p, plan: codigo, cambios: pierde });
+    CLAVES_P2X_.forEach(function (k) {   // v045.2: el plan ahora lo incluye pero el interruptor del comercio quedó apagado (por ejemplo, de un cambio de plan anterior)
+      if (m.modulos[k] === 'TRUE' && (k in cfg) && !_esVerdadero_(cfg[k]))
+        cambios.push({ tipo: 'configP2', prefijo: p, clave: k, texto: 'CONFIG_' + p + ' · ' + k + ': apagado → TRUE (' + (NOMBRES_GRUPO_[GRUPO_MODULO_[k]] || '') + ' lo incluye; ' + codigo + ')' });
+    });
+  });
+  var notas = cambios.filter(function (c) { return c.tipo === 'nota'; }).map(function (c) { return c.texto; });
+  cambios = cambios.filter(function (c) { return c.tipo !== 'nota'; });
+  return { cambios: cambios, notas: notas, impacto: impacto, firma: _firma_(['v043', cambios]) };
+}
+function migrarPlanesV043(data) {
+  data = data || {};
+  var err = _guardaEntornoV041_(); if (err) return { error: err };
+  if (data.token !== undefined && !validarSesionAdmin(data.token || '')) return { error: 'Sesión de administrador vencida. Volvé a entrar.' };
+  var p = _planMigracionPlanesV043_(); if (p.error) return p;
+  var describir = function (c) {
+    if (c.tipo === 'columna') return 'PLANES_VAO: agregar la columna ' + c.col + ' (al final)';
+    if (c.tipo === 'celda') return 'PLANES_VAO · ' + c.plan + ' · ' + c.col + ': «' + c.antes + '» → «' + c.valor + '»';
+    if (c.tipo === 'hoja' || c.tipo === 'filaPLUS' || c.tipo === 'catalogoBase') return c.texto;
+    return c.texto;
+  };
+  if (data.confirmar !== true) return { success: true, vistaPrevia: true, cambios: p.cambios.map(describir), impacto: p.impacto, avisos: p.notas, firma: p.firma,
+    mensaje: p.cambios.length ? 'Vista previa: no se cambió nada.' : 'Los planes ya están en P1 / P2 / P3 PRO. No hace falta nada.' };
+  if (data.firma && data.firma !== p.firma) return { error: 'PLANES_VAO cambió desde la vista previa: volvé a revisarla.' };
+  return _conCandado41_(function () {
+    _cachePlanes_ = null;
+    var q = _planMigracionPlanesV043_(); if (q.error) return q;
+    var pl = _leerPlanes_(), h = pl.hoja, enc = pl.encabezados.slice();
+    q.cambios.forEach(function (c) { if (c.tipo === 'columna') { enc.push(c.col); h.getRange(1, enc.length).setValue(c.col); } });
+    if (q.cambios.some(function (c) { return c.tipo === 'filaPLUS'; })) {   // v044.1: crea la fila de P3 PRO y vuelve a calcular las celdas
+      var fp = enc.map(function (x) { return x === 'Plan' ? 'PLUS' : ''; }); h.appendRow(fp); _cachePlanes_ = null;
+      q = _planMigracionPlanesV043_(); pl = _leerPlanes_(); h = pl.hoja; enc = pl.encabezados.slice();
+      q.cambios.forEach(function (c) { if (c.tipo === 'columna') { enc.push(c.col); h.getRange(1, enc.length).setValue(c.col); } });
+    }
+    q.cambios.forEach(function (c) { if (c.tipo === 'celda') h.getRange(pl.planes[c.plan].fila, enc.indexOf(c.col) + 1).setValue(c.valor); });
+    if (q.cambios.some(function (c) { return c.tipo === 'promo'; })) { var prq = _leerPromo_(); if (prq) prq.hoja.getRange(2, prq.encabezados.indexOf('Estado') + 1).setValue('PAUSADA'); }   // v044.2
+    var hcb = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('COMPLEMENTOS_VAO');
+    q.cambios.forEach(function (c) { if (c.tipo === 'catalogoBase' && hcb) hcb.getRange(c.fila, COMPLEMENTOS_ENC_.indexOf('Planes_base') + 1).setValue(c.valor); });   // v044.1
+    if (q.cambios.some(function (c) { return c.tipo === 'hoja'; })) {
+      var hc = _hojaV043_('COMPLEMENTOS_VAO', COMPLEMENTOS_ENC_);
+      if (hc.getLastRow() < 2) hc.getRange(2, 1, COMPLEMENTOS_INICIALES_.length, COMPLEMENTOS_ENC_.length).setValues(COMPLEMENTOS_INICIALES_);
+    }
+    var nuevosCat = q.cambios.filter(function (c) { return c.tipo === 'catalogo'; }).map(function (c) { return c.clave; });   // v044
+    if (nuevosCat.length) { var hc2 = _hojaV043_('COMPLEMENTOS_VAO', COMPLEMENTOS_ENC_);
+      COMPLEMENTOS_INICIALES_.filter(function (r) { return nuevosCat.indexOf(r[0]) !== -1; }).forEach(function (r) { hc2.appendRow(r); }); }
+    _hojaV043_('CONTRATOS_COMPLEMENTOS_VAO', CONTRATOS_ENC_);
+    q.cambios.forEach(function (c) { if (c.tipo === 'configP2') _escribirConfigV043_(c.prefijo, c.clave, 'TRUE', 'v045.2: incluido en su plan (P2 Gestión / P3 PRO / prueba)'); });   // v045.2
+    _registrarCambioPlanV043_(data.operador || 'menú de la planilla', '', 'MIGRACION_PLANES', 'PLANES_VAO', 'BÁSICO/PRO/PERSONALIZADO/PLUS', 'P1 Esencial/P2 Gestión/P3 PRO/Armá tu plan', (data.motivo ? String(data.motivo).slice(0, 200) + ' · ' : '') + q.cambios.length + ' cambio(s); impacto: ' + (q.impacto.map(function (i) { return i.prefijo; }).join(', ') || 'ninguno'));
+    _cachePlanes_ = null; try { _limpiarCachePublica_(); } catch (e) {}
+    return { success: true, aplicados: q.cambios.length, impacto: q.impacto,
+             mensaje: 'Planes activados: P1 Esencial / P2 Gestión / P3 PRO y complementos opcionales (' + q.cambios.length + ' cambio(s)). Ventas, pagos, fiados y abonos no se tocaron.' };
+  }, 'La migración de planes se interrumpió. No se perdió nada: volvé a ejecutarla (termina lo que falta).');
+}
+function v043MenuPlanes() {
+  var v = migrarPlanesV043({}); if (v.error) return _avisar41_('Planes P1/P2/P3', v);
+  if (!v.cambios.length) return _avisar41_('Planes P1/P2/P3', v.mensaje + (v.avisos && v.avisos.length ? '\n\n' + v.avisos.join('\n') : ''));
+  var txt = 'Cambios en PLANES_VAO:\n' + v.cambios.join('\n') + (v.avisos && v.avisos.length ? '\n\nAviso: ' + v.avisos.join('\n') : '') + (v.impacto.length ? '\n\nComercios que cambian de prestaciones:\n' + v.impacto.map(function (i) { return i.prefijo + ' (' + i.plan + '): ' + i.cambios.join(' · '); }).join('\n') : '\n\nNingún comercio pierde prestaciones.');
+  if (!_siNo41_('Planes P1/P2/P3 — vista previa (no se cambió nada)', txt.slice(0, 1700) + '\n\n¿Confirmás?')) return _avisar41_('Planes P1/P2/P3', 'No se cambió nada.');
+  _avisar41_('Planes P1/P2/P3', migrarPlanesV043({ confirmar: true, firma: v.firma, operador: 'menú de la planilla' }));
+}
+
+// Suma de los complementos vigentes de un comercio (para el aviso de importe al registrar un pago).
+function _precioComplementosV043_(prefijo) {
+  var cat = _leerComplementos_(), cs = _contratosDe_(prefijo), total = 0, det = [];
+  Object.keys(cs).forEach(function (k) {
+    if (!_complementoVigenteV043_(cs[k])) return;
+    var p = cs[k].precio !== null ? cs[k].precio : (cat.porClave[k] ? cat.porClave[k].precioRegular : null);
+    if (p !== null) { total += p; det.push((cat.porClave[k] ? cat.porClave[k].nombre : k) + ' $' + p); }
+  });
+  return { total: total, detalle: det.join(', ') };
+}
+
+// =====================================================================
+// v044 — COMPLEMENTOS P3 COMPLETOS Y ANULACIONES (SOLO STAGING)
+// Misión de finalización (06/11/2026). Cada complemento:
+//  · tiene su propio permiso (MODULO_POR_ACCION_) y lo valida el servidor;
+//  · reutiliza las hojas que ya existían (SALIDAS_XX, CAJA_MOVIMIENTOS_XX, PRESTAMOS_XX) y agrega solo las que faltaban;
+//  · nunca borra ni modifica un registro original: las anulaciones son filas nuevas (ANULACIONES_XX) con motivo y operador;
+//  · repetir la misma operación (mismo opId) no duplica nada.
+// =====================================================================
+var ENC44_ = {
+  PRESUPUESTOS: ['Id', 'Fecha', 'Cliente', 'Telefono', 'Items', 'Subtotal', 'Descuento', 'Total', 'ValidoHasta', 'Estado', 'Operador', 'Notas', 'OpId'],
+  PEDIDOS:      ['Id', 'Fecha', 'Proveedor', 'Items', 'TotalItems', 'TotalEstimado', 'Estado', 'Mensaje', 'Operador', 'OpId'],
+  JUEGO_PREMIOS: ['Id', 'Premio', 'ProductoId', 'Cantidad', 'Entregados', 'Peso', 'Activo', 'Actualizado', 'ProductoCodigo', 'ProductoNombre'],   // v046.3: +código y nombre del producto
+  JUEGO_JUGADAS: ['Codigo', 'Fecha', 'Modo', 'PremioId', 'Premio', 'Estado', 'Entregado', 'Operador', 'Notas', 'OpId'],
+  ANULACIONES:  ['Fecha', 'Tipo', 'Referencia', 'Motivo', 'Operador', 'Detalle', 'OpId', 'Estado', 'Plan'],   // v045.4: Estado y Plan al final (regla 11)
+  VOZ_LOG:      ['Fecha', 'Consulta', 'Tipo', 'Resultado', 'Error', 'Contexto']
+};
+var CATEGORIAS_EGRESO_ = ['PROVEEDORES', 'SERVICIOS', 'ALQUILER', 'SUELDOS', 'IMPUESTOS', 'COMPRAS', 'DEUDAS', 'RETIRO DEL DUEÑO', 'OTROS'];
+var MEDIOS_EGRESO_ = ['EFECTIVO', 'TRANSFERENCIA', 'DEBITO', 'QR_POSNET'];
+var MSG44_ = {
+  opId: 'Falta el número de operación. No se registró nada: actualizá la pantalla y volvé a intentar.',
+  operador: 'Escribí quién hace la operación. No se registró nada.',
+  motivo: 'Escribí el motivo (al menos 3 letras). No se registró nada.'
+};
+
+// ── utilidades ──
+function _hoja44_(prefijo, base, crear) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), n = base + '_' + prefijo, h = ss.getSheetByName(n);
+  if (!h && crear) { _crearHojaConEncabezado_(ss, n, ENC44_[base]); h = ss.getSheetByName(n); }
+  return h;
+}
+function _filas44_(h) { if (!h || h.getLastRow() < 2) return []; return h.getRange(2, 1, h.getLastRow() - 1, Math.max(h.getLastColumn(), 1)).getValues(); }
+function _tz44_() { return Session.getScriptTimeZone(); }
+function _aFecha44_(v) {
+  if (v instanceof Date) return v;
+  var s = String(v || '').trim(), m;
+  if ((m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(s))) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 12), +(m[5] || 0));
+  if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:\s+(\d{1,2}):(\d{2}))?/.exec(s))) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] || 12), +(m[5] || 0));
+  var d = new Date(s); return isNaN(d.getTime()) ? null : d;
+}
+function _dia44_(v) { var d = _aFecha44_(v); return d ? Utilities.formatDate(d, _tz44_(), 'yyyy-MM-dd') : ''; }
+function _ahora44_() { var d = new Date(); return { fecha: Utilities.formatDate(d, _tz44_(), 'yyyy-MM-dd'), hora: Utilities.formatDate(d, _tz44_(), 'HH:mm'), d: d }; }
+function _opIdValido44_(op) { return /^[A-Za-z0-9_-]{6,60}$/.test(String(op || '')); }
+function _operador44_(data, obligatorio) { var o = String(data.operador || '').trim().slice(0, 60); return o || (obligatorio ? '' : 'Comercio'); }
+function _norm44_(t) { return String(t || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/CM³/g, 'CC').replace(/[^A-Z0-9Ñ ]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+function _pesos44_(n) { return '$' + Number(Math.round(n)).toLocaleString('es-AR'); }
+function _inventario44_(prefijo) {
+  var d = getHojaInv(prefijo).getDataRange().getValues(), out = {};
+  for (var i = 1; i < d.length; i++) { var nom = String(d[i][1] || '').trim(); if (!nom) continue;
+    out[i + 1] = { id: i + 1, codigo: String(d[i][0] || ''), nombre: nom.toUpperCase(), stock: Number(d[i][2]) || 0, costo: Number(d[i][3]) || 0, precio: Number(d[i][4]) || 0, proveedor: String(d[i][5] || '').trim().toUpperCase(), categoria: String(d[i][6] || '').trim().toUpperCase() }; }
+  return out;
+}
+function _anulacionesDe44_(prefijo, tipo) {
+  // v045.4: solo las TERMINADAS. Estado vacío = fila de antes de v045.4 (se escribía al final: siempre terminada) o COMPLETADA.
+  // PENDIENTE (corte a mitad: se termina reintentando) y BLOQUEADA (revisión manual) no cuentan como anuladas.
+  var res = {}; _filas44_(_hoja44_(prefijo, 'ANULACIONES', false)).forEach(function (r) {
+    var est = String(r[7] || '').trim().toUpperCase();
+    if (String(r[1]) === tipo && (est === '' || est === 'COMPLETADA')) {
+      var ops = res[String(r[2])] ? res[String(r[2])].opIds : [], op = String(r[6] || '').trim();   // v046.4 (R1): opId de cada anulación terminada
+      if (op) ops.push(op);
+      res[String(r[2])] = { fecha: _dia44_(r[0]), motivo: r[3], operador: r[4], opIds: ops };
+    } });
+  return res;
+}
+// ── v045.4: anulaciones por etapas. La fila PENDIENTE (con el plan) se escribe ANTES de tocar nada; COMPLETADA al final. ──
+function _hojaAnulaciones45_(prefijo) {
+  var h = _hoja44_(prefijo, 'ANULACIONES', true), e = h.getRange(1, 8, 1, 2).getValues()[0];
+  if (!String(e[0] || '').trim() && !String(e[1] || '').trim()) h.getRange(1, 8, 1, 2).setValues([['Estado', 'Plan']]);
+  else if (String(e[0]).trim() !== 'Estado' || String(e[1]).trim() !== 'Plan') throw new Error('ANULACIONES_' + prefijo + ' tiene columnas inesperadas en H:I. No se tocó: revisión manual.');
+  return h;
+}
+function _anulacionEnCurso45_(prefijo, tipo, ref) {   // última fila PENDIENTE o BLOQUEADA de esa referencia (null si no hay)
+  var f = _filas44_(_hoja44_(prefijo, 'ANULACIONES', false)), out = null;
+  for (var i = 0; i < f.length; i++) {
+    var est = String(f[i][7] || '').trim().toUpperCase();
+    if (String(f[i][1]) === tipo && String(f[i][2]) === String(ref) && (est === 'PENDIENTE' || est === 'BLOQUEADA')) {
+      var plan = null; try { plan = JSON.parse(String(f[i][8] || '')); } catch (e) { plan = null; }
+      out = { fila: i + 2, estado: est, plan: plan, opId: String(f[i][6] || '') };
+    }
+  }
+  return out;
+}
+function _iniciarAnulacion45_(prefijo, tipo, ref, motivo, operador, detalle, opId, plan) {
+  var h = _hojaAnulaciones45_(prefijo);
+  h.appendRow([new Date(), tipo, String(ref), String(motivo).slice(0, 200), operador, String(detalle).slice(0, 400), opId, 'PENDIENTE', JSON.stringify(plan)]);
+  return { fila: h.getLastRow(), estado: 'PENDIENTE', plan: plan, opId: opId };
+}
+function _cerrarAnulacion45_(prefijo, fila, estado) { _hoja44_(prefijo, 'ANULACIONES', false).getRange(fila, 8).setValue(estado); }
+function _msgAnulacionBloqueada45_(rev) {
+  return 'La anulación quedó a medias y no se puede comprobar si ya se aplicó (' + rev.join('; ') + '). No se repitió nada para no duplicar: VAO Sistemas la revisa a mano.';
+}
+function _registrarAnulacion44_(prefijo, tipo, ref, motivo, operador, detalle, opId) {
+  _hoja44_(prefijo, 'ANULACIONES', true).appendRow([new Date(), tipo, String(ref), String(motivo).slice(0, 200), operador, String(detalle).slice(0, 400), opId]);
+}
+function _validarAnulacion44_(data) {
+  if (!_opIdValido44_(data.opId)) return MSG44_.opId;
+  if (!_operador44_(data, true)) return MSG44_.operador;
+  if (String(data.motivo || '').trim().length < 3) return MSG44_.motivo;
+  return null;
+}
+
+// =====================================================================
+// 1. COTIZACIÓN DE PRODUCTOS (extra_cotizador) — presupuestos. NUNCA descuenta stock, ni toca la caja, ni crea fiados.
+// =====================================================================
+function guardarPresupuestoV044(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  if (!_opIdValido44_(data.opId)) return { success: false, error: MSG44_.opId };
+  var items = Array.isArray(data.items) ? data.items : [];
+  if (!items.length) return { success: false, error: 'Agregá al menos un producto. No se guardó nada.' };
+  if (items.length > 60) return { success: false, error: 'Un presupuesto admite hasta 60 productos. No se guardó nada.' };
+  return _conCandado41_(function () {
+    var h = _hoja44_(prefijo, 'PRESUPUESTOS', true), filas = _filas44_(h);
+    for (var i = 0; i < filas.length; i++) if (String(filas[i][12]) === String(data.opId)) return { success: true, yaExistia: true, presupuesto: _presupuestoDeFila44_(filas[i]) };
+    var inv = _inventario44_(prefijo), lineas = [], subtotal = 0;
+    for (var k = 0; k < items.length; k++) {
+      var it = items[k], p = inv[parseInt(it.id, 10)], cant = Number(it.cantidad);
+      if (!p) return { success: false, error: 'Un producto ya no está en el inventario. No se guardó nada: actualizá la lista.' };
+      if (!(cant > 0 && cant <= 100000)) return { success: false, error: 'Cantidad inválida para ' + p.nombre + '. No se guardó nada.' };
+      if (!(p.precio > 0)) return { success: false, error: p.nombre + ' no tiene precio de venta. No se guardó nada.' };
+      var imp = Math.round(p.precio * cant * 100) / 100;   // el precio sale del inventario (no se inventan precios)
+      lineas.push({ id: p.id, nombre: p.nombre, cantidad: cant, precio: p.precio, importe: imp, stock: p.stock }); subtotal += imp;
+    }
+    subtotal = Math.round(subtotal * 100) / 100;
+    var tipo = String(data.descuentoTipo || 'MONTO').toUpperCase(), val = Number(data.descuentoValor) || 0, desc = 0;
+    if (val < 0) return { success: false, error: 'El descuento no puede ser negativo. No se guardó nada.' };
+    if (tipo === 'PCT') { if (val > 100) return { success: false, error: 'El descuento no puede pasar el 100%. No se guardó nada.' }; desc = Math.round(subtotal * val) / 100; }
+    else { if (val > subtotal) return { success: false, error: 'El descuento no puede ser mayor que el subtotal. No se guardó nada.' }; desc = val; }
+    var dias = parseInt(data.validezDias, 10); if (!(dias >= 1 && dias <= 90)) dias = 7;
+    var a = _ahora44_(), vence = new Date(a.d.getTime() + dias * 86400000);
+    var id = 'PRE-' + Utilities.formatDate(a.d, _tz44_(), 'yyyyMMdd') + '-' + ('000' + (filas.length + 1)).slice(-4);
+    var fila = [id, a.d, String(data.cliente || '').trim().slice(0, 60), String(data.telefono || '').replace(/[^\d+]/g, '').slice(0, 20), JSON.stringify(lineas),
+                subtotal, desc, Math.round((subtotal - desc) * 100) / 100, Utilities.formatDate(vence, _tz44_(), 'yyyy-MM-dd'), 'EMITIDO', _operador44_(data), String(data.notas || '').slice(0, 300), String(data.opId)];
+    h.appendRow(fila);
+    return { success: true, presupuesto: _presupuestoDeFila44_(fila), mensaje: 'Presupuesto ' + id + ' guardado. No se descontó stock ni se tocó la caja.' };
+  });
+}
+function _presupuestoDeFila44_(r) {
+  var items = []; try { items = JSON.parse(r[4] || '[]'); } catch (e) {}
+  return { id: r[0], fecha: _dia44_(r[1]), cliente: r[2], telefono: r[3], items: items, subtotal: Number(r[5]) || 0, descuento: Number(r[6]) || 0, total: Number(r[7]) || 0,
+           validoHasta: _dia44_(r[8]) || String(r[8]), estado: r[9], operador: r[10], notas: r[11] };
+}
+function listarPresupuestosV044(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var l = _filas44_(_hoja44_(prefijo, 'PRESUPUESTOS', false)).map(_presupuestoDeFila44_).reverse().slice(0, 100);
+  return { success: true, presupuestos: l };
+}
+function estadoPresupuestoV044(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var nuevo = String(data.estado || '').toUpperCase();
+  if (['ENVIADO', 'ACEPTADO', 'ANULADO'].indexOf(nuevo) === -1) return { success: false, error: 'Estado no válido. No se cambió nada.' };
+  return _conCandado41_(function () {
+    var h = _hoja44_(prefijo, 'PRESUPUESTOS', false), f = _filas44_(h);
+    for (var i = 0; i < f.length; i++) if (String(f[i][0]) === String(data.id)) {
+      if (f[i][9] === 'ANULADO') return { success: false, error: 'Ese presupuesto está anulado. No se cambió nada.' };
+      h.getRange(i + 2, 10).setValue(nuevo);   // el estado es una marca de seguimiento: precios, ítems y total no se tocan
+      return { success: true, mensaje: 'Presupuesto ' + data.id + ': ' + nuevo + '.' + (nuevo === 'ACEPTADO' ? ' Para cobrarlo, cargá la venta en el POS (el presupuesto no descuenta stock).' : '') };
+    }
+    return { success: false, error: 'No se encontró ese presupuesto. No se cambió nada.' };
+  });
+}
+
+// =====================================================================
+// 2. LISTA DE COMPRA Y PEDIDOS (extra_lista_compras)
+// Sugerencia con la misma idea del motor de inventario de Copihue (ventas 7 y 30 días ponderadas), sin escribir en el inventario.
+// =====================================================================
+function getListaCompraV044(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var cfg = {}; try { cfg = leerConfig(prefijo).config; } catch (x) {}
+  var cobertura = parseInt(data.cobertura || cfg.compras_cobertura_dias, 10); if (!(cobertura >= 1 && cobertura <= 60)) cobertura = 14;
+  var inv = _inventario44_(prefijo), hoy = new Date(), h7 = new Date(hoy.getTime() - 7 * 86400000), h30 = new Date(hoy.getTime() - 30 * 86400000);
+  var v7 = {}, v30 = {};
+  var hv = getHojaVentas(prefijo), dv = hv ? hv.getDataRange().getValues() : [];
+  for (var i = 1; i < dv.length; i++) {
+    var f = _aFecha44_(dv[i][0]), n = String(dv[i][1] || '').trim().toUpperCase(), q = Number(dv[i][2]) || 0;
+    if (!f || !n || f < h30) continue;
+    v30[n] = (v30[n] || 0) + q; if (f >= h7) v7[n] = (v7[n] || 0) + q;   // las anulaciones (cantidad negativa) restan
+  }
+  var ult = {}, hh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('HISTORIAL_' + prefijo), dh = hh ? hh.getDataRange().getValues() : [];
+  for (var j = 1; j < dh.length; j++) {
+    var nn = String(dh[j][1] || '').trim().toUpperCase(), c = Number(dh[j][6]) || 0, fh = _aFecha44_(dh[j][0]), cantH = Number(dh[j][2]) || 0;
+    if (!nn || !(c > 0) || !(cantH > 0)) continue;
+    if (!ult[nn] || (fh && ult[nn].f && fh > ult[nn].f)) ult[nn] = { costo: c, f: fh, fecha: fh ? _dia44_(fh) : '' };
+  }
+  var grupos = {}, total = 0;
+  Object.keys(inv).forEach(function (k) {
+    var p = inv[k], a7 = Math.max(0, v7[p.nombre] || 0), a30 = Math.max(0, v30[p.nombre] || 0);
+    var prom = Math.round(((a7 / 7) * 3 + (a30 / 30) * 2) / 5 * 1000) / 1000;
+    var objetivo = prom * cobertura, sug = prom > 0 ? Math.ceil(objetivo - p.stock) : (p.stock <= 0 ? 1 : 0);
+    if (sug <= 0 && p.stock > 0) return;
+    if (sug <= 0) sug = 1;
+    var dias = prom > 0 ? Math.floor(p.stock / prom) : null;
+    var urg = p.stock <= 0 ? 'AGOTADO' : (dias !== null && dias <= 3 ? 'ALTA' : (dias !== null && dias <= 7 ? 'MEDIA' : 'BAJA'));
+    var u = ult[p.nombre], costo = u ? u.costo : p.costo, prov = p.proveedor || 'SIN PROVEEDOR';
+    (grupos[prov] = grupos[prov] || { proveedor: prov, items: [], totalEstimado: 0 }).items.push({ id: p.id, nombre: p.nombre, stock: p.stock, ventas7: a7, ventas30: a30,
+      promDia: prom, diasStock: dias, sugerido: sug, urgencia: urg, ultimoCosto: costo, ultimoCostoFecha: u ? u.fecha : '', costoOrigen: u ? 'último ingreso' : 'costo del inventario' });
+    grupos[prov].totalEstimado += sug * costo; total++;
+  });
+  var orden = { AGOTADO: 0, ALTA: 1, MEDIA: 2, BAJA: 3 };
+  var lista = Object.keys(grupos).sort().map(function (k) { var g = grupos[k]; g.items.sort(function (a, b) { return orden[a.urgencia] - orden[b.urgencia] || a.nombre.localeCompare(b.nombre); });
+    g.totalEstimado = Math.round(g.totalEstimado); return g; });
+  return { success: true, coberturaDias: cobertura, total: total, proveedores: lista, generado: new Date().toISOString(),
+           nota: 'Sugerencia: lo que vendiste en 7 y 30 días para cubrir ' + cobertura + ' días. No cambia el inventario.' };
+}
+function crearPedidoV044(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  if (!_opIdValido44_(data.opId)) return { success: false, error: MSG44_.opId };
+  var items = (Array.isArray(data.items) ? data.items : []).filter(function (x) { return Number(x.cantidad) > 0; });
+  if (!items.length) return { success: false, error: 'Elegí al menos un producto con cantidad. No se guardó nada.' };
+  return _conCandado41_(function () {
+    var h = _hoja44_(prefijo, 'PEDIDOS', true), f = _filas44_(h);
+    for (var i = 0; i < f.length; i++) if (String(f[i][9]) === String(data.opId)) return { success: true, yaExistia: true, id: f[i][0], mensaje: f[i][7] };
+    var inv = _inventario44_(prefijo), lineas = [], tot = 0;
+    for (var k = 0; k < items.length; k++) {
+      var p = inv[parseInt(items[k].id, 10)]; if (!p) return { success: false, error: 'Un producto ya no está en el inventario. No se guardó nada.' };
+      var c = Math.min(100000, Number(items[k].cantidad)), costo = Number(items[k].costo) > 0 ? Number(items[k].costo) : p.costo;
+      lineas.push({ id: p.id, nombre: p.nombre, cantidad: c, costo: costo }); tot += c * costo;
+    }
+    var nombre = ''; try { var cf = leerConfig(prefijo).config; nombre = cf.nombre_empresa || cf.title || ''; } catch (x) {}
+    var a = _ahora44_(), prov = String(data.proveedor || 'SIN PROVEEDOR').trim().toUpperCase().slice(0, 60);
+    var msg = ['🛒 *Pedido' + (nombre ? ' — ' + nombre : '') + '*', 'Proveedor: ' + prov, 'Fecha: ' + Utilities.formatDate(a.d, _tz44_(), 'dd/MM/yyyy'), '']
+      .concat(lineas.map(function (l, n) { return (n + 1) + '. ' + l.nombre + ' — *' + l.cantidad + '*'; }))
+      .concat(['', 'Total de artículos: ' + lineas.length]).concat(data.nota ? ['', '📝 ' + String(data.nota).slice(0, 200)] : []).join('\n');
+    var id = 'PED-' + Utilities.formatDate(a.d, _tz44_(), 'yyyyMMdd-HHmmss') + '-' + ('00' + (f.length + 1)).slice(-3);
+    h.appendRow([id, a.d, prov, JSON.stringify(lineas), lineas.length, Math.round(tot), 'PREPARADO', msg, _operador44_(data), String(data.opId)]);
+    return { success: true, id: id, mensaje: msg, totalEstimado: Math.round(tot) };
+  });
+}
+function listarPedidosV044(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  return { success: true, pedidos: _filas44_(_hoja44_(prefijo, 'PEDIDOS', false)).map(function (r) { var it = []; try { it = JSON.parse(r[3]); } catch (x) {}
+    return { id: r[0], fecha: _dia44_(r[1]), proveedor: r[2], items: it, totalItems: r[4], totalEstimado: r[5], estado: r[6], mensaje: r[7], operador: r[8] }; }).reverse().slice(0, 100) };
+}
+function estadoPedidoV044(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var nuevo = String(data.estado || '').toUpperCase();
+  if (['ENVIADO', 'RECIBIDO', 'CANCELADO'].indexOf(nuevo) === -1) return { success: false, error: 'Estado no válido. No se cambió nada.' };
+  return _conCandado41_(function () {
+    var h = _hoja44_(prefijo, 'PEDIDOS', false), f = _filas44_(h);
+    for (var i = 0; i < f.length; i++) if (String(f[i][0]) === String(data.id)) { h.getRange(i + 2, 7).setValue(nuevo);
+      return { success: true, mensaje: 'Pedido ' + data.id + ': ' + nuevo + '.' + (nuevo === 'RECIBIDO' ? ' Cargá la mercadería en 📦 Ingresar para sumar el stock (el pedido no cambia el inventario).' : '') }; }
+    return { success: false, error: 'No se encontró ese pedido. No se cambió nada.' };
+  });
+}
+
+// =====================================================================
+// 3. SALIDA DEL LOCAL (extra_retiro_local) — reutiliza registrarSalidaXX (hoja SALIDAS_XX, motivos de Seba21) y le agrega
+//    candado, número de operación (no duplica) y operador. La anulación devuelve el stock y queda en ANULACIONES_XX.
+// =====================================================================
+function registrarSalidaV044(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  // v046.3: sin código ni nombre del producto no se registra (una pantalla vieja o un pedido armado a mano no puede saltear el control).
+  if (!String(data.codigo || '').trim() && !String(data.nombre || '').trim()) return { success: false, identidad: true, error: 'Falta identificar el producto. Recargá la página y volvé a elegirlo. No se registró nada.' };
+  if (data.opId === undefined) return registrarSalidaXX(prefijo, data);   // pantallas anteriores: igual que siempre
+  if (!_opIdValido44_(data.opId)) return { success: false, error: MSG44_.opId };
+  return _conCandado41_(function () {
+    var marca = '[' + data.opId + ']', h = getHojaSalidas(prefijo), f = _filas44_(h);
+    for (var i = 0; i < f.length; i++) if (String(f[i][8]).indexOf(marca) !== -1) return { success: true, yaExistia: true, mensaje: 'Esa salida ya estaba registrada (no se duplicó).' };
+    var r = registrarSalidaXX(prefijo, { token: data.token, id: data.id, codigo: data.codigo, nombre: data.nombre, cantidad: data.cantidad, motivo: data.motivo, obs: (String(data.obs || '').slice(0, 150) + ' ' + marca).trim(), vendedor: _operador44_(data), marcaOp: String(data.opId) });   // v046.6 (R1)
+    if (r.success) r.mensaje = 'Salida registrada. Stock nuevo: ' + r.nuevoStock + '.';
+    return r;
+  });
+}
+function listarSalidasV044(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var an = _anulacionesDe44_(prefijo, 'SALIDA'), f = _filas44_(_hoja44_(prefijo, 'SALIDAS', false)), out = [];
+  f.forEach(function (r, i) { if (!r[0]) return; var ref = String(i + 2);
+    out.push({ fila: i + 2, fecha: _dia44_(r[0]), hora: (r[1] instanceof Date) ? Utilities.formatDate(r[1], _tz44_(), 'HH:mm') : String(r[1]), producto: r[2], idProducto: r[3], cantidad: Number(r[4]) || 0,
+               costoUnit: Number(r[5]) || 0, motivo: r[7], observacion: String(r[8]).replace(/\s*\[[^\]]+\]$/, ''), operador: r[9], anulada: an[ref] || null }); });
+  out.reverse();
+  var costoTotal = out.filter(function (x) { return !x.anulada; }).reduce(function (s, x) { return s + x.cantidad * x.costoUnit; }, 0);
+  return { success: true, salidas: out.slice(0, parseInt(data.limite, 10) || 200), costoTotal: Math.round(costoTotal), motivos: MOTIVOS_SALIDA_VALIDOS };
+}
+function anularSalidaV044(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var v = _validarAnulacion44_(data); if (v) return { success: false, error: v };
+  var fila = parseInt(data.fila, 10);
+  return _conCandado41_(function () {
+    var h = getHojaSalidas(prefijo), f = _filas44_(h), r = f[fila - 2];
+    if (!(fila >= 2) || !r || !r[0]) return { success: false, error: 'No se encontró esa salida. No se cambió nada.' };
+    var an = _anulacionesDe44_(prefijo, 'SALIDA'); if (an[String(fila)]) return { success: false, error: 'Esa salida ya fue anulada el ' + an[String(fila)].fecha + '. No se cambió nada.', yaAnulada: true };
+    var encS = _anulacionEnCurso45_(prefijo, 'SALIDA', fila);                                              // v045.4: quedó a medias
+    if (encS && (encS.estado === 'BLOQUEADA' || !encS.plan)) return { success: false, manual: true, bloqueada: true, error: 'Esa anulación quedó en revisión manual. No se cambió nada: avisá a VAO Sistemas.' };
+    if (encS) { if (data.confirmar !== true) return { success: true, vistaPrevia: true, previa: encS.plan.previa, retomar: true, mensaje: 'Esta anulación quedó a medias: tocá Confirmar para terminarla (no se duplica).' };
+      return _ejecutarAnulacionSalida45_(prefijo, encS); }
+    var idInv = parseInt(String(r[3]).replace(/\D/g, ''), 10), inv = getHojaInv(prefijo), d = inv.getDataRange().getValues(), p = d[idInv - 1];
+    if (!p || String(p[1]).trim().toUpperCase() !== String(r[2]).trim().toUpperCase())
+      return { success: false, manual: true, error: 'El producto de esa salida cambió de lugar o de nombre en el inventario. No se cambió nada: corregí el stock con ✏️ Ajustar y avisá a VAO Sistemas.' };
+    var stock = Number(p[2]) || 0, cant = Number(r[4]) || 0;
+    var previa = { producto: r[2], cantidad: cant, motivo: r[7], fecha: _dia44_(r[0]), stockActual: stock, stockDespues: stock + cant };
+    if (data.confirmar !== true) return { success: true, vistaPrevia: true, previa: previa, mensaje: 'Vista previa: no se cambió nada.' };
+    var planS = { v: 1, previa: previa, marca: 'ANUS-' + fila + '-' + String(data.opId), stock: [{ fila: idInv, codigo: String(p[0] || ''), nombre: String(p[1] || ''), qty: cant, verAntes: Number(p[11]) || 0 }] };
+    return _ejecutarAnulacionSalida45_(prefijo, _iniciarAnulacion45_(prefijo, 'SALIDA', fila, data.motivo, _operador44_(data, true), r[2] + ' x' + cant + ' (' + r[7] + ') → stock ' + stock + ' → ' + (stock + cant), data.opId, planS));
+  });
+}
+function _ejecutarAnulacionSalida45_(prefijo, enc) {   // v045.4
+  var plan = enc.plan, rev = _aplicarStockPlan45_(prefijo, plan.stock, +1, plan.marca);
+  if (rev.length) { _cerrarAnulacion45_(prefijo, enc.fila, 'BLOQUEADA'); return { success: false, manual: true, bloqueada: true, error: _msgAnulacionBloqueada45_(rev) }; }
+  _cerrarAnulacion45_(prefijo, enc.fila, 'COMPLETADA');
+  return { success: true, previa: plan.previa, mensaje: 'Salida anulada: volvieron ' + plan.previa.cantidad + ' de ' + plan.previa.producto + ' al stock. La salida original queda en el historial, marcada como anulada.' };
+}
+
+// =====================================================================
+// 4. CAJA · EGRESOS (extra_retiro_caja) — CAJA_MOVIMIENTOS_XX (misma hoja de siempre). Las filas automáticas del motor
+//    (categoría FIADOS) se muestran pero no se anulan desde acá.
+// =====================================================================
+function registrarEgresoV044(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  if (!_opIdValido44_(data.opId)) return { success: false, error: MSG44_.opId };
+  var monto = Math.round(Number(String(data.monto || '').replace(/\./g, '').replace(',', '.')) * 100) / 100;
+  if (!(monto > 0 && monto < 1000000000)) return { success: false, error: 'Escribí un monto mayor que cero. No se registró nada.' };
+  var cat = String(data.categoria || '').toUpperCase(), medio = String(data.medio || 'EFECTIVO').toUpperCase();
+  if (CATEGORIAS_EGRESO_.indexOf(cat) === -1) return { success: false, error: 'Elegí una categoría. No se registró nada.' };
+  if (MEDIOS_EGRESO_.indexOf(medio) === -1) return { success: false, error: 'Medio no válido. No se registró nada.' };
+  if (String(data.motivo || '').trim().length < 3) return { success: false, error: MSG44_.motivo };
+  return _conCandado41_(function () {
+    var marca = '[' + data.opId + ']', h = getHojaCajaMovimientos(prefijo), f = _filas44_(h);
+    for (var i = 0; i < f.length; i++) if (String(f[i][7]).indexOf(marca) !== -1) return { success: true, yaExistia: true, mensaje: 'Ese egreso ya estaba registrado (no se duplicó).' };
+    var a = _ahora44_();
+    h.appendRow([a.fecha, a.hora, 'EGRESO', String(data.motivo).trim().slice(0, 120), monto, medio, cat, (String(data.observacion || '').slice(0, 150) + ' ' + marca).trim(), _operador44_(data)]);
+    return { success: true, mensaje: 'Egreso de ' + _pesos44_(monto) + ' registrado (' + cat + ', ' + medio + ').' };
+  });
+}
+function listarEgresosV044(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var desde = String(data.desde || ''), hasta = String(data.hasta || ''), an = _anulacionesDe44_(prefijo, 'EGRESO'), out = [], porCat = {}, total = 0;
+  _filas44_(_hoja44_(prefijo, 'CAJA_MOVIMIENTOS', false)).forEach(function (r, i) {
+    if (String(r[2]).toUpperCase() !== 'EGRESO') return;
+    var dia = _dia44_(r[0]); if ((desde && dia < desde) || (hasta && dia > hasta)) return;
+    var ref = String(i + 2), auto = String(r[6]).toUpperCase() === 'FIADOS', anul = an[ref] || null, monto = Math.abs(Number(r[4]) || 0);
+    out.push({ fila: i + 2, fecha: dia, hora: (r[1] instanceof Date) ? Utilities.formatDate(r[1], _tz44_(), 'HH:mm') : String(r[1]), motivo: r[3], monto: monto, medio: r[5], categoria: r[6],
+               observacion: String(r[7]).replace(/\s*\[[^\]]+\]$/, ''), operador: r[8], automatico: auto, anulado: anul });
+    if (!anul) { total += monto; porCat[r[6] || 'OTROS'] = (porCat[r[6] || 'OTROS'] || 0) + monto; }
+  });
+  out.reverse();
+  return { success: true, egresos: out.slice(0, 300), total: Math.round(total * 100) / 100, porCategoria: porCat, categorias: CATEGORIAS_EGRESO_, medios: MEDIOS_EGRESO_ };
+}
+function anularEgresoV044(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var v = _validarAnulacion44_(data); if (v) return { success: false, error: v };
+  var fila = parseInt(data.fila, 10);
+  return _conCandado41_(function () {
+    var h = getHojaCajaMovimientos(prefijo), f = _filas44_(h), r = f[fila - 2];
+    if (!(fila >= 2) || !r || String(r[2]).toUpperCase() !== 'EGRESO') return { success: false, error: 'No se encontró ese egreso. No se cambió nada.' };
+    if (String(r[6]).toUpperCase() === 'FIADOS') return { success: false, error: 'Ese movimiento lo registró el sistema al anular un abono: se corrige desde Fiados. No se cambió nada.' };
+    var an = _anulacionesDe44_(prefijo, 'EGRESO'); if (an[String(fila)]) return { success: false, error: 'Ese egreso ya fue anulado el ' + an[String(fila)].fecha + '. No se cambió nada.', yaAnulada: true };
+    var encE = _anulacionEnCurso45_(prefijo, 'EGRESO', fila);                                              // v045.4: quedó a medias
+    if (encE && (encE.estado === 'BLOQUEADA' || !encE.plan)) return { success: false, manual: true, bloqueada: true, error: 'Esa anulación quedó en revisión manual. No se cambió nada: avisá a VAO Sistemas.' };
+    if (encE) { if (data.confirmar !== true) return { success: true, vistaPrevia: true, previa: encE.plan.previa, retomar: true, mensaje: 'Esta anulación quedó a medias: tocá Confirmar para terminarla (no se duplica).' };
+      return _ejecutarAnulacionEgreso45_(prefijo, encE); }
+    var monto = Math.abs(Number(r[4]) || 0), previa = { fecha: _dia44_(r[0]), motivo: r[3], monto: monto, medio: r[5], categoria: r[6] };
+    if (data.confirmar !== true) return { success: true, vistaPrevia: true, previa: previa, mensaje: 'Vista previa: no se cambió nada.' };
+    var a = _ahora44_();
+    var planE = { v: 1, previa: previa, opId: String(data.opId),
+                  filaCaja: [a.fecha, a.hora, 'INGRESO', 'ANULA EGRESO del ' + previa.fecha + ': ' + String(r[3]).slice(0, 80), monto, r[5], 'ANULACION', 'Anula fila ' + fila + ' [' + data.opId + ']', _operador44_(data, true)] };
+    return _ejecutarAnulacionEgreso45_(prefijo, _iniciarAnulacion45_(prefijo, 'EGRESO', fila, data.motivo, _operador44_(data, true), r[3] + ' ' + _pesos44_(monto) + ' ' + r[5], data.opId, planE));
+  });
+}
+function _ejecutarAnulacionEgreso45_(prefijo, enc) {   // v045.4: la devolución a la caja se escribe una sola vez (se busca su [opId])
+  var plan = enc.plan;
+  if (!_cajaYaTieneOp41_(prefijo, plan.opId)) getHojaCajaMovimientos(prefijo).appendRow(plan.filaCaja);
+  _cerrarAnulacion45_(prefijo, enc.fila, 'COMPLETADA');
+  return { success: true, previa: plan.previa, mensaje: 'Egreso anulado: se registró la devolución de ' + _pesos44_(plan.previa.monto) + ' a la caja. El egreso original queda en el historial.' };
+}
+
+// =====================================================================
+// 5. MIS DEUDAS (extra_prestamos) — PRESTAMOS_XX (deudas del COMERCIO con acreedores; no son fiados de clientes).
+//    Pagar cuota: candado + número de operación; opcionalmente registra el egreso en la caja (categoría DEUDAS), una sola vez.
+// =====================================================================
+function pagarCuotaPrestamoV044(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  if (data.opId === undefined) return pagarCuotaPrestamoXX(prefijo, data);   // pantallas anteriores
+  if (!_opIdValido44_(data.opId)) return { success: false, error: MSG44_.opId };
+  var medio = String(data.medio || 'EFECTIVO').toUpperCase(); if (MEDIOS_EGRESO_.indexOf(medio) === -1) medio = 'EFECTIVO';
+  return _conCandado41_(function () {
+    var sp = PropertiesService.getScriptProperties(), clave = 'OP44_' + prefijo + '_' + data.opId;
+    if (sp.getProperty(clave)) return { success: true, yaExistia: true, mensaje: 'Ese pago ya estaba registrado (no se duplicó).' };
+    var antes = listarPrestamosXX(prefijo, data.token), p = (antes.prestamos || []).filter(function (x) { return String(x.id) === String(data.id); })[0];
+    if (!p) return { success: false, error: 'Préstamo no encontrado. No se registró nada.' };
+    var r = pagarCuotaPrestamoXX(prefijo, data); if (!r.success) return r;
+    sp.setProperty(clave, new Date().toISOString());
+    if (data.registrarEgreso === true) {
+      var a = _ahora44_();
+      getHojaCajaMovimientos(prefijo).appendRow([a.fecha, a.hora, 'EGRESO', 'CUOTA — ' + String(p.acreedor).toUpperCase(), p.montoCuota, medio, 'DEUDAS', 'Préstamo ' + p.id + ' cuota ' + r.cuotasPagadas + '/' + r.cuotasTotal + ' [' + data.opId + ']', _operador44_(data)]);
+    }
+    r.mensaje = 'Cuota ' + r.cuotasPagadas + ' de ' + r.cuotasTotal + ' registrada' + (data.registrarEgreso === true ? ' y anotada como egreso de caja.' : '.') + (r.saldado ? ' ¡Deuda saldada!' : '');
+    return r;
+  });
+}
+
+// =====================================================================
+// 6. FINANZAS (pack3_finanzas) — solo lectura, desde los registros reales:
+//    ingresos = lo cobrado de verdad (ventas + cobros de fiados − devoluciones), con la misma regla que «Caja del día» (MotorCobro.cajaPorMedio);
+//    egresos = CAJA_MOVIMIENTOS EGRESO cargados por el comercio (las filas automáticas del motor ya están netas en los ingresos);
+//    lo fiado se informa aparte (no es ingreso hasta que se cobra). Importes en pesos (las monedas extranjeras se convierten
+//    a la cotización usada en cada cobro y se informan aparte en su moneda).
+// =====================================================================
+function getFinanzasV044(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var hasta = data.hasta ? _aFecha44_(data.hasta) : new Date(), desde = data.desde ? _aFecha44_(data.desde) : new Date(hasta.getTime() - 29 * 86400000);
+  if (!desde || !hasta || desde > hasta) return { success: false, error: 'Revisá las fechas: «desde» tiene que ser anterior a «hasta».' };
+  if ((hasta - desde) / 86400000 > 400) return { success: false, error: 'Elegí un período de hasta 400 días.' };
+  var dDesde = _dia44_(desde), dHasta = _dia44_(hasta), agr = data.agrupar === 'mes' ? 'mes' : 'dia';
+  var store = _storeCobro_(prefijo, true), dias = {}, P = MotorCobro.PAG, V = MotorCobro.VEN;
+  store.leer('PAGOS').forEach(function (p) { var d = _dia44_(p[P.FECHA]); if (d >= dDesde && d <= dHasta) dias[d] = 1; });
+  store.leer('VENTAS').forEach(function (v) { var d = _dia44_(v[V.FECHA]); if (d >= dDesde && d <= dHasta) dias[d] = 1; });
+  var serie = {}, porMedio = {}, ing = 0, fiado = 0, monedas = {};
+  var clavePer = function (d) { return agr === 'mes' ? d.slice(0, 7) : d; };
+  var acum = function (d) { var k = clavePer(d); return (serie[k] = serie[k] || { periodo: k, ingresos: 0, otrosIngresos: 0, egresos: 0, fiado: 0 }); };
+  Object.keys(dias).sort().forEach(function (d) {
+    var c = MotorCobro.cajaPorMedio(store, _aFecha44_(d)), s = acum(d);
+    Object.keys(c).forEach(function (m) { s.ingresos += c[m]; ing += c[m]; porMedio[m] = (porMedio[m] || 0) + c[m]; });
+    var cm = MotorCobro.cajonPorMoneda(store, _aFecha44_(d)); Object.keys(cm).forEach(function (m) { if (m !== 'ARS') monedas[m] = (monedas[m] || 0) + cm[m]; });
+  });
+  store.leer('PAGOS').forEach(function (p) { var d = _dia44_(p[P.FECHA]); if (p[P.TIPO] === 'FIADO' && d >= dDesde && d <= dHasta) { var x = Number(p[P.IMP]) || 0; fiado += x; acum(d).fiado += x; } });
+  var egr = 0, otros = 0, porCat = {}, anEg = _anulacionesDe44_(prefijo, 'EGRESO');
+  _filas44_(_hoja44_(prefijo, 'CAJA_MOVIMIENTOS', false)).forEach(function (r, i) {
+    var d = _dia44_(r[0]); if (!d || d < dDesde || d > dHasta) return;
+    var tipo = String(r[2]).toUpperCase(), cat = String(r[6] || 'OTROS').toUpperCase(), m = Math.abs(Number(r[4]) || 0);
+    if (cat === 'FIADOS') return;                                   // espejo automático del motor: ya está en ingresos
+    if (tipo === 'EGRESO') { egr += m; acum(d).egresos += m; porCat[cat] = (porCat[cat] || 0) + m; }
+    else if (tipo === 'INGRESO' && cat === 'ANULACION') { egr -= m; acum(d).egresos -= m; var cc = 'ANULACIONES'; porCat[cc] = (porCat[cc] || 0) - m; }   // devolución de un egreso anulado
+    else if (tipo === 'INGRESO') { otros += m; acum(d).otrosIngresos += m; }
+  });
+  var r2 = function (n) { return Math.round(n * 100) / 100; };
+  var lista = Object.keys(serie).sort().map(function (k) { var s = serie[k]; return { periodo: k, ingresos: r2(s.ingresos), otrosIngresos: r2(s.otrosIngresos), egresos: r2(s.egresos), fiado: r2(s.fiado), resultado: r2(s.ingresos + s.otrosIngresos - s.egresos) }; });
+  Object.keys(porMedio).forEach(function (k) { porMedio[k] = r2(porMedio[k]); }); Object.keys(porCat).forEach(function (k) { porCat[k] = r2(porCat[k]); });
+  return { success: true, desde: dDesde, hasta: dHasta, agrupar: agr, moneda: 'ARS',
+           totales: { ingresos: r2(ing), otrosIngresos: r2(otros), egresos: r2(egr), resultado: r2(ing + otros - egr), fiadoOtorgado: r2(fiado) },
+           porMedio: porMedio, egresosPorCategoria: porCat, monedasExtranjeras: monedas, serie: lista,
+           notas: ['Ingresos = lo cobrado de verdad (ventas y cobros de fiados, menos devoluciones), igual que «Caja del día».', 'Lo fiado no es ingreso hasta que se cobra: se muestra aparte.',
+                   'Los cobros en USD/CLP figuran en pesos a la cotización usada en cada cobro; abajo, lo recibido en su moneda.'] };
+}
+
+// =====================================================================
+// 7. RASPADITA Y TRAGAMONEDAS (extra_raspadita) — promoción de regalos al azar. No se juega dinero.
+//    El sorteo lo hace el SERVIDOR (no el navegador), respetando las cantidades: un premio ganado queda RESERVADO hasta que se
+//    entrega o se anula, así nunca se promete más de lo que hay.
+// =====================================================================
+function _premios44_(prefijo) {
+  var h = _hoja44_(prefijo, 'JUEGO_PREMIOS', false), pend = {};
+  _filas44_(_hoja44_(prefijo, 'JUEGO_JUGADAS', false)).forEach(function (j) { if (j[5] === 'PENDIENTE') pend[j[3]] = (pend[j[3]] || 0) + 1; });
+  return _filas44_(h).map(function (r, i) { var cant = Number(r[3]) || 0, ent = Number(r[4]) || 0, res = pend[r[0]] || 0;
+    return { fila: i + 2, id: String(r[0]), premio: r[1], productoId: r[2] ? Number(r[2]) : '', cantidad: cant, entregados: ent, reservados: res, disponibles: Math.max(0, cant - ent - res), peso: Number(r[5]) || 0, activo: _esVerdadero_(r[6]), productoCodigo: String(r[8] || ''), productoNombre: String(r[9] || '') }; });   // v046.3
+}
+function _pesoSinPremio44_(prefijo) { var c = {}; try { c = leerConfig(prefijo).config; } catch (e) {} var n = Number(c.juego_peso_sin_premio); return n >= 0 && n <= 10000 && String(c.juego_peso_sin_premio) !== '' && c.juego_peso_sin_premio !== undefined ? n : 70; }
+function juegoConfigV044(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var pr = _premios44_(prefijo), ps = _pesoSinPremio44_(prefijo), act = pr.filter(function (p) { return p.activo && p.disponibles > 0; }), tot = act.reduce(function (s, p) { return s + p.peso; }, ps);
+  pr.forEach(function (p) { p.chance = p.activo && p.disponibles > 0 && tot > 0 ? Math.round(p.peso / tot * 1000) / 10 : 0; });
+  return { success: true, premios: pr, pesoSinPremio: ps, chanceSinPremio: tot > 0 ? Math.round(ps / tot * 1000) / 10 : 100 };
+}
+function juegoGuardarPremioV044(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var nombre = String(data.premio || '').trim().slice(0, 60), cant = parseInt(data.cantidad, 10), peso = Number(data.peso);
+  if (data.pesoSinPremio !== undefined) {
+    var ps = Number(data.pesoSinPremio); if (!(ps >= 0 && ps <= 10000)) return { success: false, error: 'Las chances de «sin premio» van de 0 a 10000. No se cambió nada.' };
+    return _conCandado41_(function () { _escribirConfigV043_(prefijo, 'juego_peso_sin_premio', ps, 'peso de «sin premio» del juego promocional (v044)'); return { success: true, mensaje: 'Chances de «sin premio» guardadas.' }; });
+  }
+  if (!nombre) return { success: false, error: 'Escribí el nombre del premio. No se guardó nada.' };
+  if (!(cant >= 0 && cant <= 100000)) return { success: false, error: 'Cantidad inválida. No se guardó nada.' };
+  if (!(peso >= 1 && peso <= 1000)) return { success: false, error: 'Las chances van de 1 a 1000. No se guardó nada.' };
+  var pid = data.productoId ? parseInt(data.productoId, 10) : '';
+  var invP = pid ? _inventario44_(prefijo)[pid] : null;
+  if (pid && !invP) return { success: false, error: 'Ese producto no está en el inventario. No se guardó nada.' };
+  // v046.3: la fila tiene que seguir siendo el producto elegido (mismo criterio que las ventas) y se guarda su código y su nombre
+  if (pid && (data.productoCodigo || data.productoNombre) && !_identidadCoincide_(getHojaInv(prefijo).getRange(pid, 1, 1, 2).getValues()[0], data.productoCodigo, data.productoNombre))
+    return { success: false, identidad: true, error: 'El inventario cambió. Volvé a elegir el producto. No se guardó nada.' };
+  var idP = pid ? [String(invP.codigo || '').trim(), String(getHojaInv(prefijo).getRange(pid, 2).getValue() || '').trim()] : ['', ''];
+  return _conCandado41_(function () {
+    var h = _hoja44_(prefijo, 'JUEGO_PREMIOS', true), pr = _premios44_(prefijo), act = data.activo === false ? 'FALSE' : 'TRUE';
+    if (h.getLastColumn() < 10 || String(h.getRange(1, 9).getValue() || '') === '') {   // v046.3: hoja de antes → se agregan los 2 encabezados al final (no se mueve nada)
+      if (h.getMaxColumns() < 10) h.insertColumnsAfter(h.getMaxColumns(), 10 - h.getMaxColumns());
+      h.getRange(1, 9, 1, 2).setValues([['ProductoCodigo', 'ProductoNombre']]);
+    }
+    if (data.id) {
+      var p = pr.filter(function (x) { return x.id === String(data.id); })[0]; if (!p) return { success: false, error: 'No se encontró ese premio. No se cambió nada.' };
+      if (cant < p.entregados + p.reservados) return { success: false, error: 'La cantidad no puede ser menor que lo ya entregado o reservado (' + (p.entregados + p.reservados) + '). No se cambió nada.' };
+      h.getRange(p.fila, 2, 1, 9).setValues([[nombre, pid, cant, p.entregados, peso, act, new Date(), idP[0], idP[1]]]);   // v046.3: +código y nombre
+      return { success: true, mensaje: 'Premio actualizado.' };
+    }
+    var id = 'PR' + ('00' + (pr.length + 1)).slice(-3);
+    h.appendRow([id, nombre, pid, cant, 0, peso, act, new Date(), idP[0], idP[1]]);   // v046.3: +código y nombre
+    return { success: true, id: id, mensaje: 'Premio agregado.' };
+  });
+}
+function juegoJugarV044(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  if (!_opIdValido44_(data.opId)) return { success: false, error: MSG44_.opId };
+  var modo = String(data.modo || 'RASPADITA').toUpperCase() === 'TRAGAMONEDAS' ? 'TRAGAMONEDAS' : 'RASPADITA';
+  return _conCandado41_(function () {
+    var hj = _hoja44_(prefijo, 'JUEGO_JUGADAS', true), jug = _filas44_(hj);
+    for (var i = 0; i < jug.length; i++) if (String(jug[i][9]) === String(data.opId)) return { success: true, yaExistia: true, codigo: jug[i][0], gano: !!jug[i][3], premio: jug[i][4], modo: jug[i][2] };
+    var pr = _premios44_(prefijo).filter(function (p) { return p.activo && p.disponibles > 0 && p.peso > 0; });
+    var ps = _pesoSinPremio44_(prefijo), tot = pr.reduce(function (s, p) { return s + p.peso; }, ps);
+    if (!pr.length) return { success: false, sinPremios: true, error: 'No hay premios disponibles. Cargá premios en la pestaña Premios.' };
+    var x = Math.random() * tot, elegido = null;
+    for (var k = 0; k < pr.length; k++) { if (x < pr[k].peso) { elegido = pr[k]; break; } x -= pr[k].peso; }
+    var cod = 'J' + Utilities.getUuid().replace(/-/g, '').slice(0, 7).toUpperCase();
+    hj.appendRow([cod, new Date(), modo, elegido ? elegido.id : '', elegido ? elegido.premio : '', elegido ? 'PENDIENTE' : 'SIN_PREMIO', '', _operador44_(data), String(data.notas || '').slice(0, 100), String(data.opId)]);
+    return { success: true, codigo: cod, gano: !!elegido, premio: elegido ? elegido.premio : '', modo: modo,
+             mensaje: elegido ? '¡Ganó ' + elegido.premio + '! Código ' + cod + ': entregá el premio desde Pendientes.' : 'Esta vez no hubo premio.' };
+  });
+}
+function juegoEntregarV044(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var cod = String(data.codigo || '').trim().toUpperCase(), anular = data.anular === true;
+  if (anular && String(data.motivo || '').trim().length < 3) return { success: false, error: MSG44_.motivo };
+  return _conCandado41_(function () {
+    var hj = _hoja44_(prefijo, 'JUEGO_JUGADAS', false), jug = _filas44_(hj), i = -1;
+    for (var k = 0; k < jug.length; k++) if (String(jug[k][0]).toUpperCase() === cod) { i = k; break; }
+    if (i < 0) return { success: false, error: 'No se encontró el código ' + cod + '. No se cambió nada.' };
+    var j = jug[i];
+    if (j[5] !== 'PENDIENTE') return { success: false, error: 'El código ' + cod + ' está ' + String(j[5]).toLowerCase().replace('_', ' ') + '. No se cambió nada.', yaEntregado: j[5] === 'ENTREGADO' };
+    if (anular) { hj.getRange(i + 2, 6, 1, 4).setValues([['ANULADO', new Date(), _operador44_(data), String(data.motivo).slice(0, 100)]]);
+      _registrarAnulacion44_(prefijo, 'JUEGO', cod, data.motivo, _operador44_(data), j[4], 'J-' + cod); return { success: true, mensaje: 'Premio ' + cod + ' anulado: vuelve a estar disponible.' }; }
+    var pr = _premios44_(prefijo).filter(function (p) { return p.id === String(j[3]); })[0];
+    if (!pr) return { success: false, error: 'El premio de ese código ya no existe. No se cambió nada.' };
+    var salida = null;
+    if (pr.productoId) {   // el premio es un producto: sale del stock como REGALO (queda en Salidas, no es una venta)
+      // v046.3 opción B (Victor 03/12/2026): premio guardado antes de la corrección (sin código ni nombre) → no se entrega hasta volver a guardarlo. No se toca ningún dato.
+      if (!String(pr.productoCodigo || '').trim() && !String(pr.productoNombre || '').trim())
+        return { success: false, identidad: true, premioSinIdentidad: true, error: 'Este premio se guardó antes de la última actualización. Para entregarlo, abrí Premios, editá «' + pr.premio + '», revisá que el producto sea el correcto y tocá Guardar. No se cambió nada.' };
+      // v046.6 (R2): si la salida de este premio ya quedó en SALIDAS (corte antes de marcar ENTREGADO), no se descuenta otra vez.
+      var marcaJ = 'JUE-' + cod, hs46 = getHojaSalidas(prefijo), fs46 = hs46.getLastRow() > 1 ? hs46.getRange(2, 9, hs46.getLastRow() - 1, 1).getValues() : [], hecha46 = false;
+      for (var q46 = 0; q46 < fs46.length; q46++) if (String(fs46[q46][0]).indexOf('[' + marcaJ + ']') !== -1) { hecha46 = true; break; }
+      salida = hecha46 ? { success: true, yaExistia: true } : registrarSalidaXX(prefijo, { token: data.token, id: pr.productoId, codigo: pr.productoCodigo, nombre: pr.productoNombre, cantidad: 1, motivo: 'REGALO', obs: 'Premio juego ' + cod + ' [' + marcaJ + ']', vendedor: _operador44_(data), marcaOp: marcaJ });
+      if (!salida.success) return { success: false, identidad: !!salida.identidad, error: salida.identidad ? 'No se pudo entregar: el producto del premio cambió en el inventario. Editá el premio y volvé a elegir el producto. No se cambió nada.' : 'No se pudo entregar: ' + (salida.error || 'sin stock del premio') + '.' };
+    }
+    hj.getRange(i + 2, 6, 1, 3).setValues([['ENTREGADO', new Date(), _operador44_(data)]]);
+    _hoja44_(prefijo, 'JUEGO_PREMIOS', false).getRange(pr.fila, 5).setValue(pr.entregados + 1);
+    return { success: true, mensaje: 'Premio entregado: ' + pr.premio + (salida ? ' (descontado del stock como regalo).' : '.') };
+  });
+}
+function juegoHistorialV044(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var l = _filas44_(_hoja44_(prefijo, 'JUEGO_JUGADAS', false)).map(function (j) { return { codigo: j[0], fecha: (j[1] instanceof Date) ? Utilities.formatDate(j[1], _tz44_(), 'dd/MM HH:mm') : String(j[1]), modo: j[2], premio: j[4], estado: j[5], operador: j[7] }; }).reverse();
+  return { success: true, jugadas: l.slice(0, 150), pendientes: l.filter(function (x) { return x.estado === 'PENDIENTE'; }) };
+}
+
+// =====================================================================
+// 8. ASISTENTE DE VOZ (extra_voz) — Android. Lee la planilla en el momento (sin caché): lo que responde es lo actual.
+//    Matching por palabras como el asistente v3.2 de Copihue. Los errores quedan en VOZ_LOG_XX con su contexto.
+// =====================================================================
+// ---- v047.5: VOZ — buscador por cómo suena y por tamaño (solo lee) ----
+var _VOZ_NUM_V0475_ = { UN: 1, UNO: 1, UNA: 1, DOS: 2, TRES: 3, CUATRO: 4, CINCO: 5, SEIS: 6, SIETE: 7, OCHO: 8, NUEVE: 9, DIEZ: 10, CIEN: 100, CIENTO: 100, DOSCIENTOS: 200, DOSCIENTAS: 200, TRESCIENTOS: 300, TRESCIENTAS: 300, CUATROCIENTOS: 400, QUINIENTOS: 500, QUINIENTAS: 500, SETECIENTOS: 700, NOVECIENTOS: 900 };
+var _VOZ_RELLENO_V0475_ = ['DE', 'DEL', 'LA', 'EL', 'LOS', 'LAS', 'HAY', 'CUANTO', 'CUANTA', 'CUANTOS', 'CUANTAS', 'STOCK', 'TENGO', 'TENES', 'TIENE', 'TENEMOS', 'QUEDA', 'QUEDAN', 'ME', 'QUE', 'UN', 'UNA', 'UNO', 'PRODUCTO', 'DECIME', 'DIME', 'EN', 'POR', 'FAVOR', 'Y', 'A', 'HABER', 'INVENTARIO', 'VER', 'SABER'];
+// Texto → { pal: [claves fonéticas], tam: [{v, u}] (G o ML), num: [números sueltos], orig: [palabras] }
+function _vozNormV0475_(t, esPregunta) {
+  var s = String(t || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/CM³|CM3/g, 'CC').replace(/[-_/]+/g, ' ');
+  var N = '(\\d+|' + Object.keys(_VOZ_NUM_V0475_).join('|') + ')', U = '(KILOS?|KG|LITROS?|LTS?|L)';
+  var num = function (x) { return /^\d+$/.test(x) ? Number(x) : _VOZ_NUM_V0475_[x]; };
+  var uni = function (x) { return /^K/.test(x) ? 'KG' : 'L'; };
+  if (esPregunta) {
+    s = s.replace(new RegExp('\\b' + N + '\\s+' + U + '?\\s*Y\\s+MEDIO\\b', 'g'), function (m, n, u) { return (num(n) + 0.5) + (u ? ' ' + uni(u) : ''); })
+         .replace(new RegExp('\\b' + N + '\\s+' + U + '?\\s*Y\\s+CUARTO\\b', 'g'), function (m, n, u) { return (num(n) + 0.25) + (u ? ' ' + uni(u) : ''); })
+         .replace(new RegExp('\\b' + N + '\\s+' + U + '?\\s*CON\\s+(VEINTICINCO|CINCUENTA|SETENTA Y CINCO|25|50|75)\\b', 'g'), function (m, n, u, d) { var f = { VEINTICINCO: .25, CINCUENTA: .5, 'SETENTA Y CINCO': .75, '25': .25, '50': .5, '75': .75 }[d]; return (num(n) + f) + (u ? ' ' + uni(u) : ''); })
+         .replace(/\b(KILO|LITRO)\s+Y\s+MEDIO\b/g, function (m, u) { return '1.5 ' + uni(u); })
+         .replace(/\bMEDIO\s+(KILO|LITRO)\b/g, function (m, u) { return '0.5 ' + uni(u); })
+         .replace(/\b(UN\s+)?CUARTO\s+(DE\s+)?(KILO|LITRO)\b/g, function (m, a, b, u) { return '0.25 ' + uni(u); })
+         .replace(new RegExp('\\b' + N + '\\s+(KILOS?|LITROS?|GRAMOS?|MILILITROS?)\\b', 'g'), function (m, n, u) { return num(n) + ' ' + u; });
+  }
+  s = s.replace(/(\d)\s*[.,]\s*(\d)/g, '$1.$2');
+  var tam = [], nums = [];
+  s = s.replace(/(\d+(?:\.\d+)?)\s*(KILOGRAMOS?|KILOS?|KGS?|K|GRAMOS?|GRS?|G|LITROS?|LTRS?|LTS?|LT|L|MILILITROS?|ML|CC)(?![A-Z])/g, function (m, v, u) {
+    var x = Number(v), g = /^(K|KG|KGS|KILO|KILOS|KILOGRAMO|KILOGRAMOS)$/.test(u) ? ['G', 1000] : /^(G|GR|GRS|GRAMO|GRAMOS)$/.test(u) ? ['G', 1] : /^(ML|CC|MILILITRO|MILILITROS)$/.test(u) ? ['ML', 1] : ['ML', 1000];
+    tam.push({ v: Math.round(x * g[1]), u: g[0] }); return ' ';
+  });
+  s = s.replace(/\d+(?:\.\d+)?/g, function (m) { nums.push(Number(m)); return ' '; });
+  var orig = s.replace(/[^A-ZÑ ]+/g, ' ').split(/\s+/).filter(function (w) { return w; });
+  if (esPregunta) orig = orig.filter(function (w) { return w.length > 1 && _VOZ_RELLENO_V0475_.indexOf(w) === -1; });
+  return { pal: orig.map(_vozClaveV0475_), tam: tam, num: nums };
+}
+// Clave por cómo suena (castellano rioplatense): hierba = yerba, vino = bino, zapallo = sapayo, queso = keso…
+function _vozClaveV0475_(w) {
+  w = String(w).replace(/^HIE/, 'YE').replace(/^HUE/, 'UE').replace(/CH/g, '#').replace(/H/g, '').replace(/LL/g, 'Y').replace(/Ñ/g, 'NI')
+    .replace(/QU/g, 'K').replace(/GU([EI])/g, 'G$1').replace(/G([EI])/g, 'J$1').replace(/C([EI])/g, 'S$1').replace(/C/g, 'K').replace(/Z/g, 'S').replace(/V/g, 'B').replace(/W/g, 'U').replace(/X/g, 'KS')
+    .replace(/Y$/, 'I').replace(/(.)\1+/g, '$1');
+  if (w.length > 4 && /S$/.test(w)) w = w.slice(0, -1);   // plurales: galletitas = galletita
+  return w;
+}
+function _vozParecidoV0475_(q, n) {
+  if (q === n) return 2;
+  if (q.length >= 3 && n.indexOf(q) === 0) return 1;
+  if (q.length >= 5 && Math.abs(q.length - n.length) <= 1) { var a = q, b = n, i = 0; while (i < a.length && a[i] === b[i]) i++;   // una letra de diferencia
+    if (a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i)) return 1; }
+  return 0;
+}
+// Busca una frase. clase: unico | varios | tamano (no hay ese tamaño: muestra los otros) | nada | vacio
+function _vozBuscarV0475_(prods, texto) {
+  var q = _vozNormV0475_(texto, true);
+  if (!q.pal.length && !q.tam.length) return { clase: 'vacio' };
+  var cand = [];
+  prods.forEach(function (x) {
+    var a = x.a, usadas = {}, puntos = 0, ok = q.pal.every(function (w) {
+      var best = 0, bi = -1; a.pal.forEach(function (n, k) { var v = _vozParecidoV0475_(w, n); if (v > best) { best = v; bi = k; } });
+      if (!best) for (var k = 0; k + 1 < a.pal.length; k++) if (a.pal[k] + a.pal[k + 1] === w) { best = 2; bi = k; usadas[k + 1] = 1; break; }   // cocacola = coca cola
+      if (best) { usadas[bi] = 1; puntos += best; } return best > 0;
+    });
+    if (!ok || (!q.pal.length && !a.tam.length)) return;
+    var tamOk = q.tam.every(function (t) { return a.tam.some(function (z) { return z.u === t.u && z.v === t.v; }); })
+             && q.num.every(function (n) { return a.tam.some(function (z) { return z.v === n || z.v === Math.round(n * 1000); }) || a.num.indexOf(n) !== -1; });
+    cand.push({ p: x.p, tamOk: tamOk, puntos: puntos, sobran: a.pal.length - Object.keys(usadas).length });
+  });
+  var buscado = String(texto || '').toLowerCase().trim();
+  if (!cand.length) return { clase: 'nada', buscado: buscado };
+  var pedirTam = q.tam.length || q.num.length, conTam = cand.filter(function (c) { return c.tamOk; }), lista = pedirTam && conTam.length ? conTam : cand;
+  lista.sort(function (x, y) { return (y.puntos - x.puntos) || (x.sobran - y.sobran) || (y.p.stock - x.p.stock); });
+  var ps = lista.map(function (c) { return c.p; });
+  if (pedirTam && !conTam.length) return { clase: 'tamano', lista: ps, buscado: buscado };
+  var empatan = lista.filter(function (c) { return c.puntos === lista[0].puntos; }).length;   // 3 o más igual de parecidos → preguntar cuál
+  if (lista.length === 1 || lista[0].puntos > lista[1].puntos || (empatan === 2 && lista[0].sobran < lista[1].sobran)) return { clase: 'unico', lista: ps };
+  return { clase: 'varios', lista: ps };
+}
+// Respuesta corta para leer en voz alta: lo que tienen en común se dice una sola vez.
+function _vozTextoV0475_(r) {
+  var low = function (s) { return String(s).toLowerCase(); }, stock = function (p) { return Math.round(p.stock * 100) / 100; };
+  var corto = function (ps, base) {   // quita las palabras que están en el de referencia
+    var comun = base.nombre.split(/\s+/);
+    return ps.map(function (p) { var w = p.nombre.split(/\s+/).filter(function (x) { return comun.indexOf(x) === -1 && /[A-Z0-9]/.test(x); }); return low(w.join(' ') || p.nombre) + ', ' + stock(p); });
+  };
+  if (r.clase === 'nada') return 'No encontré «' + r.buscado + '» en el inventario.';
+  if (r.clase === 'unico') { var u = r.lista[0], t = 'De ' + low(u.nombre) + ' hay ' + stock(u) + '.', o = r.lista.slice(1, 3);
+    return o.length ? t + ' También: ' + corto(o, u).join('; ') + (r.lista.length > 3 ? '; y ' + (r.lista.length - 3) + ' más' : '') + '.' : t; }
+  var L = r.lista, comun = L[0].nombre.split(/\s+/).filter(function (w) { return L.slice(0, 3).every(function (p) { return p.nombre.split(/\s+/).indexOf(w) !== -1; }); });
+  var partes = L.slice(0, 3).map(function (p) { var w = p.nombre.split(/\s+/).filter(function (x) { return comun.indexOf(x) === -1; }); return low(w.join(' ') || p.nombre) + ', ' + stock(p); });
+  var cab = r.clase === 'tamano' ? 'No hay de ese tamaño. ' : 'Hay ' + L.length + ' parecidos. ';
+  return cab + (comun.length ? 'De ' + low(comun.join(' ')) + (r.clase === 'tamano' ? ' hay' : '') + ': ' : (r.clase === 'tamano' ? 'Hay: ' : '')) + partes.join('; ') + (L.length > 3 ? '; y ' + (L.length - 3) + ' más' : '') + '.' + (r.clase === 'varios' ? ' Decí cuál.' : '');
+}
+function vozConsultarV044(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var tipo = String(data.tipo || ''), leido = new Date().toISOString();
+  try {
+    if (tipo === 'stock') {   // v047.5: buscador por cómo suena + tamaños + varias opciones del reconocimiento
+      var textos = [String(data.producto || '')].concat(Array.isArray(data.alternativas) ? data.alternativas.slice(0, 5) : []).map(function (t) { return String(t || '').slice(0, 120); });
+      var vistos = {}; textos = textos.filter(function (t) { var k = t.trim().toLowerCase(); if (!k || vistos[k]) return false; vistos[k] = 1; return true; });
+      if (!textos.length) return { success: false, error: 'Decí el nombre del producto.' };
+      var inv = _inventario44_(prefijo), prods = Object.keys(inv).map(function (k) { var p = inv[k]; return { p: p, a: _vozNormV0475_(p.nombre, false) }; });
+      var PRI = { unico: 4, varios: 3, tamano: 2, nada: 1, vacio: 0 }, mejor = null;
+      textos.forEach(function (t) { var r = _vozBuscarV0475_(prods, t); r.oido = t; if (!mejor || PRI[r.clase] > PRI[mejor.clase]) mejor = r; });
+      if (mejor.clase === 'vacio') return { success: false, error: 'No entendí el producto.' };
+      var out = { success: true, tipo: 'stock', leidoEn: leido, entendido: mejor.oido, texto: _vozTextoV0475_(mejor) };
+      if (mejor.clase === 'unico') { var u = mejor.lista[0]; out.encontrado = true; out.producto = { nombre: u.nombre, stock: u.stock, precio: u.precio }; out.tambien = mejor.lista.slice(1, 3).map(function (p) { return { nombre: p.nombre, stock: p.stock }; }); }
+      else if (mejor.clase === 'nada') { out.encontrado = false; out.buscado = mejor.buscado; }
+      else { out.encontrado = 'ambiguo'; out.total = mejor.lista.length; out.opciones = mejor.lista.slice(0, 6).map(function (p) { return { nombre: p.nombre, stock: p.stock }; }); }
+      return out;
+    }
+    if (tipo === 'caja') {
+      var c = getCajaV041(prefijo, { token: data.token }); if (!c.success) return c;
+      return { success: true, tipo: 'caja', dia: c.dia, total: c.totalCaja, porMedio: c.cajaPorMedio, fiado: c.fiadoDelDia, leidoEn: leido };
+    }
+    return { success: false, error: 'Por ahora puedo responder stock de un producto o la caja del día.' };
+  } catch (err) {
+    _vozLog44_(prefijo, data.producto || tipo, tipo, '', String(err && err.message || err), 'servidor ' + SISTEMA.version);
+    return { success: false, error: 'No pude leer los datos. Quedó anotado para revisarlo; probá de nuevo en un rato.' };
+  }
+}
+function _vozLog44_(prefijo, consulta, tipo, res, err, ctx) {
+  try { _hoja44_(prefijo, 'VOZ_LOG', true).appendRow([new Date(), String(consulta).slice(0, 120), tipo, String(res).slice(0, 200), String(err).slice(0, 300), String(ctx).slice(0, 300)]); } catch (e) {}
+}
+function vozErrorV044(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  _vozLog44_(prefijo, data.consulta || '', data.tipo || 'cliente', data.resultado || '', data.error || '', data.contexto || '');
+  return { success: true, mensaje: 'Error anotado para VAO Sistemas. No se cambió ningún dato.' };
+}
+
+// =====================================================================
+// 9. ANULAR UNA VENTA (P2 · requiere Ajuste de stock) — decisión C2: nada se borra; se agrega una venta en negativo (mismo medio),
+//    vuelve el stock y queda en ANULACIONES_XX. Solo ventas comunes de UN medio. Mixtas (motor) y fiadas → caso manual.
+// =====================================================================
+function ventasRecientesV044(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var dias = Math.min(31, Math.max(1, parseInt(data.dias, 10) || 3)), desde = _dia44_(new Date(Date.now() - (dias - 1) * 86400000));
+  var pv45 = _pagosPorVenta45_(prefijo), conPagos = pv45.pagos;   // v045.4: además del "tiene PAGOS", los medios reales
+  var an = _anulacionesDe44_(prefijo, 'VENTA'), g = {}, orden = [];
+  var d = getHojaVentas(prefijo).getDataRange().getValues();
+  for (var i = 1; i < d.length; i++) {
+    var vid = String(d[i][6] || ''), dia = _dia44_(d[i][0]); if (!vid || dia < desde || /^ANU-/.test(vid)) continue;
+    if (!g[vid]) { g[vid] = { ventaId: vid, fecha: dia, hora: (d[i][0] instanceof Date) ? Utilities.formatDate(d[i][0], _tz44_(), 'HH:mm') : '', medio: String(d[i][4] || '').toUpperCase(), items: [], total: 0 }; orden.push(vid); }
+    g[vid].items.push({ producto: d[i][1], cantidad: Number(d[i][2]) || 0 }); g[vid].total += Number(d[i][5]) || 0;
+  }
+  return { success: true, ventas: orden.reverse().slice(0, 100).map(function (v) { var x = g[v]; x.total = Math.round(x.total * 100) / 100;
+    if (pv45.medios[v]) { x.medioRegistrado = x.medio; x.medios = pv45.medios[v]; x.medio = pv45.medios[v].join(' + '); }   // v045.4: «EFECTIVO USD + DEBITO» en vez de «MIXTO»
+    x.anulada = an[v] || null; x.anulable = !x.anulada && !conPagos[v] && x.medio !== 'FIADO';
+    x.motivoNoAnulable = x.anulada ? 'Ya anulada' : (conPagos[v] ? 'Venta con cobro avanzado o fiado parcial: se corrige a mano con VAO Sistemas' : (x.medio === 'FIADO' ? 'Venta fiada: se corrige desde Fiados' : ''));
+    return x; }) };
+}
+// =====================================================================
+// v046.5 — Anulación de ventas a medias (H1 + H2). Ver REVISION_DISENO_v046_5_H1_H2.md (P1–P6).
+// =====================================================================
+// H1 · Qué parte de una anulación PENDIENTE ya se hizo. SOLO LEE:
+//  · devolución: ¿hay filas 'ANU-<VentaId>' en VENTAS? (_buscarVentaPorId_: búsqueda exacta; las filas negativas se escriben juntas)
+//  · stock: ¿qué fila de INVENTARIO tiene la marca 'ANU-<VentaId>' en StockOps (M)? Se busca en TODAS las filas (P2).
+//  · P1: INVENTARIO se lee directo (sin _invConMarcas45_, que puede escribir encabezados).
+//  · Orden de escritura de _ejecutarAnulacionVenta45_: VENTAS → stock → COMPLETADA. Sin devolución en VENTAS, el stock de esta anulación no se tocó.
+function _estadoParcialAnulacion46_(prefijo, vid, plan) {
+  var marca = 'ANU-' + vid, devHecha = _buscarVentaPorId_(getHojaVentas(prefijo), marca).existe;
+  var hi = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('INVENTARIO_' + prefijo);
+  var di = hi && hi.getLastRow() > 1 ? hi.getDataRange().getValues() : [];
+  var fila13 = function (r) { r = (r || []).slice(0, 13); while (r.length < 13) r.push(''); return r; };
+  var marcadas = [];
+  for (var k = 1; k < di.length; k++) if (String(di[k][12] || '').split(' ').filter(Boolean).indexOf(marca) !== -1) marcadas.push(fila13(di[k]));
+  var lineas = (plan && plan.stock) || [];
+  var esDeAlguna = function (r) { return lineas.some(function (s) { return _identidadCoincide_(r, s.codigo, s.nombre); }); };
+  var marcaAjena = marcadas.some(function (r) { return !esDeAlguna(r); });   // la marca está en un producto que no es de esta venta
+  var stock = lineas.map(function (s) {
+    var est;
+    if (marcadas.some(function (r) { return _identidadCoincide_(r, s.codigo, s.nombre); })) est = 'HECHO';
+    else if (marcaAjena) est = 'NO_SE_SABE';
+    else if (!devHecha) est = 'FALTA';                                                                       // regla de orden: sin devolución, el stock no se tocó
+    else {
+      var cand = [];
+      for (var j = 1; j < di.length; j++) if (_identidadCoincide_(fila13(di[j]), s.codigo, s.nombre)) cand.push(fila13(di[j]));
+      est = (cand.length === 1 && (Number(cand[0][11]) || 0) - (Number(s.verAntes) || 0) < OPS_GUARDADAS45_) ? 'FALTA' : 'NO_SE_SABE';   // la marca pudo perderse o no se ubica el producto
+    }
+    return { producto: String(s.nombre || ''), cantidad: Number(s.qty) || 0, estado: est };
+  });
+  var monto = _pesos44_((plan && plan.total) || 0), medio = String((plan && plan.medio) || ''), dev = 'la devolución de ' + monto + (medio ? ' (' + medio + ')' : '');
+  var item = function (x) { return x.cantidad + ' ' + x.producto; };
+  var hechos = stock.filter(function (x) { return x.estado === 'HECHO'; }), faltan = stock.filter(function (x) { return x.estado === 'FALTA'; }), nose = stock.filter(function (x) { return x.estado === 'NO_SE_SABE'; });
+  var partesFalta = (devHecha ? [] : ['registrar ' + dev]).concat(faltan.length ? ['devolver al stock ' + faltan.map(item).join(', ')] : []);
+  // Si la fila guardada en el plan ya no es ese producto (INVENTARIO reordenado o editado), la confirmación actual la deja en revisión
+  // (_aplicarStockPlan45_, sin cambios en esta versión): el mensaje no promete que «se termina».
+  var filaCambio = lineas.some(function (s) { return !_identidadCoincide_(fila13(di[Number(s.fila) - 1]), s.codigo, s.nombre); });
+  var prudente = 'Al tocar Confirmar, VAO no va a repetir nada: si no lo puede comprobar, la deja en revisión.';
+  var t = 'Esta anulación quedó a medias. ';
+  if (!devHecha && !hechos.length && !nose.length) t += 'Todavía falta ' + partesFalta.join(' y ') + '. ' + (filaCambio ? prudente : 'Tocá Confirmar para terminarla: no se repite nada.');
+  else {
+    if (devHecha) t += 'Ya se registró ' + dev + '. ';
+    if (hechos.length) t += 'Ya volvió al stock: ' + hechos.map(item).join(', ') + '. ';
+    if (partesFalta.length) t += 'Falta ' + partesFalta.join(' y ') + '. ';
+    if (nose.length) t += 'No se puede comprobar si volvió al stock: ' + nose.map(item).join(', ') + '. ';
+    if (!partesFalta.length && !nose.length) t += 'Falta solo confirmarla' + (filaCambio ? '. ' + prudente : ': tocá Confirmar.');
+    else t += (nose.length || filaCambio) ? prudente : 'Tocá Confirmar para terminarla: no se repite lo que ya se hizo.';
+  }
+  var lineasTexto = [(devHecha ? '✅ Ya se registró ' : '⏳ Falta registrar ') + dev].concat(stock.map(function (x) {
+    return (x.estado === 'HECHO' ? '✅ Ya volvió al stock: ' : x.estado === 'FALTA' ? '⏳ Falta devolver al stock: ' : '❓ No se puede comprobar si volvió al stock: ') + item(x); }));
+  return { devolucion: { hecha: devHecha, monto: (plan && plan.total) || 0, medio: medio }, stock: stock, filaCambio: filaCambio, lineas: lineasTexto, mensaje: t.trim() };
+}
+// H2 · La ventana que TERMINA una anulación PENDIENTE de otra ventana deja su opId en el Plan (columna I) de ESA fila, ANTES de ejecutar (P6).
+//  · P3: se vuelve a leer la fila y se exige tipo VENTA, mismo VentaId, mismo opId de la PENDIENTE, estado PENDIENTE y el mismo plan que se leyó.
+//  · P4: se parte del texto de la celda; solo se agrega a una lista válida; sin duplicar; tope 49.000 caracteres. Si algo no cierra, NO se escribe.
+//  · Si esta escritura no se puede hacer, la anulación sigue igual (solo cambia el mensaje de un reintento futuro, como en v046.4).
+function _registrarOpIdQueTermina46_(prefijo, vid, enc, opId) {
+  try {
+    opId = String(opId || '');
+    if (!opId || opId === String(enc.opId || '')) return 'misma';
+    var h = _hoja44_(prefijo, 'ANULACIONES', false); if (!h) return 'sinHoja';
+    var r = h.getRange(enc.fila, 1, 1, 9).getValues()[0];
+    if (String(r[1]) !== 'VENTA' || String(r[2]) !== vid || String(r[6] || '').trim() !== String(enc.opId || '').trim() || String(r[7] || '').trim().toUpperCase() !== 'PENDIENTE') return 'filaDistinta';
+    var crudo = String(r[8] || ''), p; try { p = JSON.parse(crudo); } catch (e) { return 'ilegible'; }
+    if (!p || typeof p !== 'object' || Array.isArray(p) || JSON.stringify(p) !== JSON.stringify(enc.plan)) return 'planDistinto';
+    if (p.opIdsQueTerminaron !== undefined && !Array.isArray(p.opIdsQueTerminaron)) return 'campoInvalido';
+    var lista = p.opIdsQueTerminaron || [];
+    if (lista.indexOf(opId) !== -1) return 'yaEstaba';
+    p.opIdsQueTerminaron = lista.concat([opId]);
+    var nuevo = JSON.stringify(p); if (nuevo.length > 49000) return 'muyLargo';
+    h.getRange(enc.fila, 9).setValue(nuevo);
+    return 'guardado';
+  } catch (e2) { Logger.log('v046.5 opId adicional no guardado: ' + (e2 && e2.stack || e2)); return 'error'; }
+}
+// H2 · ¿Este opId terminó la anulación de ESTA venta? Solo filas tipo VENTA, referencia = VentaId, terminadas (P5). Plan ilegible = no.
+function _opIdTerminoAnulacion46_(prefijo, vid, opId) {
+  var f = _filas44_(_hoja44_(prefijo, 'ANULACIONES', false)); opId = String(opId || ''); if (!opId) return false;
+  for (var i = 0; i < f.length; i++) {
+    var est = String(f[i][7] || '').trim().toUpperCase();
+    if (String(f[i][1]) !== 'VENTA' || String(f[i][2]) !== vid || (est !== '' && est !== 'COMPLETADA')) continue;
+    var p = null; try { p = JSON.parse(String(f[i][8] || '')); } catch (e) { p = null; }
+    if (p && Array.isArray(p.opIdsQueTerminaron) && p.opIdsQueTerminaron.indexOf(opId) !== -1) return true;
+  }
+  return false;
+}
+function anularVentaV044(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var v = _validarAnulacion44_(data); if (v) return { success: false, error: v };
+  var vid = String(data.ventaId || '');
+  if (!/^VTA_\d{8}-\d{6}-[A-Z0-9]{4}$/.test(vid)) return { success: false, error: 'Venta no válida. No se cambió nada.' };
+  return _conCandado41_(function () {
+    var an = _anulacionesDe44_(prefijo, 'VENTA');
+    if (an[vid]) {
+      // v046.4 (R1): la MISMA anulación que llega otra vez (respuesta perdida, reenvío): mismo VentaId Y mismo opId de una anulación terminada → éxito informativo, sin escribir nada.
+      // Con otro opId es otra operación sobre una venta ya anulada → se sigue informando como hasta ahora.
+      if (an[vid].opIds.indexOf(String(data.opId)) !== -1 || _opIdTerminoAnulacion46_(prefijo, vid, data.opId))   // v046.5 (H2): también la ventana que la terminó
+        return { success: true, yaExistia: true, mensaje: 'La anulación ya estaba registrada. No se repitió ningún movimiento.' };
+      return { success: false, yaAnulada: true, error: 'Esa venta ya fue anulada el ' + an[vid].fecha + '. No se cambió nada.' };
+    }
+    var enc45 = _anulacionEnCurso45_(prefijo, 'VENTA', vid);                                               // v045.4: quedó a medias
+    if (enc45 && enc45.estado === 'BLOQUEADA') return { success: false, manual: true, bloqueada: true, error: 'Esa anulación quedó en revisión manual. No se cambió nada: avisá a VAO Sistemas.' };
+    if (enc45) {
+      if (!enc45.plan) { _cerrarAnulacion45_(prefijo, enc45.fila, 'BLOQUEADA'); return { success: false, manual: true, bloqueada: true, error: 'La anulación quedó a medias y su registro no se puede leer. No se cambió nada: avisá a VAO Sistemas.' }; }
+      if (data.confirmar !== true) {   // v046.5 (H1): informa lo que de verdad ya se hizo (solo lectura)
+        var par46 = _estadoParcialAnulacion46_(prefijo, vid, enc45.plan);
+        return { success: true, vistaPrevia: true, previa: enc45.plan.previa, retomar: true, parcial: par46, mensaje: par46.mensaje };
+      }
+      _registrarOpIdQueTermina46_(prefijo, vid, enc45, data.opId);   // v046.5 (H2): ANTES de ejecutar (P6); si no se puede, sigue igual
+      return _ejecutarAnulacionVenta45_(prefijo, vid, enc45);
+    }
+    var conPagos = _storeCobro_(prefijo, true).leer('PAGOS').some(function (p) { return String(p[MotorCobro.PAG.VID]) === vid; });
+    if (conPagos) return { success: false, manual: true, error: 'Esa venta se cobró con el cobro avanzado o tiene fiado parcial: se corrige a mano con VAO Sistemas. No se cambió nada.' };
+    var hv = getHojaVentas(prefijo), d = hv.getDataRange().getValues(), filas = [];
+    for (var i = 1; i < d.length; i++) if (String(d[i][6]) === vid) filas.push(d[i]);
+    if (!filas.length) return { success: false, error: 'No se encontró esa venta. No se cambió nada.' };
+    var medio = String(filas[0][4] || '').toUpperCase();
+    if (medio === 'FIADO') return { success: false, manual: true, error: 'Es una venta fiada: se corrige desde Fiados. No se cambió nada.' };
+    var inv = getHojaInv(prefijo), di = inv.getDataRange().getValues(), idx = {};
+    for (var k = 1; k < di.length; k++) { var n = String(di[k][1] || '').trim().toUpperCase(); if (n && !idx[n]) idx[n] = k + 1; }
+    var lineas = [], total = 0;
+    for (var j = 0; j < filas.length; j++) {
+      var nom = String(filas[j][1] || '').trim().toUpperCase(), f = idx[nom];
+      if (!f) return { success: false, manual: true, error: 'El producto ' + nom + ' ya no está en el inventario: la venta se corrige a mano. No se cambió nada.' };
+      var stock = Number(di[f - 1][2]) || 0, q = Number(filas[j][2]) || 0;
+      lineas.push({ producto: nom, cantidad: q, precio: Number(filas[j][3]) || 0, total: Number(filas[j][5]) || 0, fila: f, stockActual: stock, stockDespues: stock + q }); total += Number(filas[j][5]) || 0;
+    }
+    var previa = { ventaId: vid, fecha: _dia44_(filas[0][0]), medio: medio, total: Math.round(total * 100) / 100, lineas: lineas,
+                   devolucion: 'Se registra hoy una devolución de ' + _pesos44_(total) + ' por ' + medio + ' (resta en la caja de hoy y en los reportes).' };
+    if (data.confirmar !== true) return { success: true, vistaPrevia: true, previa: previa, mensaje: 'Vista previa: no se cambió nada.' };
+    // v045.4: antes de tocar nada queda la fila PENDIENTE con el plan (productos, cantidades, filas, marca de stock).
+    var porFila = {};
+    lineas.forEach(function (l) { var r = di[l.fila - 1];
+      if (!porFila[l.fila]) porFila[l.fila] = { fila: l.fila, codigo: String(r[0] || ''), nombre: String(r[1] || ''), qty: 0, verAntes: Number(r[11]) || 0 };
+      porFila[l.fila].qty += l.cantidad; });
+    var plan45 = { v: 1, fecha: new Date().toISOString(), medio: medio, total: total, previa: previa,
+                   lineas: lineas.map(function (l) { return { producto: l.producto, cantidad: l.cantidad, precio: l.precio, total: l.total }; }),
+                   stock: Object.keys(porFila).map(function (k) { return porFila[k]; }) };
+    var det = lineas.map(function (l) { return l.producto + ' x' + l.cantidad; }).join(', ') + ' · ' + _pesos44_(total) + ' ' + medio;
+    return _ejecutarAnulacionVenta45_(prefijo, vid, _iniciarAnulacion45_(prefijo, 'VENTA', vid, data.motivo, _operador44_(data, true), det, data.opId, plan45));
+  }, 'La anulación no terminó de confirmarse. Tocá Confirmar: se termina sin repetir nada.');   // v046.4 (R3): mensaje propio si se corta a mitad (antes: el del cobro, «Si se cobró…»)
+}
+// v045.4: ejecuta (o termina) una anulación de venta a partir de su plan. Cada paso se puede repetir sin duplicar:
+// filas negativas solo si no existen ('ANU-' + VentaId), stock con marca 'ANU-' + VentaId, COMPLETADA al final.
+function _ejecutarAnulacionVenta45_(prefijo, vid, enc) {
+  var plan = enc.plan, hv = getHojaVentas(prefijo), marca = 'ANU-' + vid;
+  if (!_buscarVentaPorId_(hv, marca).existe) {
+    var fecha = new Date(plan.fecha), neg = plan.lineas.map(function (l) { return [fecha, l.producto + ' [ANULACIÓN]', -l.cantidad, l.precio, plan.medio, -l.total, marca]; });
+    hv.getRange(hv.getLastRow() + 1, 1, neg.length, 7).setValues(neg);
+  }
+  var rev = _aplicarStockPlan45_(prefijo, plan.stock, +1, marca);
+  if (rev.length) { _cerrarAnulacion45_(prefijo, enc.fila, 'BLOQUEADA'); return { success: false, manual: true, bloqueada: true, error: _msgAnulacionBloqueada45_(rev) }; }
+  _cerrarAnulacion45_(prefijo, enc.fila, 'COMPLETADA');
+  return { success: true, previa: plan.previa, mensaje: 'Venta anulada: volvió el stock y se registró la devolución de ' + _pesos44_(plan.total) + ' por ' + plan.medio + '. La venta original queda en el historial.' };
+}
+function listarAnulacionesV044(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  return { success: true, anulaciones: _filas44_(_hoja44_(prefijo, 'ANULACIONES', false)).map(function (r) { return { fecha: (r[0] instanceof Date) ? Utilities.formatDate(r[0], _tz44_(), 'dd/MM/yyyy HH:mm') : String(r[0]), tipo: r[1], referencia: r[2], motivo: r[3], operador: r[4], detalle: r[5], estado: String(r[7] || '').trim().toUpperCase() || 'COMPLETADA' }; }).reverse().slice(0, 200) };   // v045.4: estado
+}
+
+// =====================================================================
+// v045.6 — STOCK CRÍTICO (stock.html · P2 Gestión y P3 PRO) — integrado desde getStockCritico_v045_3.gs
+//  · SOLO LEE: no escribe nada ni crea hojas (si falta una hoja, se lee vacía).
+//  · Permiso: lo controla el router por módulo (MODULO_POR_ACCION_.getStockCritico = pack2_editor_stock).
+//    El archivo auxiliar comparaba el código de plan con 'PRO'/'PLUS' y dejaba afuera la prueba gratis (P1+P2) y P3.
+//  · ventasDia = unidades vendidas en los últimos 7 días (hoy incluido) ÷ 7, por producto (nombre sin tildes ni mayúsculas).
+//    No cuenta las ventas anuladas (anulación TERMINADA) ni las filas de devolución «ANU-».
+//  · Respuesta: { success, prefijo, generado, diasVentas:7, productos:[{nombre, categoria, stock, ventasDia, codigo}] }
+// =====================================================================
+function getStockCriticoV045(prefijo, data) {
+  data = data || {};
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), hi = ss.getSheetByName('INVENTARIO_' + prefijo), hv = ss.getSheetByName('VENTAS_' + prefijo);
+  var clave = function (t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toUpperCase(); };
+  var hoy = _dia44_(new Date()), hace7 = _dia44_(new Date(Date.now() - 6 * 86400000)), anuladas = _anulacionesDe44_(prefijo, 'VENTA'), vendidas = {};
+  var dv = hv && hv.getLastRow() > 1 ? hv.getRange(1, 1, hv.getLastRow(), Math.max(7, hv.getLastColumn())).getValues() : [];
+  for (var j = 1; j < dv.length; j++) {
+    var dia = dv[j][0] ? _dia44_(dv[j][0]) : ''; if (!dia || dia < hace7 || dia > hoy) continue;
+    var vid = String(dv[j][6] || ''); if (/^ANU-/.test(vid) || (vid && anuladas[vid])) continue;
+    var k = clave(dv[j][1]); if (k) vendidas[k] = (vendidas[k] || 0) + (Number(dv[j][2]) || 0);
+  }
+  var di = hi && hi.getLastRow() > 1 ? hi.getRange(1, 1, hi.getLastRow(), Math.max(7, hi.getLastColumn())).getValues() : [], lista = [];
+  for (var i = 1; i < di.length; i++) {
+    var nom = String(di[i][1] || '').trim(); if (!nom) continue;
+    lista.push({ nombre: nom, categoria: String(di[i][6] || '').trim(), stock: Number(di[i][2]) || 0,
+                 ventasDia: Math.round((vendidas[clave(nom)] || 0) / 7 * 100) / 100, codigo: String(di[i][0] || '').trim() });
+  }
+  return { success: true, prefijo: prefijo, generado: hoy, diasVentas: 7, productos: lista };
+}
+
+// ── Catálogo de complementos para las pantallas (nombre, ícono, página): una sola fuente ──
+function _catalogoP3Pantallas44_() { return COMPLEMENTOS_P3_.map(function (c) { return { clave: c.clave, nombre: c.nombre, icono: c.icono, pagina: c.pagina }; }); }
+
+
+// =====================================================================
+// v044.1 — MATRIZ CENTRAL DE APLICACIONES (una sola fuente para POS, planes.html y Admin)
+// Cada aplicación: un botón, un destino, una prestación (permiso del servidor) y un grupo de plan.
+// destino 'pagina.html' = HTML independiente · 'modal:x' = ventana del POS (operación de caja con los productos ya cargados).
+// modulo null = base (está en todos los planes). El servidor valida cada acción por su prestación (MODULO_POR_ACCION_).
+// =====================================================================
+var APPS_VAO_ = [
+  { id: 'ingresar',   nombre: 'Cargar',      icono: '📦', destino: 'modal:ingreso',   modulo: 'pack1_ingreso',        grupo: 'P1', descripcion: 'Producto nuevo o sumar mercadería' },   // v046.1: nombres de respaldo (manda BOTONES_VAO)
+  { id: 'hoy',        nombre: 'Hoy',         icono: '📋', destino: 'modal:hoy',       modulo: 'pack1_hoy',            grupo: 'P1', descripcion: 'Resumen y caja del día' },
+  { id: 'fiados',     nombre: 'Fiados',      icono: '🧾', destino: 'fiados.html',     modulo: 'extra_fiados',         grupo: 'P1', descripcion: 'Fiar y cobrar deudas de clientes' },
+  { id: 'misdatos',   nombre: 'Mi comercio', icono: '🏪', destino: 'misdatos.html',   modulo: null,                   grupo: 'P1', descripcion: 'Datos del comercio, plan, descargas e historial' },
+  { id: 'ajustar',    nombre: 'Corregir',    icono: '✏️', destino: 'modal:ajuste',    modulo: 'pack1_corregir',       grupo: 'P1', descripcion: 'Ajuste rápido de productos: nombre, precio, stock y categoría' },   // v046.1: permiso propio, P1
+  { id: 'inventario', nombre: 'Inventario',  icono: '🗂️', destino: 'inventario.html', modulo: 'pack2_editor_stock',   grupo: 'P2', descripcion: 'Stock, faltantes, valorización y revisión' },
+  { id: 'reportes',   nombre: 'Reportes',    icono: '📊', destino: 'reportes.html',   modulo: 'pack2_reportes',       grupo: 'P2', descripcion: 'Ventas por día, producto y medio' },
+  { id: 'clientes',   nombre: 'Clientes',    icono: '👥', destino: 'clientes.html',   modulo: 'extra_fiados_gestion', grupo: 'P1', descripcion: 'Fichas, deudas, activar y desactivar clientes' },   // v045.8: fiado profesional para todos → tarjeta P1
+  { id: 'nuevocliente', nombre: 'Agregar cliente', icono: '➕', destino: 'clientes.html#nuevo', modulo: 'extra_fiados_gestion', grupo: 'P1', descripcion: 'Anotar un cliente nuevo con su teléfono' },   // v046.2
+  { id: 'anular',     nombre: 'Anular',      icono: '↩️', destino: 'anular.html',     modulo: 'pack2_editor_stock',   grupo: 'P2', descripcion: 'Anular ventas con motivo e historial' },
+  { id: 'stock',      nombre: 'Se acaba',    icono: '📉', destino: 'stock.html',      modulo: 'pack2_editor_stock',   grupo: 'P2', descripcion: 'Stock crítico: qué se agota primero' },   // v045.6
+  { id: 'sendwa',     nombre: 'SendWA',      icono: '📲', destino: 'sendwa.html',     modulo: 'pack2_editor_stock',   grupo: 'P2', descripcion: 'Publicar productos y ofertas por WhatsApp' },   // v045.6: «SendWA Básico incluido en P2/P3» (DISENO_SENDWA_VAOPOS_v1)
+  { id: 'cotizador',  nombre: 'Cotizar',     icono: '📝', destino: 'cotizador.html',  modulo: 'extra_cotizador',      grupo: 'P2', descripcion: 'Presupuestos para clientes' },
+  { id: 'compras',    nombre: 'Compras',     icono: '🛒', destino: 'compras.html',    modulo: 'extra_lista_compras',  grupo: 'P3', descripcion: 'Qué reponer y pedidos a proveedores' },
+  { id: 'salidas',    nombre: 'Salidas',     icono: '📤', destino: 'salidas.html',    modulo: 'extra_retiro_local',   grupo: 'P3', descripcion: 'Mercadería que sale sin venderse' },
+  { id: 'egresos',    nombre: 'Egresos',     icono: '💸', destino: 'egresos.html',    modulo: 'extra_retiro_caja',    grupo: 'P3', descripcion: 'Plata que sale de la caja' },
+  { id: 'finanzas',   nombre: 'Finanzas',    icono: '💹', destino: 'finanzas.html',   modulo: 'pack3_finanzas',       grupo: 'P3', descripcion: 'Ingresos, egresos y resultado' },
+  { id: 'deudas',     nombre: 'Mis deudas',  icono: '🏦', destino: 'deudas.html',     modulo: 'extra_prestamos',      grupo: 'P3', descripcion: 'Deudas del comercio con acreedores' },
+  { id: 'voz',        nombre: 'Voz',         icono: '🎙️', destino: 'voz.html',        modulo: 'extra_voz',            grupo: 'P3', descripcion: 'Preguntar stock y caja hablando', soloAndroid: true },
+  { id: 'mixto',      nombre: 'Cobro mixto', icono: '🔀', destino: 'modal:mixto',     modulo: 'extra_cobro_avanzado', grupo: 'C',  descripcion: 'Varios medios y monedas en una venta' },
+  { id: 'monedas',    nombre: 'Monedas',     icono: '💱', destino: 'modal:monedas',   modulo: 'extra_cobro_avanzado', grupo: 'C',  descripcion: 'Cotización del dólar y el peso chileno' },
+  { id: 'juego',      nombre: 'Juego',       icono: '🎁', destino: 'juego.html',      modulo: 'extra_raspadita',      grupo: 'C',  descripcion: 'Raspadita y tragamonedas de regalos' },
+  { id: 'recetas',    nombre: 'Recetas',     icono: '🧁', destino: 'recetas.html',    modulo: 'extra_recetas',        grupo: 'C',  descripcion: 'Costo de tus recetas con el último precio de compra' }   // v046.0
+];
+// Lista de aplicaciones; con «modulos» (los efectivos de un comercio) marca cuáles están habilitadas.
+function _appsV0441_(modulos) {
+  return APPS_VAO_.map(function (a) {
+    var o = { id: a.id, nombre: a.nombre, icono: a.icono, destino: a.destino, modulo: a.modulo, grupo: a.grupo, planMinimo: a.grupo === 'C' ? 'COMPLEMENTO' : a.grupo,
+              paquetePRO: a.grupo === 'P3', complemento: a.grupo === 'C', descripcion: a.descripcion, soloAndroid: !!a.soloAndroid, pagina: /\.html(#[a-z0-9_-]+)?$/.test(a.destino) };   // v046.2: admite #nuevo
+    if (modulos) o.habilitada = a.modulo === null || modulos[a.modulo] === true;
+    try { _completarAppV0461_(o, a); } catch (e) { o.tarjeta = null; }   // v046.1: nombre, ícono, tarjeta y plan desde la planilla (si falla, queda lo del código)
+    return o;
+  });
+}
+// Combinaciones contradictorias de un comercio (se muestran en Admin; no se corrigen solas).
+function _incompatiblesV0441_(prefijo, plan, config) {
+  var out = [], cs = _contratosDe_(prefijo);
+  if (!plan) return out;
+  Object.keys(cs).forEach(function (k) {
+    if (!_complementoVigenteV043_(cs[k])) return;
+    var nom = (MODULOS_IMPLEMENTADOS_.filter(function (m) { return m.clave === k; })[0] || {}).nombre || k;
+    if (plan.modulos[k]) out.push(nom + ': tiene contrato activo pero su plan ' + plan.nombre + ' ya lo incluye (conviene darlo de baja para no cobrarlo dos veces).');
+    else if (!(plan.complementos && plan.complementos[k]) && plan.codigo !== 'PRUEBA' && CLAVES_OPC_.indexOf(k) === -1) out.push(nom + ': tiene contrato activo pero el plan ' + plan.nombre + ' no lo admite' + (CLAVES_PRO_.indexOf(k) !== -1 ? ' (es del paquete P3 PRO)' : '') + '. No funciona hasta cambiar de plan o dar de baja el contrato.');
+  });
+  return out;
+}
+
+// ── Mis datos: el comercio corrige SUS datos de contacto (solo estas claves de CONFIG; nada de planes, módulos ni pagos) ──
+var DATOS_COMERCIO_V0441_ = { nombre_empresa: 'Nombre del comercio', telefono: 'Teléfono', direccion: 'Dirección', ciudad: 'Ciudad', email: 'Correo', alias_transferencia: 'Alias para transferencias' };
+function getDatosComercioV0441(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var c = leerConfig(prefijo).config, out = {};
+  Object.keys(DATOS_COMERCIO_V0441_).forEach(function (k) { out[k] = String(c[k] == null ? '' : c[k]); });
+  return { success: true, datos: out, etiquetas: DATOS_COMERCIO_V0441_ };
+}
+function guardarDatosComercioV0441(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var d = data.datos || {}, cambios = [], err = null;
+  Object.keys(d).forEach(function (k) {
+    if (!DATOS_COMERCIO_V0441_[k]) { err = err || 'Ese dato no se puede cambiar desde acá. No se guardó nada.'; return; }
+    var v = String(d[k] == null ? '' : d[k]).trim();
+    if (v.length > 80) err = err || DATOS_COMERCIO_V0441_[k] + ': es demasiado largo (máximo 80 letras). No se guardó nada.';
+    if (k === 'nombre_empresa' && v.length < 2) err = err || 'Escribí el nombre del comercio. No se guardó nada.';
+    if (k === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) err = err || 'El correo no parece válido. No se guardó nada.';
+    if (k === 'telefono' && v && !/^[0-9 +()\-]{6,25}$/.test(v)) err = err || 'El teléfono solo lleva números, espacios, + o guiones. No se guardó nada.';
+    if (k === 'alias_transferencia' && v && !/^[A-Za-z0-9.\-]{6,20}$/.test(v)) err = err || 'El alias lleva de 6 a 20 letras, números, puntos o guiones. No se guardó nada.';
+    if (/^[=+\-@]/.test(v) && k !== 'telefono') err = err || DATOS_COMERCIO_V0441_[k] + ': no puede empezar con = + - o @. No se guardó nada.';
+    cambios.push([k, v]);
+  });
+  if (err) return { success: false, error: err };
+  if (!cambios.length) return { success: false, error: 'No hay cambios para guardar.' };
+  return _conCandado41_(function () {
+    var antes = leerConfig(prefijo).config, hechos = [];
+    cambios.forEach(function (c) {
+      if (String(antes[c[0]] == null ? '' : antes[c[0]]) === c[1]) return;
+      _escribirConfigV043_(prefijo, c[0], c[1], 'editado por el comercio desde Mis datos (v044.1)'); hechos.push(DATOS_COMERCIO_V0441_[c[0]]);
+    });
+    try { _limpiarCachePublica_(); } catch (x) {}
+    return { success: true, cambiados: hechos.length, mensaje: hechos.length ? 'Listo: se guardó ' + hechos.join(', ') + '.' : 'No había nada distinto: no se cambió nada.' };
+  }, 'No se pudo guardar. No se cambió nada: volvé a intentar.');
+}
+
+// v044.1: mensaje claro cuando una aplicación no está en el plan (el servidor no hace nada y dice por qué y qué hacer).
+function _msgModuloV0441_(prefijo, modulo, config) {
+  var nom = (MODULOS_IMPLEMENTADOS_.filter(function (m) { return m.clave === modulo; })[0] || {}).nombre || 'Esta herramienta';
+  nom = String(nom).split(' (')[0];
+  if (config && _esVerdadero_(config['suspendido_' + modulo])) return nom + ' está suspendida por VAO Sistemas. No se hizo nada. Consultá desde 💳 Mi plan.';
+  var g = GRUPO_MODULO_[modulo];
+  var donde = { P2: 'es parte de P2 Gestión', P3: 'es parte del paquete P3 PRO', C: 'es un complemento opcional que se suma a tu plan' }[g] || 'no está incluida en tu plan';
+  return nom + ' ' + donde + '. No se hizo nada. Si la querés, pedila desde 💳 Mi plan: VAO Sistemas la activa cuando confirma el pago.';
+}
+
+// =====================================================================
+// v044.2 — AJUSTES DEL COMERCIO (decisión del dueño, 06/11/2026)
+//  · Monedas: cada comercio carga SU cotización (no es la oficial: es la que él acepta). Se guarda la fecha;
+//    pasados 7 días se sugiere revisar la oficial. VAO también puede cargarla desde Admin (soporte).
+//  · Botones que usás: P2 Gestión (PRO) y P3 PRO (PLUS) pueden ocultar botones del POS que no usan.
+//    Solo oculta (no cambia plan, precio, permisos ni datos). «Mis datos» nunca se oculta (ahí se vuelve a mostrar).
+// Todo se guarda en la hoja CONFIG_XX del comercio.
+// =====================================================================
+var DIAS_REVISAR_COT_V0442_ = 7;
+var PLANES_OCULTAR_V0442_ = ['BASICO', 'PRO', 'PLUS'];   // v046.8: P1 Esencial, P2 Gestión y P3 PRO (antes solo P2 y P3)
+var NO_OCULTABLES_V0442_ = ['misdatos'];
+// v046.8: funciones de la pantalla de cobro que el comercio puede ocultar. Es SOLO preferencia visual (misma fila botones_ocultos):
+// no cambia permisos, contratos ni suspensiones. Hoy las cinco dependen del mismo permiso (extra_cobro_avanzado); cada una tiene su id propio.
+var COBRO_OCULTABLES_V0468_ = [
+  { id: 'cobro_mixto',         nombre: 'Combinar medios (pago mixto)',  icono: '🔀', modulo: 'extra_cobro_avanzado' },
+  { id: 'cobro_monedas',       nombre: 'Dólares y pesos chilenos',       icono: '💱', modulo: 'extra_cobro_avanzado' },
+  { id: 'cobro_fiado_parcial', nombre: 'Fiar una parte de la compra',    icono: '🧾', modulo: 'extra_cobro_avanzado' },
+  { id: 'cobro_vuelto_deuda',  nombre: 'Aplicar el vuelto a una deuda',  icono: '💵', modulo: 'extra_cobro_avanzado' },
+  { id: 'cobro_deuda_venta',   nombre: 'Cobrar la deuda con la venta',   icono: '💰', modulo: 'extra_cobro_avanzado' }
+];
+// Todos los ids que se pueden guardar como ocultos (botones + funciones de cobro), en orden fijo.
+function _idsOcultablesV0468_() { return APPS_VAO_.map(function (a) { return a.id; }).concat(COBRO_OCULTABLES_V0468_.map(function (c) { return c.id; })); }
+// Lo guardado en CONFIG (sin importar el plan de hoy): ids conocidos, sin repetidos, nunca «Mis datos».
+function _ocultosGuardadosV0468_(conf) {
+  var ids = _idsOcultablesV0468_();
+  return String((conf && conf.botones_ocultos) || '').split(',').map(function (x) { return x.trim(); })
+    .filter(function (x, i, a) { return x && ids.indexOf(x) !== -1 && NO_OCULTABLES_V0442_.indexOf(x) === -1 && a.indexOf(x) === i; });
+}
+// Funciones de cobro que este comercio PUEDE usar hoy (permiso efectivo) con su preferencia.
+function _cobroAjustesV0468_(ef, ocultos) {
+  return COBRO_OCULTABLES_V0468_.filter(function (c) { return ef.modulos[c.modulo] === true; })
+    .map(function (c) { return { id: c.id, nombre: c.nombre, icono: c.icono, oculta: (ocultos || []).indexOf(c.id) !== -1 }; });
+}
+
+function _fechaCotV0442_(v) {
+  if (v instanceof Date && !isNaN(v.getTime())) return v;
+  if (v && !isNaN(new Date(v).getTime())) return new Date(v);
+  return null;
+}
+// Fecha y antigüedad de cada cotización cargada: { USD: { fecha: 'dd/MM/yyyy', dias: n | null, revisar: bool } }
+function _fechasCotV0442_(conf) {
+  var out = {};
+  ['USD', 'CLP'].forEach(function (m) {
+    if (!(_parseNumeroFlexible41_(conf['cot_' + m]) > 0)) return;
+    var f = _fechaCotV0442_(conf['cot_' + m + '_fecha']), dias = f ? Math.floor((new Date().getTime() - f.getTime()) / 86400000) : null;
+    out[m] = { fecha: f ? Utilities.formatDate(f, Session.getScriptTimeZone(), 'dd/MM/yyyy') : '', dias: dias, revisar: dias === null || dias >= DIAS_REVISAR_COT_V0442_ };
+  });
+  return out;
+}
+// Escribe la cotización (la usa el comercio y también el Admin) + fecha + registro en COTIZACIONES_VAO con el origen.
+function _guardarCotizacionV0442_(prefijo, moneda, valor, origen) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss.getSheetByName('CONFIG_' + prefijo)) return { error: 'No se encontró el comercio ' + prefijo + '. No se cambió nada.' };
+  var r = _escribirConfigV043_(prefijo, 'cot_' + moneda, valor, 'cotización (v041): 1 ' + moneda + ' = $ … · vacía = moneda apagada');
+  _escribirConfigV043_(prefijo, 'cot_' + moneda + '_fecha', valor === '' ? '' : new Date(), 'fecha del último cambio de la cotización (v044.2)');
+  var log = ss.getSheetByName('COTIZACIONES_VAO') || (function () { _crearHojaConEncabezado_(ss, 'COTIZACIONES_VAO', ['Fecha', 'Prefijo', 'Moneda', 'Anterior', 'Nueva', 'Origen']); return ss.getSheetByName('COTIZACIONES_VAO'); })();
+  if (String(log.getRange(1, 6).getValue()) === '') log.getRange(1, 6).setValue('Origen');   // hoja de v041: se agrega el título de la columna nueva (no se mueve nada)
+  log.appendRow([new Date(), prefijo, moneda, r ? r.anterior : '', valor, origen]);
+  return { success: true, anterior: r ? r.anterior : '' };
+}
+
+function _puedeOcultarV0442_(prefijo) { return _planesMigradosV043_() && PLANES_OCULTAR_V0442_.indexOf(_planDeNegocio_(prefijo)) !== -1; }
+// Botones ocultos que valen hoy (si el comercio bajó a P1, no se oculta nada).
+function _ocultosV0442_(prefijo, conf) {
+  try {
+    if (!_puedeOcultarV0442_(prefijo)) return [];
+    conf = conf || leerConfig(prefijo).config;
+    return _ocultosGuardadosV0468_(conf);   // v046.8: botones + funciones de cobro (la pantalla decide qué aplica según el permiso)
+  } catch (e) { return []; }
+}
+
+function getAjustesV0442(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var conf = leerConfig(prefijo).config, ef = _modulosEfectivos_(prefijo, conf), ocultos = _ocultosV0442_(prefijo, conf), puede = _puedeOcultarV0442_(prefijo);
+  var apps = _appsV0441_(ef.modulos).filter(function (a) { return a.habilitada; })
+    .map(function (a) { return { id: a.id, nombre: a.nombre, icono: a.icono, grupo: a.grupo, soloAndroid: a.soloAndroid, oculta: ocultos.indexOf(a.id) !== -1, fija: NO_OCULTABLES_V0442_.indexOf(a.id) !== -1 }; });
+  var cot = {}; ['USD', 'CLP'].forEach(function (m) { var v = _parseNumeroFlexible41_(conf['cot_' + m]); if (v > 0) cot[m] = v; });
+  return { success: true, plan: ef.plan ? ef.plan.nombre : '', puedeOcultar: puede,
+           motivoNoOcultar: puede ? '' : 'Ocultar botones es parte de los planes P1 Esencial, P2 Gestión y P3 PRO.',   // v046.8: P1 también
+           cobro: puede ? _cobroAjustesV0468_(ef, ocultos) : [],   // v046.8: funciones de la pantalla de cobro (solo las que puede usar)
+           apps: apps, monedas: { habilitado: ef.modulos.extra_cobro_avanzado === true, cot: cot, fechas: _fechasCotV0442_(conf), diasRevisar: DIAS_REVISAR_COT_V0442_ } };
+}
+
+function guardarOcultosV0442(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  if (!_puedeOcultarV0442_(prefijo)) return { success: false, error: 'Ocultar botones es parte de los planes P1 Esencial, P2 Gestión y P3 PRO. No se cambió nada.' };
+  if (!Array.isArray(data.ocultos)) return { success: false, error: 'No llegó la lista de botones. No se cambió nada.' };
+  var conf = leerConfig(prefijo).config, ef = _modulosEfectivos_(prefijo, conf);
+  var validas = _appsV0441_(ef.modulos).filter(function (a) { return a.habilitada && NO_OCULTABLES_V0442_.indexOf(a.id) === -1; }).map(function (a) { return a.id; });
+  // v046.8: con «En el cobro» en la pantalla (misdatos 2.4) también llegan las funciones de cobro; una pantalla vieja no las toca.
+  if (data.incluyeCobro === true) validas = validas.concat(_cobroAjustesV0468_(ef, []).map(function (c) { return c.id; }));
+  var pedidos = data.ocultos.map(String);
+  var malos = pedidos.filter(function (x) { return validas.indexOf(x) === -1; });
+  if (malos.length) return { success: false, error: (pedidos.indexOf('misdatos') !== -1 ? '«Mis datos» no se puede ocultar (ahí se vuelven a mostrar los botones).' : 'Ese botón no está en tu plan.') + ' No se cambió nada.' };
+  // v046.8: lo que NO aparece en esta pantalla (botones de otro plan, o cobro desde una pantalla vieja) se conserva tal como estaba;
+  // lo que sí aparece queda como lo eligió ahora. Así, guardar desde un plan menor no borra lo de un plan mayor.
+  var conservados = _ocultosGuardadosV0468_(conf).filter(function (x) { return validas.indexOf(x) === -1; });
+  var elegidos = validas.filter(function (x) { return pedidos.indexOf(x) !== -1; });
+  var lista = _idsOcultablesV0468_().filter(function (x) { return conservados.indexOf(x) !== -1 || elegidos.indexOf(x) !== -1; });   // orden fijo, sin repetidos
+  return _conCandado41_(function () {
+    _escribirConfigV043_(prefijo, 'botones_ocultos', lista.join(','), 'botones del POS que el comercio eligió ocultar (v044.2; no cambia permisos)');
+    return { success: true, ocultos: lista, ocultosVisibles: elegidos, conservados: conservados,
+             mensaje: elegidos.length ? 'Listo: ' + elegidos.length + ' oculto(s) en tu POS. Los volvés a mostrar desde acá cuando quieras.' : 'Listo: se ve todo lo de tu plan.' };
+  }, 'No se pudo guardar. No se cambió nada: volvé a intentar.');
+}
+
+// =====================================================================
+// v047.1 — CAMBIAR MI PIN (pedido del dueño, 10/12/2026)
+//  · Cadena completa (regla 25): comercio existe, activo, vigente, token válido y no vencido (_requiereSesionValida_).
+//  · Pide el PIN actual; un error suma al MISMO límite de intentos del ingreso (LOGIN_FALLOS_<prefijo>).
+//  · PIN nuevo: exactamente 6 números, distinto del actual y no «fácil». Se guarda SOLO la huella (_hashFuerte_).
+//  · Cierra las sesiones de los OTROS equipos de ESTE comercio; la sesión que hizo el cambio sigue.
+//  · Nunca devuelve ni registra el PIN (la bitácora guarda solo la acción y el mensaje).
+// =====================================================================
+function _pinFacilV0471_(p) {
+  if (/^(\d)\1{5}$/.test(p)) return true;                                   // 111111, 000000
+  if ('01234567890'.indexOf(p) !== -1 || '09876543210'.indexOf(p) !== -1) return true;   // 123456, 654321, 012345, 987654…
+  if (/^(\d\d)\1\1$/.test(p) || /^(\d\d\d)\1$/.test(p)) return true;       // 121212, 123123
+  return false;
+}
+function cambiarMiPinV0471(prefijo, data) {
+  data = data || {};
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var actual = String(data.pinActual || '').trim(), nuevo = String(data.pinNuevo || '').trim();
+  if (!actual) return { success: false, error: 'Escribí tu PIN actual. No se cambió nada.' };
+  if (!/^\d{6}$/.test(nuevo)) return { success: false, error: 'El PIN nuevo tiene que tener 6 números (sin letras ni espacios). No se cambió nada.' };
+  if (_pinFacilV0471_(nuevo)) return { success: false, error: 'Ese PIN es muy fácil de adivinar (números repetidos o seguidos). Elegí otro. No se cambió nada.' };
+  return _conCandado41_(function () {
+    var props = PropertiesService.getScriptProperties(), guardado = props.getProperty('PIN_' + prefijo);
+    if (!guardado) return { success: false, error: 'Tu comercio no tiene PIN configurado. Contactá a VAO Sistemas. No se cambió nada.' };
+    var bloq = _loginBloqueado_(prefijo);
+    if (bloq) return { success: false, bloqueado: true, error: 'Demasiados intentos fallidos. Probá de nuevo en ' + bloq + ' minuto' + (bloq === 1 ? '' : 's') + '. No se cambió nada.' };
+    if (!_hashCoincide_(actual, guardado, prefijo)) {
+      _registrarFalloLogin_(prefijo, _intentosMaxNegocio_(prefijo));
+      return { success: false, error: 'El PIN actual no es correcto. No se cambió nada.' };
+    }
+    _limpiarFallosLogin_(prefijo);
+    if (nuevo === actual) return { success: false, error: 'El PIN nuevo es igual al actual. Elegí uno distinto. No se cambió nada.' };
+    props.setProperty('PIN_' + prefijo, _hashFuerte_(nuevo, prefijo));
+    try { actualizarEstadoCliente(prefijo, 'PIN', 'CONFIGURADO ✅'); } catch (x) {}
+    var mia = 'SESSION_' + prefijo + '_' + String(data.token || ''), pref = 'SESSION_' + prefijo + '_', cerradas = 0;
+    Object.keys(props.getProperties()).forEach(function (k) { if (k.indexOf(pref) === 0 && k !== mia) { props.deleteProperty(k); cerradas++; } });
+    return { success: true, sesionesCerradas: cerradas,
+             mensaje: '✅ Listo: tu PIN nuevo ya funciona.' + (cerradas ? ' En los otros equipos (' + cerradas + ') hay que poner el PIN nuevo.' : '') };
+  }, 'No se pudo cambiar el PIN. No se cambió nada: volvé a intentar.');
+}
+
+function setMiCotizacionV0442(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var conf = leerConfig(prefijo).config;
+  if (_modulosEfectivos_(prefijo, conf).modulos.extra_cobro_avanzado !== true) return { success: false, error: 'Las monedas son parte del complemento Cobro avanzado. No se cambió nada.' };
+  var moneda = String(data.moneda || '').toUpperCase(), valor = data.valor === '' || data.valor == null ? '' : _parseNumeroFlexible41_(data.valor);
+  if (['USD', 'CLP'].indexOf(moneda) === -1) return { success: false, error: 'Moneda no reconocida. No se cambió nada.' };
+  if (valor !== '' && !(valor > 0 && valor < 1000000)) return { success: false, error: 'La cotización no es válida. No se cambió nada: escribí cuántos pesos aceptás por 1 ' + (moneda === 'USD' ? 'dólar' : 'peso chileno') + '.' };
+  return _conCandado41_(function () {
+    var r = _guardarCotizacionV0442_(prefijo, moneda, valor, 'comercio'); if (r.error) return { success: false, error: r.error };
+    return { success: true, mensaje: valor === '' ? 'Listo: ya no aceptás ' + moneda + ' en el cobro.' : 'Listo: 1 ' + moneda + ' = $' + Number(valor).toLocaleString('es-AR') + ' (desde hoy).' };
+  }, 'No se pudo guardar. No se cambió nada: volvé a intentar.');
+}
+
+// =====================================================================
+// v044.4 — COBRO «COMO EN UN CUADERNO» Y COMERCIO INTERNO DE VAO (decisión del dueño, 07/11/2026)
+//  · Pagos REALES sin contrato firmado: alcanza con PAGOS_REALES_HABILITADOS=SI. Si NO hay contrato COMERCIAL publicado,
+//    el comercio acepta los Términos de uso (terminos.html) y el Admin lo declara al registrar el primer pago. Queda en
+//    CAMBIOS_PLANES_VAO (tipo TERMINOS). Si algún día se publica un contrato COMERCIAL, se vuelve a exigir el contrato.
+//  · Comercio interno de VAO (por ejemplo, JOF, la cuenta del dueño): P3 PRO + complementos, SIN vencimiento y SIN pagos.
+//    Solo el Admin lo marca o lo quita, con motivo; queda en el historial. No cuenta en cobros ni cupos (no tiene pagos).
+// =====================================================================
+var TERMINOS_VERSION_V0443_ = 'T1';   // terminos.html v1 (07/11/2026)
+
+function _hayContratoComercialV0443_() {
+  try { var cv = _contratoVigente_(); return !cv.error && !!cv.contrato && cv.contrato.Ambito === 'COMERCIAL'; } catch (e) { return false; }
+}
+function _terminosAceptadosV0443_(prefijo) {
+  try {
+    var h = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('CAMBIOS_PLANES_VAO'); if (!h) return false;
+    return h.getDataRange().getValues().slice(1).some(function (r) { return r[2] === prefijo && r[3] === 'TERMINOS' && r[4] === TERMINOS_VERSION_V0443_ && r[6] === 'ACEPTADOS'; });
+  } catch (e) { return false; }
+}
+function _registrarTerminosV0443_(prefijo, operador) {
+  if (_terminosAceptadosV0443_(prefijo)) return;
+  _registrarCambioPlanV043_(operador || 'Administrador', prefijo, 'TERMINOS', TERMINOS_VERSION_V0443_, '', 'ACEPTADOS', 'Términos de uso ' + TERMINOS_VERSION_V0443_ + ' aceptados por el comercio (declarado por ' + (operador || 'Administrador') + ' al registrar el pago)');
+}
+
+// ── comercio interno ──
+function _claveInternoV0443_(prefijo) { return 'COMERCIO_INTERNO_' + prefijo; }
+function _esInternoV0443_(prefijo) {
+  try { return !!PropertiesService.getScriptProperties().getProperty(_claveInternoV0443_(_normalizarPrefijo_(prefijo))); } catch (e) { return false; }
+}
+function _datosInternoV0443_(prefijo) {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(_claveInternoV0443_(prefijo)) || 'null'); } catch (e) { return null; }
+}
+function setComercioInternoV0443(data) {
+  data = data || {};
+  var err = _validarAdminCambioV043_(data); if (err) return { error: err };
+  var prefijo = _normalizarPrefijo_(data.prefijo), activo = data.activo === true;
+  if (!obtenerInfoCliente(prefijo)) return { error: 'No se encontró el comercio ' + prefijo + '. No se cambió nada.' };
+  if (!_planesMigradosV043_()) return { error: 'Primero activá los planes P1 · P2 · P3 PRO (📋 → ⚡ Paso 1). No se cambió nada.' };
+  var ya = _esInternoV0443_(prefijo), planActual = _planDeNegocio_(prefijo);
+  if (activo === ya) return { success: true, sinCambios: true, mensaje: prefijo + (ya ? ' ya es comercio interno.' : ' no es comercio interno.') + ' No hace falta nada.' };
+  var bl = _bloqueosComunes_(prefijo); if (bl) return { error: bl };
+  var mods = activo && planActual !== 'PLUS' ? _planificarModulos_(prefijo, 'PLUS') : { cambios: [] };
+  if (mods.error) return { error: mods.error };
+  var compl = COMPLEMENTOS_P3_.filter(function (c) { return c.paquete === 'OPCIONAL'; }).map(function (c) { return c.clave; });   // v045.2
+  var resumen = activo
+    ? { cambios: ['Plan: ' + planActual + ' → P3 PRO (PLUS)', 'Complementos opcionales habilitados: ' + COMPLEMENTOS_P3_.filter(function (c) { return c.paquete === 'OPCIONAL'; }).map(function (c) { return c.nombre; }).join(', '), 'Sin vencimiento y sin pagos (no cuenta en cobros ni cupos)'],
+        seActivan: mods.cambios.filter(function (c) { return c.nuevo; }).map(function (c) { return c.nombre; }) }
+    : { cambios: [_quitarInternoVenceV0443_(prefijo).texto, 'El plan queda en ' + planActual + '; para seguir usándolo hay que registrar un pago.'], seActivan: [] };
+  var firma = _firma_(['interno', prefijo, activo, planActual, mods.cambios.length]);
+  if (data.confirmar !== true) return Object.assign({ success: true, vistaPrevia: true, firma: firma, prefijo: prefijo, activo: activo }, resumen);
+  if (data.firma !== firma) return { error: 'Algo cambió desde la vista previa: volvé a revisarla.' };
+  return _conCandado41_(function () {
+    var sp = PropertiesService.getScriptProperties();
+    if (activo) {
+      sp.setProperty(_claveInternoV0443_(prefijo), JSON.stringify({ desde: new Date().toISOString(), operador: String(data.operador).slice(0, 60), motivo: String(data.motivo).slice(0, 200) }));
+      if (planActual !== 'PLUS') _ejecutarCambioPlanInterno_(prefijo, 'PLUS', planActual, _planificarModulos_(prefijo, 'PLUS'));
+      compl.forEach(function (k) { _escribirConfigV043_(prefijo, k, 'TRUE', 'complemento habilitado por ser comercio interno de VAO (v044.4)'); });
+    } else {
+      sp.deleteProperty(_claveInternoV0443_(prefijo));
+      var qv = _quitarInternoVenceV0443_(prefijo); if (qv.nuevoVence) _escribirVence_(prefijo, qv.nuevoVence);   // nunca queda «sin vencimiento» por haber sido interno
+    }
+    _registrarCambioPlanV043_(data.operador, prefijo, 'INTERNO', 'COMERCIO_INTERNO', activo ? 'NO' : 'SI', activo ? 'SI' : 'NO', String(data.motivo).slice(0, 200));
+    _cachePlanes_ = null;
+    return { success: true, mensaje: activo ? '✅ ' + prefijo + ' es comercio interno de VAO: P3 PRO completo, sin vencimiento y sin pagos.' : '✅ ' + prefijo + ' dejó de ser comercio interno.' };
+  }, 'No se pudo terminar. Revisá la ficha del comercio y volvé a intentar.');
+}
+// Al quitar la marca: si el comercio tiene períodos pagos, rige su vencimiento; si no (nunca pagó), queda vencido desde hoy
+// (solo consulta) hasta que se le registre un pago. Así nunca queda con P3 PRO «sin vencimiento» por haber sido interno.
+function _quitarInternoVenceV0443_(prefijo) {
+  var fc = _filaClientesVao_(prefijo), fv = fc ? _fechaValida_(fc.datos[8]) : null, hoy = _diaSolo_(new Date());
+  var pagos = []; try { pagos = _periodosDe_(prefijo); } catch (e) {}
+  if (pagos.length && fv) return { texto: 'Deja de ser comercio interno: rige su vencimiento por pagos (' + _fmtDia_(fv) + ').', nuevoVence: null };
+  if (fv && _diaSolo_(fv).getTime() < hoy.getTime()) return { texto: 'Deja de ser comercio interno: queda vencido (venció el ' + _fmtDia_(fv) + '), solo consulta, hasta que se le registre un pago.', nuevoVence: null };
+  var ayer = _sumarDias_(hoy, -1);
+  return { texto: 'Deja de ser comercio interno: queda vencido desde hoy (solo consulta) hasta que se le registre un pago.', nuevoVence: ayer };
+}
+
+// =====================================================================
+// v045 — FICHA DEL PRODUCTO (POS: deslizar un producto a la derecha en el catálogo). Todos los planes (P1, P2, P3 y prueba).
+//  · SOLO LEE: no escribe nada en la planilla ni toca ventas, stock, fiados ni pagos.
+//  · Lee VENTAS_XX (una fila por producto vendido: Fecha · Producto · Cantidad · P.Venta · Modo de pago · Total · VentaId),
+//    busca el producto por su NOMBRE (así se guardan las ventas) y descuenta las ventas anuladas (ANULACIONES_XX, tipo VENTA).
+//  · Devuelve: las ventas de HOY una por una (hora, cantidad, precio, medio) y el resumen por día de los últimos N días (60).
+// =====================================================================
+function ventasProductoV045(prefijo, data) {
+  data = data || {};
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var nombre = String(data.nombre || '').trim().toUpperCase().slice(0, 150);
+  if (!nombre) return { success: false, error: 'No se indicó el producto.' };
+  var dias = Math.min(120, Math.max(1, parseInt(data.dias, 10) || 60));
+  var hoy = _dia44_(new Date()), desde = _dia44_(new Date(Date.now() - (dias - 1) * 86400000));
+  var an = _anulacionesDe44_(prefijo, 'VENTA');
+  var porDia = {}, deHoy = [], unidades = 0, pesos = 0, anuladas = 0;
+  var d = getHojaVentas(prefijo).getDataRange().getValues();
+  for (var i = 1; i < d.length; i++) {
+    var f = d[i];
+    if (!f[0] || String(f[1] || '').trim().toUpperCase() !== nombre) continue;
+    var dia = _dia44_(f[0]); if (!dia || dia < desde || dia > hoy) continue;
+    var vid = String(f[6] || '');
+    if (/^ANU-/.test(vid)) continue;                       // filas de devolución de una anulación
+    if (vid && an[vid]) { anuladas++; continue; }          // venta anulada: no cuenta
+    var q = Number(f[2]) || 0, t = Number(f[5]) || 0;
+    if (!porDia[dia]) porDia[dia] = { unidades: 0, pesos: 0, ventas: 0 };
+    porDia[dia].unidades += q; porDia[dia].pesos += t; porDia[dia].ventas++;
+    unidades += q; pesos += t;
+    if (dia === hoy) deHoy.push({ hora: (f[0] instanceof Date) ? Utilities.formatDate(f[0], _tz44_(), 'HH:mm') : '', cantidad: q,
+                                  precio: Number(f[3]) || 0, total: t, medio: String(f[4] || '').trim().toUpperCase() });
+  }
+  var r2 = function (n) { return Math.round(n * 100) / 100; };
+  var lista = Object.keys(porDia).sort().reverse().map(function (k) { return { fecha: k, unidades: r2(porDia[k].unidades), pesos: r2(porDia[k].pesos), ventas: porDia[k].ventas }; });
+  return { success: true, producto: nombre, dias: dias, desde: desde, hoy: hoy,
+           total: { unidades: r2(unidades), pesos: r2(pesos), diasConVenta: lista.length },
+           hoyVentas: deHoy.reverse(), porDia: lista, anuladas: anuladas };
+}
+
+// =====================================================================
+// v045.1 — FOTOS DE PRODUCTOS (P2, P3 y prueba gratis) en Google Drive PRIVADO
+//  · Carpeta raíz VAO_FOTOS y una subcarpeta por comercio (VAO_FOTOS/<PREFIJO>/), creadas solas, en la cuenta dueña del
+//    script. NUNCA se comparte un archivo o carpeta: las fotos las entrega este servidor después de verificar la sesión.
+//  · El comercio sale SIEMPRE de la sesión (el token es de ese prefijo). La carpeta y el id de archivo se resuelven acá,
+//    desde las hojas propias del comercio; el navegador nunca manda ni recibe ids de Drive.
+//  · Identificador estable de la foto: el CÓDIGO del producto (columna A de INVENTARIO_XX). Si el producto no tiene código,
+//    fotoAsignarCodigo le asigna uno (solo columna A, solo si está vacía, solo a pedido del comercio).
+//  · Registros: FOTOS_XX (una fila por código: archivo, miniatura, versión, estado) y FOTOS_LOG_XX (consumo y movimientos).
+//  · Quitar fondo: Photoroom (Remove Background API), con la llave en Propiedades del script (PHOTOROOM_API_KEY). La llave
+//    nunca sale del servidor. Un recorte se descuenta SOLO si Photoroom devolvió la imagen.
+//  · Límites (decididos por el dueño el 07/11/2026): prueba 10 fotos / 20 recortes por mes · P2 300 / 600 · P3 1.000 / 2.000 · P1 no.
+//    v046.9 (05/12/2026): recortes en 0 para todos (Quitar fondo desactivado). Las fotos siguen igual.
+// =====================================================================
+// v046.9 (Q1, el dueño 05/12/2026): Quitar fondo DESACTIVADO PARA TODOS → recortes 0 en todos los planes (antes prueba 20 · P2 600 · P3 2.000).
+//   Las fotos normales no cambian. Para volver a habilitarlo hace falta: decisión comercial + llave PHOTOROOM_API_KEY + cambiar acá el número del plan.
+var FOTOS_LIMITES_V0451_ = { PRUEBA: { fotos: 10, recortes: 0 }, PRO: { fotos: 300, recortes: 0 }, PLUS: { fotos: 1000, recortes: 0 } };
+var QUITAR_FONDO_V0469_ = {
+  funcion: 'Quitar fondo (Photoroom)',
+  desactivadaDesde: '05/12/2026',
+  decision: 'Desactivada para todos por decisión del dueño (05/12/2026) hasta definir la parte comercial.',
+  pendientes: ['Definir si será exclusiva de P3 o un complemento pago.', 'Definir los límites mensuales de recortes.', 'Definir el costo y el consumo por imagen (Photoroom cobra por imagen procesada).', 'Activar recién cuando la llave esté configurada y la activación esté autorizada.']
+};
+function _quitarFondoActivoV0469_(lim) { return !!_llavePhotoroomV0451_() && !!lim && Number(lim.recortes) > 0; }
+var FOTOS_PLAN_NOMBRE_V0451_ = { PRUEBA: 'Prueba gratis', PRO: 'P2 Gestión', PLUS: 'P3 PRO', BASICO: 'P1 Esencial' };
+var ENC_FOTOS_V0451_ = {
+  FOTOS:     ['Codigo', 'Producto', 'ArchivoId', 'Miniatura', 'Version', 'Fecha', 'Operador', 'Estado', 'Bytes', 'Recortada', 'OpId'],
+  FOTOS_LOG: ['Fecha', 'Mes', 'Tipo', 'Codigo', 'Resultado', 'Detalle', 'OpId', 'Operador']
+};
+var PHOTOROOM_URL_V0451_ = 'https://sdk.photoroom.com/v1/segment';
+var MSJ_FOTOS_V0451_ = {
+  p1: 'Las fotos de productos son desde P2 Gestión. Tu plan no las incluye. No se guardó nada.',
+  producto: 'No se encontró ese producto en tu inventario. No se guardó nada: actualizá la lista de productos.',
+  duplicado: 'Hay más de un producto con ese código en tu inventario. Corregí el código repetido antes de cargar la foto. No se guardó nada.',
+  imagen: 'El archivo no es una foto válida (se aceptan fotos JPG o PNG). No se guardó nada.',
+  rapido: 'Estás cargando fotos muy rápido. Esperá un minuto y volvé a intentar. No se guardó nada.',
+  drive: 'Google Drive no respondió y la foto no se guardó (el servidor lo confirmó). Tu foto sigue en pantalla: tocá «🔁 Reintentar».',
+  drivePermiso: 'Falta autorizar Google Drive para las fotos de VAO. Es una tarea de VAO Sistemas que se hace una sola vez. La foto no se guardó (el servidor lo confirmó) y sigue en pantalla para reintentar después.',
+  planilla: 'La foto no se pudo anotar en tu lista y no se guardó (el servidor lo confirmó). Tu foto sigue en pantalla: tocá «🔁 Reintentar».',
+  fondoOff: 'Quitar el fondo está desactivado en VAO por ahora. Podés guardar la foto igual, con su fondo. No se descontó nada.',
+  driveLeer: 'No se pudo leer la foto de Google Drive en este momento. El resto de VAO funciona normal.',
+  opId: 'No se pudo identificar la operación. No se guardó nada: volvé a intentar.'
+};
+
+// ── utilidades ──
+function _hojaFotosV0451_(prefijo, base, crear) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), n = base + '_' + prefijo, h = ss.getSheetByName(n);
+  if (!h && crear) { _crearHojaConEncabezado_(ss, n, ENC_FOTOS_V0451_[base]); h = ss.getSheetByName(n); }
+  return h;
+}
+function _filasFotosV0451_(h) { if (!h || h.getLastRow() < 2) return []; return h.getRange(2, 1, h.getLastRow() - 1, h.getLastColumn()).getValues(); }
+function _mesV0451_(d) { return Utilities.formatDate(d || new Date(), Session.getScriptTimeZone(), 'yyyy-MM'); }
+function _codigoNormV0451_(c) { return String(c == null ? '' : c).trim().replace(/^'/, '').toUpperCase(); }
+function _textoSeguroV0451_(t) { t = String(t == null ? '' : t); return /^[=+\-@]/.test(t) ? "'" + t : t; }   // que la planilla no lo tome como fórmula
+function _limitesFotosV0451_(prefijo) {
+  var plan = _planDeNegocio_(prefijo), lim = FOTOS_LIMITES_V0451_[plan] || null;
+  return { plan: plan, planNombre: FOTOS_PLAN_NOMBRE_V0451_[plan] || plan || 'sin plan', permitido: !!lim, fotos: lim ? lim.fotos : 0, recortes: lim ? lim.recortes : 0 };
+}
+function _llavePhotoroomV0451_() { try { return String(PropertiesService.getScriptProperties().getProperty('PHOTOROOM_API_KEY') || '').trim(); } catch (e) { return ''; } }
+function _selloV0451_(prefijo) { var i = obtenerInfoCliente(prefijo); var n = String((i && i.nombre) || prefijo).trim().slice(0, 28); return n + ' · VAO POS'; }
+function _registrarFotoLogV0451_(prefijo, tipo, codigo, resultado, detalle, opId, operador) {
+  _hojaFotosV0451_(prefijo, 'FOTOS_LOG', true).appendRow([new Date(), _mesV0451_(), tipo, _textoSeguroV0451_(codigo), resultado, String(detalle || '').slice(0, 300), opId || '', String(operador || 'Comercio').slice(0, 60)]);
+}
+function _recortesDelMesV0451_(prefijo) {
+  var mes = _mesV0451_(), n = 0;
+  _filasFotosV0451_(_hojaFotosV0451_(prefijo, 'FOTOS_LOG', false)).forEach(function (r) { if (String(r[1]) === mes && r[2] === 'RECORTE' && r[4] === 'OK') n++; });
+  return n;
+}
+function _fotosActivasV0451_(prefijo) {
+  var out = {}; _filasFotosV0451_(_hojaFotosV0451_(prefijo, 'FOTOS', false)).forEach(function (r, i) {
+    if (r[7] === 'ACTIVA') out[_codigoNormV0451_(r[0])] = { fila: i + 2, producto: r[1], archivo: String(r[2]), mini: String(r[3] || ''), version: Number(r[4]) || 1, fecha: r[5], recortada: r[9] === 'SI' };
+  });
+  return out;
+}
+// Busca el producto del comercio por código (columna A). Rechaza códigos repetidos.
+function _productoPorCodigoV0451_(prefijo, codigo) {
+  var c = _codigoNormV0451_(codigo); if (!c) return { error: MSJ_FOTOS_V0451_.producto };
+  var d = getHojaInv(prefijo).getDataRange().getValues(), hallados = [];
+  for (var i = 1; i < d.length; i++) if (_codigoNormV0451_(d[i][0]) === c && String(d[i][1] || '').trim()) hallados.push({ fila: i + 1, nombre: String(d[i][1]).trim().toUpperCase() });
+  if (!hallados.length) return { error: MSJ_FOTOS_V0451_.producto };
+  if (hallados.length > 1) return { error: MSJ_FOTOS_V0451_.duplicado };
+  return { codigo: c, nombre: hallados[0].nombre, fila: hallados[0].fila };
+}
+// Valida una imagen recibida en base64: tamaño, tipo REAL (primeros bytes) y dimensiones (cabecera JPEG/PNG).
+function _validarImagenV0451_(b64, o) {
+  if (typeof b64 !== 'string' || !b64 || b64.length > o.maxBytes * 1.37 + 100 || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return { error: MSJ_FOTOS_V0451_.imagen };
+  var bytes; try { bytes = Utilities.base64Decode(b64); } catch (e) { return { error: MSJ_FOTOS_V0451_.imagen }; }
+  if (bytes.length < (o.minBytes || 200) || bytes.length > o.maxBytes) return { error: MSJ_FOTOS_V0451_.imagen };
+  var u = function (i) { return bytes[i] & 255; }, tipo = '', w = 0, h = 0;
+  if (u(0) === 0xFF && u(1) === 0xD8 && u(2) === 0xFF) {
+    tipo = 'image/jpeg';
+    for (var i = 2; i < bytes.length - 9;) {
+      if (u(i) !== 0xFF) { i++; continue; }
+      var m = u(i + 1);
+      if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { i += 2; continue; }
+      var len = (u(i + 2) << 8) + u(i + 3);
+      if ((m >= 0xC0 && m <= 0xC3) || (m >= 0xC5 && m <= 0xC7) || (m >= 0xC9 && m <= 0xCB) || (m >= 0xCD && m <= 0xCF)) { h = (u(i + 5) << 8) + u(i + 6); w = (u(i + 7) << 8) + u(i + 8); break; }
+      if (len < 2) break; i += 2 + len;
+    }
+  } else if (u(0) === 0x89 && u(1) === 0x50 && u(2) === 0x4E && u(3) === 0x47 && u(4) === 0x0D && u(5) === 0x0A && u(6) === 0x1A && u(7) === 0x0A && String.fromCharCode(u(12), u(13), u(14), u(15)) === 'IHDR') {
+    tipo = 'image/png';
+    w = ((u(16) << 24) >>> 0) + (u(17) << 16) + (u(18) << 8) + u(19); h = ((u(20) << 24) >>> 0) + (u(21) << 16) + (u(22) << 8) + u(23);
+  }
+  if (!tipo || o.tipos.indexOf(tipo) === -1) return { error: MSJ_FOTOS_V0451_.imagen };
+  if (!w || !h || w < o.minLado || h < o.minLado || w > o.maxLado || h > o.maxLado) return { error: 'La foto tiene un tamaño fuera de lo permitido (' + w + '×' + h + ' px). No se guardó nada.' };
+  if (o.cuadrada && Math.abs(w - h) > 2) return { error: MSJ_FOTOS_V0451_.imagen };
+  return { bytes: bytes, tipo: tipo, w: w, h: h };
+}
+function _ritmoV0451_(prefijo, tipo, maxPorMin) {   // control de frecuencia por comercio
+  try {
+    var c = CacheService.getScriptCache(), k = 'FOTO_RITMO_' + tipo + '_' + prefijo + '_' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMddHHmm');
+    var n = Number(c.get(k) || 0); if (n >= maxPorMin) return false; c.put(k, String(n + 1), 120); return true;
+  } catch (e) { return true; }
+}
+function _opIdFotoValido_(op) { return /^FOT-[A-Za-z0-9-]{6,60}$/.test(String(op || '')); }
+function _opIdYaHechoV0451_(prefijo, opId) {
+  return _filasFotosV0451_(_hojaFotosV0451_(prefijo, 'FOTOS_LOG', false)).some(function (r) { return r[6] === opId && r[4] === 'OK'; });
+}
+// Carpeta privada del comercio en Drive (se crea sola). Nunca se comparte.
+function _carpetaFotosV0451_(prefijo, crear) {
+  var sp = PropertiesService.getScriptProperties(), raiz = null, carpeta = null;
+  var abrir = function (id) { if (!id) return null; try { var f = DriveApp.getFolderById(id); return f.isTrashed() ? null : f; } catch (e) { return null; } };
+  raiz = abrir(sp.getProperty('FOTOS_RAIZ_ID'));
+  if (!raiz) { if (!crear) return null; raiz = DriveApp.createFolder('VAO_FOTOS'); sp.setProperty('FOTOS_RAIZ_ID', raiz.getId()); }
+  carpeta = abrir(sp.getProperty('FOTOS_CARPETA_' + prefijo));
+  if (!carpeta) { if (!crear) return null; carpeta = raiz.createFolder(prefijo); sp.setProperty('FOTOS_CARPETA_' + prefijo, carpeta.getId()); }
+  return carpeta;
+}
+function _archivoDelComercioV0451_(prefijo, archivoId) {   // verifica que el archivo esté dentro de la carpeta de ESE comercio
+  var carpeta = _carpetaFotosV0451_(prefijo, false); if (!carpeta || !archivoId) return null;
+  var f = DriveApp.getFileById(archivoId), ps = f.getParents();
+  while (ps.hasNext()) if (ps.next().getId() === carpeta.getId()) return f;
+  return null;
+}
+
+// v046.9 (F2): distingue «falta el permiso de Drive» de cualquier otra falla de Drive (el texto exacto sigue yendo solo a FOTOS_LOG_XX).
+function _motivoDriveV0469_(err) {
+  var m = String((err && err.message) || err || '');
+  return /permiso|permission|autoriz|authoriz|auth\/drive|insufficient.*scope/i.test(m) ? 'permiso' : 'drive';
+}
+// v046.9 (Admin): estado REAL de Quitar fondo, para el informe del Admin. Solo lee. Nunca devuelve la llave.
+function estadoQuitarFondoAdminV0469(data) {
+  data = data || {};
+  if (!validarSesionAdmin(data.token || '')) return { success: false, error: 'Sesión admin inválida o expirada' };
+  var llave = !!_llavePhotoroomV0451_();
+  var planes = [['PRUEBA', 'Prueba gratis'], ['BASICO', 'P1 Esencial'], ['PRO', 'P2 Gestión'], ['PLUS', 'P3 PRO']].map(function (x) {
+    var l = FOTOS_LIMITES_V0451_[x[0]] || null;
+    return { plan: x[0], nombre: x[1], fotos: l ? l.fotos : 0, recortesMes: l ? Number(l.recortes) || 0 : 0, quitarFondo: _quitarFondoActivoV0469_(l) };
+  });
+  var activos = planes.filter(function (p) { return p.quitarFondo; }), conRecortes = planes.filter(function (p) { return p.recortesMes > 0; });
+  var motivos = [];
+  if (!llave) motivos.push('Falta configurar la llave API de Photoroom (Propiedades del script → PHOTOROOM_API_KEY).');
+  if (!conRecortes.length) motivos.push(QUITAR_FONDO_V0469_.decision);
+  var activa = activos.length > 0;
+  return { success: true, funcion: QUITAR_FONDO_V0469_.funcion,
+           activa: activa, estado: activa ? 'ACTIVA' : 'DESACTIVADA PARA TODOS',
+           llave: llave ? 'configurada' : 'pendiente',
+           motivos: motivos, planes: planes,
+           afectados: planes.filter(function (p) { return !p.quitarFondo; }).map(function (p) { return p.nombre; }),
+           contadores: activa ? 'por comercio, en FOTOS_LOG_XX (Tipo RECORTE)' : null,
+           desactivadaDesde: activa ? '' : QUITAR_FONDO_V0469_.desactivadaDesde,
+           pendientes: QUITAR_FONDO_V0469_.pendientes.slice(),
+           independiente: 'El guardado normal de fotos no depende de esta función.',
+           servidor: SISTEMA.version, entorno: SISTEMA.entorno,
+           consultado: Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'dd/MM/yyyy HH:mm') };
+}
+
+// ── lecturas (cualquier plan puede consultar; solo P2/P3/prueba ve las fotos) ──
+function fotosEstadoV0451(prefijo, data) {
+  data = data || {};
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var lim = _limitesFotosV0451_(prefijo), act = _fotosActivasV0451_(prefijo), usadas = Object.keys(act).length, rec = _recortesDelMesV0451_(prefijo);
+  return { success: true, permitido: lim.permitido, plan: lim.plan, planNombre: lim.planNombre, motivo: lim.permitido ? '' : MSJ_FOTOS_V0451_.p1,
+           limites: { fotos: lim.fotos, recortes: lim.recortes }, usadas: usadas, disponibles: Math.max(0, lim.fotos - usadas),
+           recortesMes: rec, recortesDisponibles: Math.max(0, lim.recortes - rec), mes: _mesV0451_(),
+           quitarFondo: _quitarFondoActivoV0469_(lim), sello: _selloV0451_(prefijo),   // v046.9: false si el plan no tiene recortes (Q1: hoy, todos)
+           
+           lista: lim.permitido ? Object.keys(act).sort().map(function (c) { var a = act[c]; return { codigo: c, producto: a.producto, version: a.version, recortada: a.recortada, fecha: (a.fecha instanceof Date) ? Utilities.formatDate(a.fecha, Session.getScriptTimeZone(), 'dd/MM/yyyy') : String(a.fecha || '') }; }) : [] };
+}
+function fotosMinisV0451(prefijo, data) {
+  data = data || {};
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  if (!_limitesFotosV0451_(prefijo).permitido) return { success: true, permitido: false, minis: {} };
+  var pedidos = Array.isArray(data.codigos) ? data.codigos.slice(0, 1000).map(_codigoNormV0451_) : null, act = _fotosActivasV0451_(prefijo), out = {};
+  Object.keys(act).forEach(function (c) { if (pedidos && pedidos.indexOf(c) === -1) return; var m = act[c].mini.replace(/^b64:/, ''); if (m) out[c] = { v: act[c].version, mini: m }; });
+  return { success: true, permitido: true, minis: out };
+}
+function fotoGrandeV0451(prefijo, data) {
+  data = data || {};
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  if (!_limitesFotosV0451_(prefijo).permitido) return { success: false, error: MSJ_FOTOS_V0451_.p1 };
+  var a = _fotosActivasV0451_(prefijo)[_codigoNormV0451_(data.codigo)];
+  if (!a) return { success: false, sinFoto: true, error: 'Ese producto no tiene foto.' };
+  try {
+    var f = _archivoDelComercioV0451_(prefijo, a.archivo);
+    if (!f) return { success: false, error: MSJ_FOTOS_V0451_.driveLeer, driveError: true };
+    return { success: true, codigo: _codigoNormV0451_(data.codigo), version: a.version, imagen: Utilities.base64Encode(f.getBlob().getBytes()), tipo: 'image/jpeg' };
+  } catch (err) { return { success: false, error: MSJ_FOTOS_V0451_.driveLeer, driveError: true }; }
+}
+// v045.1: getProductos suma la versión de la foto de cada producto (solo números: la imagen se pide aparte)
+function _fotosEnProductosV0451_(prefijo, productos) {
+  try {
+    var h = _hojaFotosV0451_(prefijo, 'FOTOS', false); if (!h || h.getLastRow() < 2) return;
+    var v = {}; h.getRange(2, 1, h.getLastRow() - 1, 8).getValues().forEach(function (r) { if (r[7] === 'ACTIVA') v[_codigoNormV0451_(r[0])] = Number(r[4]) || 1; });
+    productos.forEach(function (p) { var c = _codigoNormV0451_(p.codigo); if (c && v[c]) p.foto = v[c]; });
+  } catch (e) {}
+}
+
+// ── escrituras (P2, P3 y prueba; las bloquea también el ruteo si la cuenta está vencida o suspendida) ──
+function _validarEscrituraFotoV0451_(prefijo, data) {
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { error: e };
+  var lim = _limitesFotosV0451_(prefijo); if (!lim.permitido) return { error: MSJ_FOTOS_V0451_.p1, sinPlan: true };
+  if (!_opIdFotoValido_(data.opId)) return { error: MSJ_FOTOS_V0451_.opId };
+  return { lim: lim, operador: String(data.operador || 'Comercio').trim().slice(0, 60) || 'Comercio' };
+}
+function fotoRecortarV0451(prefijo, data) {
+  data = data || {};
+  var v = _validarEscrituraFotoV0451_(prefijo, data); if (v.error) return { success: false, error: v.error, sinPlan: !!v.sinPlan };
+  var p = _productoPorCodigoV0451_(prefijo, data.codigo); if (p.error) return { success: false, error: p.error };
+  if (!(Number(v.lim.recortes) > 0)) return { success: false, desactivada: true, error: MSJ_FOTOS_V0451_.fondoOff };   // v046.9 (Q1): ningún plan lo tiene, aunque se llame directo
+  var llave = _llavePhotoroomV0451_();
+  if (!llave) return { success: false, sinLlave: true, error: 'Quitar el fondo todavía no está activado en VAO. Podés guardar la foto sin quitar el fondo. No se descontó nada.' };
+  if (_opIdYaHechoV0451_(prefijo, data.opId)) return { success: false, yaProcesado: true, error: 'Ese recorte ya se hizo. Elegí la foto de nuevo para volver a intentar.' };
+  var rec = _recortesDelMesV0451_(prefijo);
+  if (rec >= v.lim.recortes) return { success: false, sinRecortes: true, error: 'Ya usaste los ' + v.lim.recortes + ' recortes de este mes (' + v.lim.planNombre + '). Se renuevan el 1.° del mes que viene. Podés guardar la foto sin quitar el fondo. No se descontó nada.' };
+  if (!_ritmoV0451_(prefijo, 'R', 6)) return { success: false, error: MSJ_FOTOS_V0451_.rapido };
+  var img = _validarImagenV0451_(data.imagen, { tipos: ['image/jpeg', 'image/png'], maxBytes: 4 * 1024 * 1024, minLado: 100, maxLado: 2400 });
+  if (img.error) return { success: false, error: img.error };
+  var resp, code = 0;
+  try {
+    resp = UrlFetchApp.fetch(PHOTOROOM_URL_V0451_, { method: 'post', headers: { 'x-api-key': llave }, muteHttpExceptions: true,
+      payload: { image_file: Utilities.newBlob(img.bytes, img.tipo, 'producto.' + (img.tipo === 'image/png' ? 'png' : 'jpg')) } });
+    code = resp.getResponseCode();
+  } catch (err) { code = -1; }
+  var salida = null;
+  if (code === 200) { try { salida = _validarImagenV0451_(Utilities.base64Encode(resp.getBlob().getBytes()), { tipos: ['image/png', 'image/jpeg'], maxBytes: 15 * 1024 * 1024, minLado: 10, maxLado: 6000 }); } catch (err) { salida = { error: 'x' }; } }
+  if (code !== 200 || !salida || salida.error) {
+    _registrarFotoLogV0451_(prefijo, 'RECORTE', p.codigo, 'ERROR', 'Photoroom respondió ' + code, data.opId, v.operador);
+    var msj = code === 402 ? 'Se terminaron los recortes contratados en Photoroom (cuenta de VAO). Avisale a VAO Sistemas.'
+            : (code === 401 || code === 403) ? 'La llave de Photoroom no es válida. Avisale a VAO Sistemas.'
+            : 'El servicio que quita el fondo no respondió bien' + (code > 0 ? ' (código ' + code + ')' : '') + '.';
+    return { success: false, servicioError: true, error: msj + ' No se descontó ningún recorte. Podés volver a intentar o guardar la foto sin quitar el fondo.' };
+  }
+  _registrarFotoLogV0451_(prefijo, 'RECORTE', p.codigo, 'OK', 'Photoroom ' + salida.w + '×' + salida.h, data.opId, v.operador);
+  return { success: true, imagen: Utilities.base64Encode(salida.bytes), tipo: salida.tipo, recortesMes: rec + 1, recortesDisponibles: Math.max(0, v.lim.recortes - rec - 1) };
+}
+function fotoGuardarV0451(prefijo, data) {
+  data = data || {};
+  var v = _validarEscrituraFotoV0451_(prefijo, data); if (v.error) return { success: false, error: v.error, sinPlan: !!v.sinPlan };
+  var p = _productoPorCodigoV0451_(prefijo, data.codigo); if (p.error) return { success: false, error: p.error };
+  var img = _validarImagenV0451_(data.imagen, { tipos: ['image/jpeg'], maxBytes: 700 * 1024, minBytes: 2000, minLado: 300, maxLado: 1200, cuadrada: true });
+  if (img.error) return { success: false, error: img.error };
+  var mini = _validarImagenV0451_(data.mini, { tipos: ['image/jpeg'], maxBytes: 16 * 1024, minLado: 32, maxLado: 160, cuadrada: true });
+  if (mini.error) return { success: false, error: mini.error };
+  if (!_ritmoV0451_(prefijo, 'G', 10)) return { success: false, error: MSJ_FOTOS_V0451_.rapido };
+  return _conCandado41_(function () {
+    if (_opIdYaHechoV0451_(prefijo, data.opId)) { var ya = _fotosActivasV0451_(prefijo)[p.codigo]; return { success: true, yaExistia: true, codigo: p.codigo, version: ya ? ya.version : 1, mensaje: 'La foto ya estaba guardada.' }; }
+    var act = _fotosActivasV0451_(prefijo), previa = act[p.codigo] || null;
+    if (!previa && Object.keys(act).length >= v.lim.fotos) return { success: false, sinCupo: true, error: 'Llegaste al máximo de ' + v.lim.fotos + ' fotos de tu plan (' + v.lim.planNombre + '). Quitá alguna para cargar otra. No se guardó nada.' };
+    var carpeta, archivo;
+    try {
+      carpeta = _carpetaFotosV0451_(prefijo, true);
+      var nombre = prefijo + '_' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd-HHmmss') + '_' + Utilities.getUuid().slice(0, 8) + '.jpg';   // nombre interno: nunca el que manda el usuario
+      archivo = carpeta.createFile(Utilities.newBlob(img.bytes, 'image/jpeg', nombre));
+    } catch (err) { _registrarFotoLogV0451_(prefijo, previa ? 'REEMPLAZAR' : 'GUARDAR', p.codigo, 'ERROR', 'Drive: no se pudo crear · ' + String((err && err.message) || err).slice(0, 200), data.opId, v.operador); /* v045.2: motivo exacto, solo en la planilla */ var mot = _motivoDriveV0469_(err); return { success: false, driveError: true, motivo: mot, noGuardada: true, error: mot === 'permiso' ? MSJ_FOTOS_V0451_.drivePermiso : MSJ_FOTOS_V0451_.drive }; }   // v046.9 (F2)
+    var version = previa ? previa.version + 1 : 1, recortada = data.recortada === true ? 'SI' : 'NO';
+    var fila = [_textoSeguroV0451_(p.codigo), p.nombre, archivo.getId(), 'b64:' + data.mini, version, new Date(), v.operador, 'ACTIVA', img.bytes.length, recortada, data.opId];
+    try {
+      var h = _hojaFotosV0451_(prefijo, 'FOTOS', true);
+      var filasTodas = _filasFotosV0451_(h), donde = 0;
+      for (var i = 0; i < filasTodas.length; i++) if (_codigoNormV0451_(filasTodas[i][0]) === p.codigo) { donde = i + 2; break; }   // una fila por código (activa o quitada)
+      if (donde) h.getRange(donde, 1, 1, fila.length).setValues([fila]); else h.appendRow(fila);
+    } catch (err) {
+      try { archivo.setTrashed(true); } catch (e2) {}   // no queda un archivo suelto
+      return { success: false, motivo: 'planilla', noGuardada: true, error: MSJ_FOTOS_V0451_.planilla };   // v046.9 (F2)
+    }
+    if (previa) { try { var viejo = _archivoDelComercioV0451_(prefijo, previa.archivo); if (viejo) viejo.setTrashed(true); } catch (e3) {} }   // la anterior se descarta recién ahora
+    _registrarFotoLogV0451_(prefijo, previa ? 'REEMPLAZAR' : 'GUARDAR', p.codigo, 'OK', (previa ? 'versión ' + version : 'nueva') + ' · ' + img.w + '×' + img.h + ' · ' + Math.round(img.bytes.length / 1024) + ' KB' + (recortada === 'SI' ? ' · sin fondo' : ''), data.opId, v.operador);
+    var usadas = Object.keys(act).length + (previa ? 0 : 1);
+    return { success: true, codigo: p.codigo, version: version, reemplazada: !!previa, usadas: usadas, disponibles: Math.max(0, v.lim.fotos - usadas),
+             mensaje: '✅ Foto ' + (previa ? 'reemplazada' : 'guardada') + ': ' + p.nombre };
+  }, 'No se pudo terminar de guardar la foto. Volvé a intentar.');
+}
+function fotoQuitarV0451(prefijo, data) {
+  data = data || {};
+  var v = _validarEscrituraFotoV0451_(prefijo, data); if (v.error) return { success: false, error: v.error, sinPlan: !!v.sinPlan };
+  var c = _codigoNormV0451_(data.codigo);
+  return _conCandado41_(function () {
+    if (_opIdYaHechoV0451_(prefijo, data.opId)) return { success: true, yaExistia: true, mensaje: 'La foto ya estaba quitada.' };
+    var a = _fotosActivasV0451_(prefijo)[c];
+    if (!a) return { success: false, error: 'Ese producto no tiene foto. No se cambió nada.' };
+    _hojaFotosV0451_(prefijo, 'FOTOS', false).getRange(a.fila, 8).setValue('QUITADA');
+    try { var f = _archivoDelComercioV0451_(prefijo, a.archivo); if (f) f.setTrashed(true); } catch (e) {}   // a la papelera de Drive (se puede recuperar 30 días)
+    _registrarFotoLogV0451_(prefijo, 'QUITAR', c, 'OK', String(a.producto || ''), data.opId, v.operador);
+    return { success: true, codigo: c, mensaje: '🗑 Foto quitada: ' + a.producto };
+  }, 'No se pudo quitar la foto. Volvé a intentar.');
+}
+// Producto sin código: le asigna uno estable (VF + 6 letras/números) en la columna A, solo si está vacía.
+function fotoAsignarCodigoV0451(prefijo, data) {
+  data = data || {};
+  var v = _validarEscrituraFotoV0451_(prefijo, data); if (v.error) return { success: false, error: v.error, sinPlan: !!v.sinPlan };
+  var fila = parseInt(data.id, 10), nombre = String(data.nombre || '').trim().toUpperCase();
+  return _conCandado41_(function () {
+    var inv = getHojaInv(prefijo), d = inv.getDataRange().getValues();
+    if (!(fila >= 2 && fila <= d.length) || String(d[fila - 1][1] || '').trim().toUpperCase() !== nombre || !nombre) return { success: false, error: 'La lista de productos cambió. Actualizá (🔄) y volvé a intentar. No se cambió nada.' };
+    if (_codigoNormV0451_(d[fila - 1][0])) return { success: true, yaTenia: true, codigo: _codigoNormV0451_(d[fila - 1][0]) };
+    var usados = {}; d.forEach(function (r) { usados[_codigoNormV0451_(r[0])] = 1; });
+    var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', cod = '';
+    for (var n = 0; n < 50 && (!cod || usados[cod]); n++) { cod = 'VF'; var u = Utilities.getUuid().replace(/-/g, ''); for (var k = 0; k < 6; k++) cod += abc.charAt(parseInt(u.substr(k * 2, 2), 16) % abc.length); }
+    if (usados[cod]) return { success: false, error: 'No se pudo generar un código. Volvé a intentar.' };
+    inv.getRange(fila, 1).setValue(cod);
+    _registrarFotoLogV0451_(prefijo, 'CODIGO', cod, 'OK', 'Código asignado a ' + nombre, data.opId, v.operador);
+    return { success: true, codigo: cod, mensaje: 'Código ' + cod + ' asignado a ' + nombre };
+  }, 'No se pudo asignar el código. Volvé a intentar.');
+}
+
+// ── diagnóstico (SOLO desde el editor de Apps Script: no se puede llamar desde la web) ──
+// 1) Ejecutá fotosDiagnosticoV0451 una vez después de instalar: Google pide el permiso de Drive (es tu propio script),
+//    crea VAO_FOTOS si falta y muestra en el registro si es privada y si la llave de Photoroom está cargada (sin mostrarla).
+function fotosDiagnosticoV0451() {   // v045.2: paso a paso, sin pedir el correo; cada paso anota si salió bien o el motivo exacto
+  var lineas = [], paso = function (t) { lineas.push(t); Logger.log(t); };
+  paso('Entorno: ' + SISTEMA.entorno + ' · versión ' + SISTEMA.version);
+  var sp = PropertiesService.getScriptProperties(), raiz = null, id = sp.getProperty('FOTOS_RAIZ_ID');
+  try { DriveApp.getRootFolder(); paso('1. Permiso de Google Drive: OK'); }
+  catch (e) { paso('1. Permiso de Google Drive: FALTA · ' + e.message); paso('→ Volvé a ejecutar esta función y, cuando Google lo pida, tocá «Revisar permisos» → tu cuenta → «Configuración avanzada» → «Ir a…» → «Permitir».'); return lineas.join('\n'); }
+  if (id) { try { raiz = DriveApp.getFolderById(id); if (raiz.isTrashed()) { raiz = null; paso('2. La carpeta VAO_FOTOS anterior está en la papelera: se crea otra'); } } catch (e) { raiz = null; paso('2. No se encontró la carpeta anterior (' + e.message + '): se crea otra'); } }
+  try {
+    if (!raiz) { raiz = DriveApp.createFolder('VAO_FOTOS'); sp.setProperty('FOTOS_RAIZ_ID', raiz.getId()); paso('2. Carpeta VAO_FOTOS creada en tu Drive'); }
+    else paso('2. Carpeta VAO_FOTOS encontrada');
+  } catch (e) { paso('2. No se pudo crear la carpeta VAO_FOTOS · ' + e.message); return lineas.join('\n'); }
+  try { paso('3. Privada: ' + (String(raiz.getSharingAccess()) === String(DriveApp.Access.PRIVATE) ? 'SÍ' : 'NO ⚠️ (en Drive: clic derecho → Compartir → «Restringido»)')); } catch (e) { paso('3. No se pudo leer si es privada · ' + e.message); }
+  try { var b = Utilities.newBlob('prueba VAO', 'text/plain', 'prueba_vao.txt'), f = raiz.createFile(b); f.setTrashed(true); paso('4. Guardar un archivo de prueba: OK (quedó en la papelera)'); }
+  catch (e) { paso('4. Guardar un archivo de prueba: FALLÓ · ' + e.message); }
+  paso('5. Llave de Photoroom (PHOTOROOM_API_KEY): ' + (_llavePhotoroomV0451_() ? 'cargada' : 'NO cargada (las fotos se guardan sin quitar el fondo)'));
+  return lineas.join('\n');
+}
+// 2) Opcional: prueba REAL de Photoroom con una imagen chica generada acá (usa 1 llamada de tu cuenta de Photoroom;
+//    no descuenta recortes de ningún comercio). Muestra solo el código de respuesta, nunca la llave.
+function fotosProbarPhotoroomV0451() {
+  var llave = _llavePhotoroomV0451_(); if (!llave) { Logger.log('Falta PHOTOROOM_API_KEY en Propiedades del script.'); return 'sin llave'; }
+  var png = Utilities.base64Decode('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAAX0lEQVR4nO3QwQkAIAwEwZST/quwK9NBPhJEmYUr4CZCkiRJknTeytzTu/2xDQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/AwgSZIk6YkK5fz2A4CCE8QAAAAASUVORK5CYII=');
+  var code = -1, tam = 0;
+  try { var r = UrlFetchApp.fetch(PHOTOROOM_URL_V0451_, { method: 'post', headers: { 'x-api-key': llave }, muteHttpExceptions: true, payload: { image_file: Utilities.newBlob(png, 'image/png', 'prueba.png') } }); code = r.getResponseCode(); tam = r.getBlob().getBytes().length; } catch (e) { Logger.log('Sin conexión con Photoroom: ' + e.message); return 'error'; }
+  var txt = 'Photoroom respondió ' + code + (code === 200 ? ' ✅ (devolvió ' + tam + ' bytes)' : code === 402 ? ' (sin crédito)' : (code === 401 || code === 403) ? ' (llave no válida)' : '');
+  Logger.log(txt); return txt;
+}
+
+// =====================================================================
+// v046.0 · VAO RECETAS (complemento extra_recetas), etapa 1
+// Costeo de recetas: ingredientes, compras (último costo), recetas con rinde y costos adicionales.
+// AISLADO: no toca MotorCobro, ventas, stock de productos, fiados, abonos, caja, pagos de VAO, PIN ni sesiones.
+// Hojas propias de cada comercio, RECORTADAS y creadas solo cuando el complemento está contratado:
+//   INSUMOS_XX · COMPRAS_INSUMOS_XX · RECETAS_XX · RECETA_ITEMS_XX
+// Nada se borra: las compras solo suman filas; una receta editada guarda una versión nueva; archivar no borra.
+// El servidor es la autoridad de los cálculos: la pantalla solo muestra lo que recibe.
+// =====================================================================
+var REC_ENC_ = {
+  INSUMOS:         ['InsumoId', 'Nombre', 'Unidad', 'CostoUnidad', 'FechaCosto', 'Presentaciones', 'UltimaPresentacion', 'EquivCda', 'EquivCdta', 'PesoUnidad', 'Estado', 'Actualizado'],
+  COMPRAS_INSUMOS: ['Fecha', 'CompraId', 'InsumoId', 'Insumo', 'Presentacion', 'CantidadBase', 'PrecioTotal', 'CostoUnidad', 'EsOferta', 'CambiaReferencia', 'Nota'],
+  RECETAS:         ['RecetaId', 'Nombre', 'TipoRinde', 'Rinde', 'RindeDetalle', 'MasaManual', 'Empaque', 'ManoObra', 'Energia', 'Otros', 'MermaPct',
+                    'PrecioComercio', 'PrecioPublico', 'Notas', 'Estado', 'Version', 'Actualizada', 'OpId'],
+  RECETA_ITEMS:    ['RecetaId', 'Version', 'Orden', 'InsumoId', 'Cantidad', 'Unidad', 'Factor', 'Detalle']   // Detalle: p. ej. «yema» (Huevos que cuenta como 1 huevo)
+};
+var REC_BASES_ = ['INSUMOS', 'COMPRAS_INSUMOS', 'RECETAS', 'RECETA_ITEMS'];
+var REC_FILAS_INICIALES_ = 50;         // las hojas nacen con encabezado + 50 filas (no 1.000 × 26)
+var REC_UMBRAL_SALTO_ = 0.5;           // ±50 %: aviso de salto de precio (decisión de Víctor, 27/11/2026)
+var REC_EQUIV_DEF_ = { cda: 15, cdta: 5 };   // 1 cucharada ≈ 15 g o ml · 1 cucharadita ≈ 5 g o ml (cada ingrediente puede tener la suya)
+var REC_UNIDADES_ = { g: { base: 'g', x: 1 }, kg: { base: 'g', x: 1000 }, ml: { base: 'ml', x: 1 }, l: { base: 'ml', x: 1000 }, u: { base: 'u', x: 1 } };
+var REC_NOMBRE_UNIDAD_ = { g: 'gramos', ml: 'mililitros', u: 'unidades' };
+var REC_TIPOS_RINDE_ = ['PORCIONES', 'PLACA', 'PESO'];
+var REC_MAX_ = { insumos: 500, recetas: 300, items: 60 };
+var REC_MSG_ = {
+  nada: 'No se guardó nada.',
+  sinHojas: 'Tus recetas todavía no están listas en este comercio. Volvé a abrir 🧁 Recetas desde el POS.',
+  cambio: 'Esta receta cambió en otro equipo mientras la editabas. No se guardó nada: tocá «Actualizar» para ver la versión nueva y volvé a hacer el cambio.'
+};
+
+function _recNombreHoja_(base, prefijo) { return base + '_' + prefijo; }
+function _recHoja_(prefijo, base) { return SpreadsheetApp.getActiveSpreadsheet().getSheetByName(_recNombreHoja_(base, prefijo)); }
+function _recHayHojas_(prefijo) { return REC_BASES_.every(function (b) { return !!_recHoja_(prefijo, b); }); }
+
+// Crea una hoja RECORTADA: solo sus columnas y 50 filas libres (crece sola al agregar filas).
+function _recCrearHojaRecortada_(ss, nombre, enc) {
+  var h = ss.insertSheet(nombre);
+  h.getRange(1, 1, 1, enc.length).setValues([enc]).setFontWeight('bold');
+  try { h.setFrozenRows(1); } catch (e) {}
+  var maxC = h.getMaxColumns(); if (maxC > enc.length) h.deleteColumns(enc.length + 1, maxC - enc.length);
+  var quedan = REC_FILAS_INICIALES_ + 1, maxF = h.getMaxRows(); if (maxF > quedan) h.deleteRows(quedan + 1, maxF - quedan);
+  if (!ss.getSheetByName(nombre)) throw new Error('no se pudo crear la hoja ' + nombre);
+  return h;
+}
+// Crea las hojas que falten (quien llama tiene el candado). Nunca toca una hoja que ya existe.
+function _recAsegurarHojasSinLock_(prefijo) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), creadas = [];
+  REC_BASES_.forEach(function (b) {
+    var n = _recNombreHoja_(b, prefijo);
+    if (!ss.getSheetByName(n)) { _recCrearHojaRecortada_(ss, n, REC_ENC_[b]); creadas.push(n); }
+  });
+  return creadas;
+}
+// Antes de escribir varias filas con getRange: si no entran, se agregan filas de a 50 (appendRow ya lo hace solo).
+function _recAsegurarFilas_(h, n) {
+  var falta = h.getLastRow() + n - h.getMaxRows();
+  if (falta > 0) h.insertRowsAfter(h.getMaxRows(), Math.max(REC_FILAS_INICIALES_, falta));
+}
+function _recFilas_(h, base) {
+  if (!h || h.getLastRow() < 2) return [];
+  return h.getRange(2, 1, h.getLastRow() - 1, REC_ENC_[base].length).getValues();
+}
+// Texto seguro para la planilla: sin caracteres de control y sin fórmulas (un «=», «+», «-» o «@» inicial se guarda como texto).
+function _recTxt_(v, max) {
+  var s = String(v == null ? '' : v).replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 100);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+function _recTxtLargo_(v, max) {   // igual, pero conserva los saltos de línea (notas de preparación)
+  var s = String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000B-\u001F\u007F]+/g, ' ').trim().slice(0, max || 1000);
+  return /^[=+\-@]/.test(s) ? "'" + s : s;
+}
+function _recSinApostrofe_(v) { var s = String(v == null ? '' : v); return s.charAt(0) === "'" ? s.slice(1) : s; }
+function _recNum_(v) {
+  if (v === '' || v === null || v === undefined) return null;
+  var n = typeof v === 'number' ? v : Number(String(v).trim().replace(/\s/g, '').replace(',', '.'));
+  return isFinite(n) ? n : null;
+}
+function _recCts_(n) { return Math.round(Number(n) * 100) / 100; }   // a centavos
+function _recPesos_(n) { return '$' + Number(_recCts_(n)).toLocaleString('es-AR', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
+function _recId_(letra) { return letra + '-' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toUpperCase(); }
+function _recPresentacionesDef_(unidad, nombre) {
+  if (unidad === 'u') return /HUEVO/.test(_norm44_(nombre)) ? [{ n: 'Unidad', c: 1 }, { n: 'Media docena', c: 6 }, { n: 'Docena', c: 12 }, { n: 'Maple', c: 30 }, { n: 'Cajón', c: 180 }]
+                                                           : [{ n: 'Unidad', c: 1 }, { n: 'Media docena', c: 6 }, { n: 'Docena', c: 12 }];
+  if (unidad === 'ml') return [{ n: '1 litro', c: 1000 }, { n: '900 ml', c: 900 }, { n: '500 ml', c: 500 }, { n: '1,5 litros', c: 1500 }];
+  return [{ n: '1 kg', c: 1000 }, { n: '500 g', c: 500 }, { n: '250 g', c: 250 }, { n: 'Bolsa 25 kg', c: 25000 }];
+}
+
+// ── lectura de todo lo de Recetas de un comercio ──
+function _recInsumoDeFila_(r, fila) {
+  var pres = []; try { pres = JSON.parse(String(r[5] || '[]')); } catch (e) { pres = []; }
+  if (!Array.isArray(pres)) pres = [];
+  return { id: String(r[0]), nombre: _recSinApostrofe_(r[1]), unidad: String(r[2] || 'g'), costo: _recNum_(r[3]), fechaCosto: r[4] ? _dia44_(r[4]) : '',
+           presentaciones: pres.filter(function (p) { return p && p.n && Number(p.c) > 0; }).map(function (p) { return { n: String(p.n).slice(0, 30), c: Number(p.c) }; }),
+           ultima: String(r[6] || ''), equivCda: _recNum_(r[7]), equivCdta: _recNum_(r[8]), peso: _recNum_(r[9]), estado: String(r[10] || 'ACTIVO'), fila: fila };
+}
+function _recLeer_(prefijo) {
+  var out = { insumos: {}, listaInsumos: [], recetas: {}, items: {}, versionesMax: {}, opIds: {} };
+  _recFilas_(_recHoja_(prefijo, 'INSUMOS'), 'INSUMOS').forEach(function (r, i) {
+    if (!String(r[0]).trim()) return;
+    var x = _recInsumoDeFila_(r, i + 2); out.insumos[x.id] = x; out.listaInsumos.push(x);
+  });
+  _recFilas_(_recHoja_(prefijo, 'RECETA_ITEMS'), 'RECETA_ITEMS').forEach(function (r) {
+    var id = String(r[0]).trim(), v = Number(r[1]) || 0; if (!id) return;
+    var k = id + '#' + v; (out.items[k] = out.items[k] || []).push({ orden: Number(r[2]) || 0, insumoId: String(r[3]), cantidad: _recNum_(r[4]), unidad: String(r[5] || ''), factor: _recNum_(r[6]) || 1, detalle: _recSinApostrofe_(r[7]) });
+    out.versionesMax[id] = Math.max(out.versionesMax[id] || 0, v);
+  });
+  _recFilas_(_recHoja_(prefijo, 'RECETAS'), 'RECETAS').forEach(function (r, i) {
+    var id = String(r[0]).trim(); if (!id) return;
+    var rec = { id: id, nombre: _recSinApostrofe_(r[1]), tipoRinde: String(r[2] || 'PORCIONES'), rinde: _recNum_(r[3]), rindeDetalle: String(r[4] || ''), masaManual: _recNum_(r[5]),
+                empaque: _recNum_(r[6]) || 0, manoObra: _recNum_(r[7]) || 0, energia: _recNum_(r[8]) || 0, otros: _recNum_(r[9]) || 0, mermaPct: _recNum_(r[10]) || 0,
+                precioComercio: _recNum_(r[11]), precioPublico: _recNum_(r[12]), notas: _recSinApostrofe_(r[13]), estado: String(r[14] || 'ACTIVA'), version: Number(r[15]) || 1,
+                actualizada: r[16] ? _dia44_(r[16]) : '', opId: String(r[17] || ''), fila: i + 2 };
+    if (rec.opId) out.opIds[rec.opId] = rec;
+    out.versionesMax[id] = Math.max(out.versionesMax[id] || 0, rec.version);
+    var act = out.recetas[id];
+    if (rec.estado === 'REEMPLAZADA') return;   // historia: queda en la planilla
+    if (!act || rec.version > act.version) out.recetas[id] = rec;   // si un guardado quedó a medias, vale la versión más nueva
+  });
+  Object.keys(out.recetas).forEach(function (id) {
+    var rec = out.recetas[id];
+    rec.items = (out.items[id + '#' + rec.version] || []).sort(function (a, b) { return a.orden - b.orden; });
+  });
+  return out;
+}
+
+// Cantidad de un renglón llevada a la unidad base del ingrediente (g, ml o u). Devuelve { q } o { error }.
+function _recCantidadBase_(cantidad, unidad, ins) {
+  if (!(cantidad > 0)) return { error: 'la cantidad tiene que ser mayor que cero' };
+  if (unidad === 'cda' || unidad === 'cdta') {
+    if (ins.unidad === 'u') return { error: ins.nombre + ' se cuenta por unidad: no se puede medir en cucharadas' };
+    var eq = unidad === 'cda' ? (ins.equivCda > 0 ? ins.equivCda : REC_EQUIV_DEF_.cda) : (ins.equivCdta > 0 ? ins.equivCdta : REC_EQUIV_DEF_.cdta);
+    return { q: cantidad * eq };
+  }
+  var u = REC_UNIDADES_[unidad];
+  if (!u) return { error: 'unidad no reconocida' };
+  if (u.base !== ins.unidad) return { error: ins.nombre + ' se mide en ' + REC_NOMBRE_UNIDAD_[ins.unidad] + ': elegí ' + (ins.unidad === 'g' ? 'g, kg, cda o cdta' : ins.unidad === 'ml' ? 'ml, l, cda o cdta' : 'u') };
+  return { q: cantidad * u.x };
+}
+
+// EL cálculo del costo (único lugar). Devuelve importes en pesos con centavos.
+function _recCalcular_(rec, insumos) {
+  var lineas = [], ing = 0, incompleto = false, faltaPeso = false, masa = 0, avisos = [];
+  (rec.items || []).forEach(function (it, i) {
+    var ins = insumos[it.insumoId], l = { renglon: it.renglon || i + 1, insumoId: it.insumoId, nombre: ins ? ins.nombre : '(ingrediente que ya no está)', detalle: it.detalle || '', cantidad: it.cantidad, unidad: it.unidad, factor: it.factor || 1, costo: null };
+    if (!ins) { incompleto = true; l.aviso = 'Ese ingrediente ya no está en tu lista.'; lineas.push(l); return; }
+    var cb = _recCantidadBase_(Number(it.cantidad), it.unidad, ins);
+    if (cb.error) { incompleto = true; l.aviso = cb.error; lineas.push(l); return; }
+    l.cantidadBase = cb.q; l.unidadBase = ins.unidad;
+    if (ins.costo === null || !(ins.costo >= 0)) { incompleto = true; l.sinPrecio = true; l.aviso = 'sin precio: cargá una compra de ' + ins.nombre; }
+    else { l.costo = _recCts_(cb.q * ins.costo * (it.factor || 1)); ing += cb.q * ins.costo * (it.factor || 1); }
+    if (ins.unidad === 'u') { if (ins.peso > 0) masa += cb.q * ins.peso; else faltaPeso = true; } else masa += cb.q;   // 1 ml ≈ 1 g
+    lineas.push(l);
+  });
+  // en centavos enteros (como el resto de VAO): la merma y los totales se redondean una sola vez, sin errores de coma flotante
+  var ingC = Math.round(ing * 100 + 1e-7), mermaC = Math.round(ingC * (Number(rec.mermaPct) || 0) / 100 + 1e-9);
+  var adicC = Math.round(((Number(rec.empaque) || 0) + (Number(rec.manoObra) || 0) + (Number(rec.energia) || 0) + (Number(rec.otros) || 0)) * 100 + 1e-7);
+  var totalC = ingC + mermaC + adicC, unidades = null, sobrante = null, masaUsada = null;
+  if (rec.tipoRinde === 'PESO') {
+    var gPorUnidad = Number(rec.rinde) || 0;
+    masaUsada = rec.masaManual > 0 ? Number(rec.masaManual) : (faltaPeso ? null : masa);
+    if (!(gPorUnidad > 0)) avisos.push('Indicá cuántos gramos pesa cada unidad.');
+    else if (masaUsada === null) avisos.push('Para calcular cuántas unidades salen, escribí cuánto pesa la masa (o el peso de 1 unidad de los ingredientes que se cuentan por unidad).');
+    else { unidades = Math.floor(masaUsada / gPorUnidad + 1e-9); sobrante = _recCts_(masaUsada - unidades * gPorUnidad); if (unidades < 1) avisos.push('Con esa masa no llega a salir 1 unidad de ' + gPorUnidad + ' g.'); }
+  } else {
+    unidades = Math.floor(Number(rec.rinde) || 0);
+    if (!(unidades >= 1)) { unidades = null; avisos.push('Indicá cuántas unidades o porciones salen.'); }
+  }
+  if (incompleto) avisos.unshift('El costo está incompleto: hay ingredientes sin precio o con un dato a corregir (marcados en la receta).');
+  var cuC = unidades >= 1 ? Math.round(totalC / unidades) : null;
+  var margen = function (precio) {
+    var pC = Math.round((Number(precio) || 0) * 100); if (!(pC > 0) || cuC === null) return null;
+    return { precio: pC / 100, ganancia: (pC - cuC) / 100, pct: Math.round((pC - cuC) / pC * 1000) / 10 };
+  };
+  var cu = cuC === null ? null : cuC / 100;
+  return { lineas: lineas, ingredientes: ingC / 100, merma: mermaC / 100, conMerma: (ingC + mermaC) / 100, adicionales: adicC / 100, total: totalC / 100,
+           unidades: unidades, costoUnidad: cu, masa: masaUsada === null ? null : _recCts_(masaUsada), masaCalculada: faltaPeso ? null : _recCts_(masa), sobrante: sobrante,
+           incompleto: incompleto, avisos: avisos, comercio: margen(rec.precioComercio), publico: margen(rec.precioPublico) };
+}
+function _recRecetaSalida_(rec, insumos) {
+  return { id: rec.id, nombre: rec.nombre, tipoRinde: rec.tipoRinde, rinde: rec.rinde, rindeDetalle: rec.rindeDetalle, masaManual: rec.masaManual,
+           empaque: rec.empaque, manoObra: rec.manoObra, energia: rec.energia, otros: rec.otros, mermaPct: rec.mermaPct,
+           precioComercio: rec.precioComercio, precioPublico: rec.precioPublico, notas: rec.notas, estado: rec.estado, version: rec.version, actualizada: rec.actualizada,
+           items: rec.items.map(function (it) { return { insumoId: it.insumoId, cantidad: it.cantidad, unidad: it.unidad, factor: it.factor, detalle: it.detalle || '' }; }),
+           calculo: _recCalcular_(rec, insumos) };
+}
+function _recInsumoSalida_(x, usos) {
+  return { id: x.id, nombre: x.nombre, unidad: x.unidad, costo: x.costo, fechaCosto: x.fechaCosto, presentaciones: x.presentaciones.length ? x.presentaciones : _recPresentacionesDef_(x.unidad, x.nombre),
+           ultima: x.ultima, equivCda: x.equivCda, equivCdta: x.equivCdta, peso: x.peso, usadoEn: usos[x.id] || 0 };
+}
+function _recUsos_(datos) {
+  var usos = {};
+  Object.keys(datos.recetas).forEach(function (id) { var r = datos.recetas[id]; if (r.estado !== 'ACTIVA') return;
+    var vistos = {}; r.items.forEach(function (it) { if (!vistos[it.insumoId]) { vistos[it.insumoId] = 1; usos[it.insumoId] = (usos[it.insumoId] || 0) + 1; } }); });
+  return usos;
+}
+function _recEstadoSalida_(prefijo, extra) {
+  var d = _recLeer_(prefijo), usos = _recUsos_(d);
+  var recetas = Object.keys(d.recetas).map(function (id) { return d.recetas[id]; }).filter(function (r) { return r.estado === 'ACTIVA'; })
+    .sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); }).map(function (r) { return _recRecetaSalida_(r, d.insumos); });
+  var insumos = d.listaInsumos.filter(function (x) { return x.estado !== 'ARCHIVADO'; }).sort(function (a, b) { return a.nombre.localeCompare(b.nombre, 'es'); })
+    .map(function (x) { return _recInsumoSalida_(x, usos); });
+  return Object.assign({ success: true, insumos: insumos, recetas: recetas, umbralSaltoPct: Math.round(REC_UMBRAL_SALTO_ * 100), equivDef: REC_EQUIV_DEF_, tiposRinde: REC_TIPOS_RINDE_ }, extra || {});
+}
+
+// ── ?action=recEstado ── todo lo que muestra la página. Crea las hojas la primera vez (solo con el complemento activo, que ya verificó el ruteo).
+function recEstadoV046(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, (data && data.token) || ''); if (e) return { success: false, error: e };
+  if (_recHayHojas_(prefijo)) return _recEstadoSalida_(prefijo);
+  if (_motivoSoloLectura_(prefijo)) return _recEstadoSalida_(prefijo, { soloLectura: true });   // cuenta vencida o suspendida: no se crea nada
+  var r = _conCandado41_(function () { return { success: true, creadas: _recAsegurarHojasSinLock_(prefijo) }; },
+                         'No se pudieron preparar tus recetas. No se perdió nada: volvé a abrir 🧁 Recetas.');
+  if (!r.success) return r;
+  return _recEstadoSalida_(prefijo, r.creadas.length ? { primeraVez: true } : {});
+}
+
+// ── ?action=recGuardarInsumo ── alta o cambio de un ingrediente. Un nombre repetido no crea otro: devuelve el que ya existe.
+function recGuardarInsumoV046(prefijo, data) {
+  data = data || {};
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  var nombre = _recTxt_(data.nombre, 60), unidad = String(data.unidad || '').toLowerCase(), id = String(data.id || '').trim();
+  if (_recSinApostrofe_(nombre).length < 2) return { success: false, error: 'Escribí el nombre del ingrediente. ' + REC_MSG_.nada };
+  if (['g', 'ml', 'u'].indexOf(unidad) === -1) return { success: false, error: 'Elegí cómo se mide: g (peso), ml (líquido) o u (unidades). ' + REC_MSG_.nada };
+  var eqCda = _recNum_(data.equivCda), eqCdta = _recNum_(data.equivCdta), peso = _recNum_(data.peso);
+  if ((eqCda !== null && !(eqCda > 0 && eqCda <= 100)) || (eqCdta !== null && !(eqCdta > 0 && eqCdta <= 100))) return { success: false, error: 'La equivalencia de la cucharada va entre 1 y 100. ' + REC_MSG_.nada };
+  if (peso !== null && !(peso > 0 && peso <= 5000)) return { success: false, error: 'El peso de 1 unidad va en gramos, entre 1 y 5.000. ' + REC_MSG_.nada };
+  return _conCandado41_(function () {
+    if (!_recHayHojas_(prefijo)) return { success: false, error: REC_MSG_.sinHojas };
+    var d = _recLeer_(prefijo), h = _recHoja_(prefijo, 'INSUMOS'), norm = _norm44_(_recSinApostrofe_(nombre)), ahora = new Date();
+    var igual = d.listaInsumos.filter(function (x) { return _norm44_(x.nombre) === norm && x.id !== id; })[0];
+    if (!id) {
+      if (igual) return { success: true, yaExistia: true, insumo: _recInsumoSalida_(igual, _recUsos_(d)), mensaje: '«' + igual.nombre + '» ya estaba en tus ingredientes: se usa ese (no se duplicó).' };
+      if (d.listaInsumos.length >= REC_MAX_.insumos) return { success: false, error: 'Llegaste al máximo de ' + REC_MAX_.insumos + ' ingredientes. ' + REC_MSG_.nada };
+      var nuevo = [_recId_('I'), nombre, unidad, '', '', JSON.stringify(_recPresentacionesDef_(unidad, nombre)), '', eqCda === null ? '' : eqCda, eqCdta === null ? '' : eqCdta, peso === null ? '' : peso, 'ACTIVO', ahora];
+      h.appendRow(nuevo);
+      var x = _recInsumoDeFila_(nuevo, h.getLastRow());
+      return { success: true, insumo: _recInsumoSalida_(x, {}), mensaje: '«' + x.nombre + '» agregado. Todavía no tiene precio: cargá su compra en 🛒 Cargar compra.' };
+    }
+    var act = d.insumos[id]; if (!act) return { success: false, error: 'Ese ingrediente ya no está. Tocá «Actualizar». ' + REC_MSG_.nada };
+    if (igual) return { success: false, error: 'Ya tenés otro ingrediente llamado «' + igual.nombre + '». Elegí otro nombre. ' + REC_MSG_.nada };
+    if (unidad !== act.unidad) {
+      var usado = (_recUsos_(d)[id] || 0) > 0, comprado = act.costo !== null;
+      if (usado || comprado) return { success: false, error: 'No se puede cambiar cómo se mide «' + act.nombre + '» porque ya tiene ' + (usado ? 'recetas' : 'compras') + ' cargadas en ' + REC_NOMBRE_UNIDAD_[act.unidad] + '. Si te equivocaste, creá un ingrediente nuevo con otro nombre. ' + REC_MSG_.nada };
+    }
+    h.getRange(act.fila, 2, 1, 2).setValues([[nombre, unidad]]);
+    h.getRange(act.fila, 8, 1, 3).setValues([[eqCda === null ? '' : eqCda, eqCdta === null ? '' : eqCdta, peso === null ? '' : peso]]);
+    h.getRange(act.fila, 12).setValue(ahora);
+    var x2 = _recInsumoDeFila_(h.getRange(act.fila, 1, 1, REC_ENC_.INSUMOS.length).getValues()[0], act.fila);
+    return { success: true, insumo: _recInsumoSalida_(x2, _recUsos_(d)), mensaje: '«' + x2.nombre + '» actualizado.' };
+  }, 'No se pudo guardar el ingrediente. ' + REC_MSG_.nada);
+}
+
+// ── ?action=recRegistrarCompra ── guarda lo que pagó por una presentación. Si no es oferta, pasa a ser el costo de referencia (último costo).
+// Un salto de más de ±50 % respecto del costo anterior NO se guarda: pide confirmar (firma) para evitar errores de presentación.
+function recRegistrarCompraV046(prefijo, data) {
+  data = data || {};
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  if (!_opIdValido44_(data.opId)) return { success: false, error: MSG44_.opId };
+  var p = data.presentacion || {}, cant = _recNum_(p.c), precio = _recNum_(data.precio), presNom = _recTxt_(p.n, 30) || 'Otra', esOferta = data.esOferta === true;
+  if (!(cant > 0 && cant <= 1000000)) return { success: false, error: 'Indicá cuánto trae la presentación (un número mayor que cero). ' + REC_MSG_.nada };
+  if (!(precio > 0 && precio <= 1000000000)) return { success: false, error: 'Escribí cuánto pagaste (un número mayor que cero). ' + REC_MSG_.nada };
+  return _conCandado41_(function () {
+    if (!_recHayHojas_(prefijo)) return { success: false, error: REC_MSG_.sinHojas };
+    var hc = _recHoja_(prefijo, 'COMPRAS_INSUMOS'), compras = _recFilas_(hc, 'COMPRAS_INSUMOS');
+    for (var i = 0; i < compras.length; i++) if (String(compras[i][1]) === String(data.opId))
+      return { success: true, yaExistia: true, mensaje: 'Esa compra ya estaba guardada (no se duplicó).', estado: _recEstadoSalida_(prefijo) };
+    var d = _recLeer_(prefijo), ins = d.insumos[String(data.insumoId || '')];
+    if (!ins) return { success: false, error: 'Ese ingrediente ya no está. Tocá «Actualizar». ' + REC_MSG_.nada };
+    var cu = precio / cant, ant = ins.costo, salto = null;
+    if (ant > 0) { var ratio = cu / ant; if (ratio > 1 + REC_UMBRAL_SALTO_ || ratio < 1 - REC_UMBRAL_SALTO_) salto = Math.round((ratio - 1) * 100); }
+    var firma = _firma_({ i: ins.id, c: cant, p: precio, a: ant, o: esOferta });
+    var porQue = ins.unidad === 'u' ? 'por unidad' : ins.unidad === 'ml' ? 'por litro' : 'por kilo', mult = ins.unidad === 'u' ? 1 : 1000;
+    if (salto !== null && !(data.confirmarSalto === true && data.firma === firma)) {
+      return { success: false, requiereConfirmacion: true, firma: firma,
+               aviso: 'Antes te salía ' + _recPesos_(ant * mult) + ' ' + porQue + ' y con esta compra te sale ' + _recPesos_(cu * mult) + ' ' + porQue + ' (' + (salto > 0 ? '+' : '') + salto + ' %). ' +
+                      '¿Elegiste bien la presentación («' + _recSinApostrofe_(presNom) + '», ' + cant + ' ' + ins.unidad + ')? Si está bien, confirmá. Todavía no se guardó nada.' };
+    }
+    var ahora = new Date(), cambia = !esOferta;
+    hc.appendRow([ahora, String(data.opId), ins.id, ins.nombre, presNom, cant, precio, cu, esOferta ? 'SI' : 'NO', cambia ? 'SI' : 'NO', _recTxt_(data.nota, 120)]);
+    var hi = _recHoja_(prefijo, 'INSUMOS'), pres = ins.presentaciones.length ? ins.presentaciones.slice() : _recPresentacionesDef_(ins.unidad, ins.nombre);
+    if (!pres.some(function (x) { return Number(x.c) === cant; }) && pres.length < 12) pres.push({ n: _recSinApostrofe_(presNom), c: cant });   // «Otra» queda como tarjeta nueva
+    hi.getRange(ins.fila, 6, 1, 2).setValues([[JSON.stringify(pres), _recSinApostrofe_(presNom)]]);
+    if (cambia) hi.getRange(ins.fila, 4, 1, 2).setValues([[cu, ahora]]);
+    hi.getRange(ins.fila, 12).setValue(ahora);
+    var usos = _recUsos_(d)[ins.id] || 0, porUnidad = ins.unidad === 'u' ? _recPesos_(cu) + ' por unidad' : _recPesos_(cu * 1000) + ' ' + porQue;
+    var msg = cambia ? 'Compra guardada: ' + ins.nombre + ' te sale ' + porUnidad + '.' + (usos ? ' Se actualizó el costo de ' + usos + (usos === 1 ? ' receta.' : ' recetas.') : '')
+                     : 'Compra guardada como oferta (' + porUnidad + '). Tus recetas siguen con el costo anterior' + (ant === null ? ': ' + ins.nombre + ' todavía no tiene precio de referencia.' : '.');
+    return { success: true, mensaje: msg, estado: _recEstadoSalida_(prefijo) };
+  }, 'No se pudo guardar la compra. ' + REC_MSG_.nada + ' Volvé a tocar Guardar: no se duplica.');
+}
+
+// ── ?action=recGuardarReceta ── alta o versión nueva (la anterior queda en la planilla como REEMPLAZADA).
+function recGuardarRecetaV046(prefijo, data) {
+  data = data || {};
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  if (data.soloCalcular === true) return _recPreviaReceta_(prefijo, data.receta || {});   // vista previa del costo mientras se edita: NO escribe nada
+  if (!_opIdValido44_(data.opId)) return { success: false, error: MSG44_.opId };
+  var r = data.receta || {}, id = String(r.id || '').trim(), nombre = _recTxt_(r.nombre, 60), tipo = String(r.tipoRinde || '').toUpperCase();
+  if (_recSinApostrofe_(nombre).length < 2) return { success: false, error: 'Escribí el nombre de la receta. ' + REC_MSG_.nada };
+  if (REC_TIPOS_RINDE_.indexOf(tipo) === -1) return { success: false, error: 'Elegí cómo rinde: porciones, placa o por peso. ' + REC_MSG_.nada };
+  var num = function (v, min, max) { var n = _recNum_(v); return n === null ? 0 : (n >= min && n <= max ? n : NaN); };
+  var rinde = _recNum_(r.rinde), masa = num(r.masaManual, 0, 1000000), merma = num(r.mermaPct, 0, 90);
+  var adic = ['empaque', 'manoObra', 'energia', 'otros'].map(function (k) { return num(r[k], 0, 1000000000); });
+  var pc = num(r.precioComercio, 0, 1000000000), pp = num(r.precioPublico, 0, 1000000000);
+  if (!(rinde > 0 && rinde <= 100000)) return { success: false, error: (tipo === 'PESO' ? 'Escribí cuántos gramos pesa cada unidad.' : 'Escribí cuántas ' + (tipo === 'PLACA' ? 'unidades salen de la placa.' : 'porciones salen.')) + ' ' + REC_MSG_.nada };
+  if (tipo !== 'PESO' && Math.floor(rinde) !== rinde) return { success: false, error: 'Las porciones o unidades van en números enteros. ' + REC_MSG_.nada };
+  if (isNaN(masa) || isNaN(merma) || adic.some(isNaN) || isNaN(pc) || isNaN(pp)) return { success: false, error: 'Revisá los importes: van sin signos, y la merma entre 0 y 90 %. ' + REC_MSG_.nada };
+  var items = Array.isArray(r.items) ? r.items.filter(function (it) { return it && (it.insumoId || it.cantidad); }) : [];
+  if (!items.length) return { success: false, error: 'Agregá al menos un ingrediente. ' + REC_MSG_.nada };
+  if (items.length > REC_MAX_.items) return { success: false, error: 'Una receta admite hasta ' + REC_MAX_.items + ' ingredientes. ' + REC_MSG_.nada };
+  return _conCandado41_(function () {
+    if (!_recHayHojas_(prefijo)) return { success: false, error: REC_MSG_.sinHojas };
+    var d = _recLeer_(prefijo), hr = _recHoja_(prefijo, 'RECETAS'), hi = _recHoja_(prefijo, 'RECETA_ITEMS'), ahora = new Date();
+    var ya = d.opIds[String(data.opId)];
+    if (ya) {   // mismo número de operación: ya se guardó (se termina lo que haya faltado)
+      _recMarcarReemplazadas_(hr, ya.id, ya.version);
+      var d2 = _recLeer_(prefijo), rec2 = d2.recetas[ya.id];
+      return { success: true, yaExistia: true, receta: rec2 ? _recRecetaSalida_(rec2, d2.insumos) : null, mensaje: 'Esa receta ya estaba guardada (no se duplicó).' };
+    }
+    var limpios = [], errores = [];
+    items.forEach(function (it, i) {
+      var v = _recRenglonValido_(it, i, d.insumos);
+      if (v.error) { errores.push(v.error); return; }
+      limpios.push([v.ins.id, v.cant, v.uni, v.fac, v.detalle]);
+    });
+    if (errores.length) return { success: false, error: errores.slice(0, 4).join(' ') + ' ' + REC_MSG_.nada, renglones: errores };
+    var norm = _norm44_(_recSinApostrofe_(nombre));
+    var otra = Object.keys(d.recetas).map(function (k) { return d.recetas[k]; }).filter(function (x) { return x.estado === 'ACTIVA' && x.id !== id && _norm44_(x.nombre) === norm; })[0];
+    if (otra) return { success: false, error: 'Ya tenés una receta llamada «' + otra.nombre + '». Cambiale el nombre (por ejemplo, «' + otra.nombre + ' 2») o abrí esa. ' + REC_MSG_.nada };
+    var actual = null;
+    if (id) {
+      actual = d.recetas[id];
+      if (!actual || actual.estado !== 'ACTIVA') return { success: false, error: 'Esa receta ya no está activa. Tocá «Actualizar». ' + REC_MSG_.nada };
+      if (Number(data.versionEsperada) !== actual.version) return { success: false, error: REC_MSG_.cambio, cambioOtroEquipo: true };
+    } else {
+      var activas = Object.keys(d.recetas).filter(function (k) { return d.recetas[k].estado === 'ACTIVA'; }).length;
+      if (activas >= REC_MAX_.recetas) return { success: false, error: 'Llegaste al máximo de ' + REC_MAX_.recetas + ' recetas. Archivá alguna que no uses. ' + REC_MSG_.nada };
+      id = _recId_('R');
+    }
+    var ver = (d.versionesMax[id] || 0) + 1;   // también cuenta renglones de un guardado anterior que se cortó (no se mezclan)
+    // orden de escritura: 1) renglones, 2) receta, 3) marcar la versión anterior. Un corte en el medio no deja una receta a medias:
+    // sin la fila de la receta, esos renglones no se usan; y repetir con el mismo número de operación termina lo que falte.
+    _recAsegurarFilas_(hi, limpios.length);
+    hi.getRange(hi.getLastRow() + 1, 1, limpios.length, REC_ENC_.RECETA_ITEMS.length).setValues(limpios.map(function (l, i) { return [id, ver, i + 1, l[0], l[1], l[2], l[3], l[4]]; }));
+    hr.appendRow([id, nombre, tipo, rinde, _recTxt_(r.rindeDetalle, 20), masa || '', adic[0], adic[1], adic[2], adic[3], merma, pc || '', pp || '', _recTxtLargo_(r.notas, 1000), 'ACTIVA', ver, ahora, String(data.opId)]);
+    _recMarcarReemplazadas_(hr, id, ver);
+    var d3 = _recLeer_(prefijo), rec = d3.recetas[id], out = _recRecetaSalida_(rec, d3.insumos), c = out.calculo;
+    var msg = '«' + rec.nombre + '» guardada' + (actual ? ' (versión ' + ver + '; la anterior queda en el historial)' : '') + '. ' +
+              (c.costoUnidad !== null ? 'Te cuesta ' + _recPesos_(c.costoUnidad) + ' cada ' + (tipo === 'PORCIONES' ? 'porción' : 'unidad') + (c.incompleto ? ' (incompleto: faltan precios)' : '') + '.' : 'Falta un dato para calcular el costo por unidad (mirá el aviso).');
+    return { success: true, receta: out, mensaje: msg };
+  }, 'No se pudo guardar la receta. ' + REC_MSG_.nada + ' Volvé a tocar Guardar: no se duplica.');
+}
+function _recRenglonValido_(it, i, insumos) {
+  var ins = insumos[String((it && it.insumoId) || '')], cant = _recNum_(it && it.cantidad), uni = String((it && it.unidad) || '').toLowerCase(), fac = _recNum_(it && it.factor);
+  if (fac === null) fac = 1;
+  if (!ins) return { error: 'Renglón ' + (i + 1) + ': elegí el ingrediente de la lista (o crealo).' };
+  var cb = _recCantidadBase_(cant, uni, ins);
+  if (cb.error) return { error: 'Renglón ' + (i + 1) + ' (' + ins.nombre + '): ' + cb.error + '.' };
+  if (!(fac > 0 && fac <= 10)) return { error: 'Renglón ' + (i + 1) + ' (' + ins.nombre + '): «cuenta como» va entre 0,1 y 10.' };
+  return { ins: ins, cant: cant, uni: uni, fac: fac, detalle: _recTxt_(it.detalle, 20) };
+}
+// Vista previa del costo mientras se edita (no escribe nada, no usa el candado). Los renglones incompletos se informan y no frenan el resto.
+function _recPreviaReceta_(prefijo, r) {
+  if (!_recHayHojas_(prefijo)) return { success: false, error: REC_MSG_.sinHojas };
+  var d = _recLeer_(prefijo), items = [], avisos = [];
+  (Array.isArray(r.items) ? r.items : []).slice(0, REC_MAX_.items).forEach(function (it, i) {
+    if (!it || (!it.insumoId && !_recNum_(it.cantidad))) return;   // renglón vacío
+    var v = _recRenglonValido_(it, i, d.insumos);
+    if (v.error) { avisos.push(v.error); return; }
+    items.push({ renglon: i + 1, insumoId: v.ins.id, cantidad: v.cant, unidad: v.uni, factor: v.fac, detalle: _recSinApostrofe_(v.detalle) });
+  });
+  var tipo = REC_TIPOS_RINDE_.indexOf(String(r.tipoRinde || '').toUpperCase()) !== -1 ? String(r.tipoRinde).toUpperCase() : 'PORCIONES';
+  var n = function (x) { var v = _recNum_(x); return v === null || !(v >= 0) ? 0 : v; };
+  var rec = { tipoRinde: tipo, rinde: n(r.rinde), masaManual: n(r.masaManual), empaque: n(r.empaque), manoObra: n(r.manoObra), energia: n(r.energia), otros: n(r.otros),
+              mermaPct: Math.min(90, n(r.mermaPct)), precioComercio: n(r.precioComercio), precioPublico: n(r.precioPublico), items: items };
+  var c = _recCalcular_(rec, d.insumos);
+  if (avisos.length) { c.incompleto = true; c.avisos = avisos.concat(c.avisos); }
+  return { success: true, vistaPrevia: true, calculo: c };
+}
+function _recMarcarReemplazadas_(hr, id, versionNueva) {
+  var f = _recFilas_(hr, 'RECETAS');
+  for (var i = 0; i < f.length; i++) if (String(f[i][0]) === id && (Number(f[i][15]) || 0) < versionNueva && String(f[i][14]) !== 'REEMPLAZADA') hr.getRange(i + 2, 15).setValue('REEMPLAZADA');
+}
+
+// ── ?action=recArchivarReceta ── la saca de la lista. No se borra: la fila queda en la planilla.
+function recArchivarRecetaV046(prefijo, data) {
+  data = data || {};
+  var e = _requiereSesionValida_(prefijo, data.token || ''); if (e) return { success: false, error: e };
+  if (data.confirmar !== true) return { success: false, error: 'Falta confirmar. ' + REC_MSG_.nada };
+  return _conCandado41_(function () {
+    if (!_recHayHojas_(prefijo)) return { success: false, error: REC_MSG_.sinHojas };
+    var d = _recLeer_(prefijo), rec = d.recetas[String(data.id || '')];
+    if (!rec) return { success: false, error: 'Esa receta ya no está. Tocá «Actualizar». ' + REC_MSG_.nada };
+    if (rec.estado === 'ARCHIVADA') return { success: true, yaExistia: true, mensaje: '«' + rec.nombre + '» ya estaba archivada.', estado: _recEstadoSalida_(prefijo) };
+    if (Number(data.version) !== rec.version) return { success: false, error: REC_MSG_.cambio, cambioOtroEquipo: true };
+    _recHoja_(prefijo, 'RECETAS').getRange(rec.fila, 15).setValue('ARCHIVADA');
+    return { success: true, mensaje: '«' + rec.nombre + '» archivada: ya no aparece en tu lista. No se borró nada (queda guardada en la planilla).', estado: _recEstadoSalida_(prefijo) };
+  }, 'No se pudo archivar. ' + REC_MSG_.nada);
+}
+
+// =====================================================================
+// v046.0 · 💬 OPINIONES VAO — función TRANSVERSAL (cualquier página puede usarla; arranca en Recetas)
+// Hoja central OPINIONES_VAO (recortada, solo suma filas; el texto del comercio nunca se modifica).
+// Comercio: enviarOpinion / misOpiniones (sesión de LECTURA: también opina una cuenta vencida o suspendida).
+// Admin: opinionesPanel / marcarOpinion (sesión de administrador).
+// Estados: NUEVA · VISTA · EN_CURSO · RESUELTA (exige versión) · DESCARTADA (exige motivo). La respuesta NO es un estado.
+// Correo: aviso complementario, solo para PROBLEMAS (propiedad OPINIONES_CORREO = PROBLEMAS | TODAS | NO), como máximo 1 por hora y agrupado.
+// =====================================================================
+var OPI_HOJA_ = 'OPINIONES_VAO';
+var OPI_ENC_ = ['Fecha', 'OpinionId', 'Prefijo', 'Comercio', 'Pagina', 'Seccion', 'VersionPagina', 'VersionServidor', 'Dispositivo', 'Tipo', 'Texto',
+                'Estado', 'FechaEstado', 'OperadorEstado', 'VersionResuelta', 'Motivo', 'Respuesta', 'FechaRespuesta'];
+var OPI_TIPOS_ = ['SUGERENCIA', 'MEJORA', 'PROBLEMA'];
+var OPI_ESTADOS_ = ['NUEVA', 'VISTA', 'EN_CURSO', 'RESUELTA', 'DESCARTADA'];
+var OPI_MAX_DIA_ = 10;
+var OPI_CORREO_CADA_MS_ = 3600000;   // 1 hora
+
+function _opiHoja_(crear) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), h = ss.getSheetByName(OPI_HOJA_);
+  if (!h && crear) h = _recCrearHojaRecortada_(ss, OPI_HOJA_, OPI_ENC_);
+  return h;
+}
+function _opiFilas_(h) { return (!h || h.getLastRow() < 2) ? [] : h.getRange(2, 1, h.getLastRow() - 1, OPI_ENC_.length).getValues(); }
+function _opiDeFila_(r, fila) {
+  var o = {}; OPI_ENC_.forEach(function (k, i) { o[k] = r[i]; });
+  return { id: String(o.OpinionId), fecha: o.Fecha instanceof Date ? Utilities.formatDate(o.Fecha, _tz44_(), 'yyyy-MM-dd HH:mm') : String(o.Fecha || ''),
+           prefijo: String(o.Prefijo || ''), comercio: _recSinApostrofe_(o.Comercio), pagina: String(o.Pagina || ''), seccion: String(o.Seccion || ''),
+           versionPagina: String(o.VersionPagina || ''), versionServidor: String(o.VersionServidor || ''), dispositivo: String(o.Dispositivo || ''),
+           tipo: String(o.Tipo || ''), texto: _recSinApostrofe_(o.Texto), estado: String(o.Estado || 'NUEVA'),
+           fechaEstado: o.FechaEstado instanceof Date ? Utilities.formatDate(o.FechaEstado, _tz44_(), 'yyyy-MM-dd HH:mm') : String(o.FechaEstado || ''),
+           operadorEstado: String(o.OperadorEstado || ''), versionResuelta: _recSinApostrofe_(o.VersionResuelta), motivo: _recSinApostrofe_(o.Motivo),
+           respuesta: _recSinApostrofe_(o.Respuesta), fechaRespuesta: o.FechaRespuesta instanceof Date ? Utilities.formatDate(o.FechaRespuesta, _tz44_(), 'yyyy-MM-dd HH:mm') : String(o.FechaRespuesta || ''),
+           fila: fila, _ms: o.Fecha instanceof Date ? o.Fecha.getTime() : 0 };
+}
+function _opiFirma_(o) { return _firma_({ i: o.id, e: o.estado, f: o.fechaEstado, r: o.respuesta }); }
+
+// ── ?action=enviarOpinion&prefijo=XX ──
+function enviarOpinionV046(prefijo, data) {
+  data = data || {};
+  var e = _requiereSesionLectura_(prefijo, data.token || ''); if (e) return { success: false, error: e + '. Tu texto sigue en el cuadro: volvé a entrar y tocá Enviar.' };
+  if (!_opIdValido44_(data.opId)) return { success: false, error: 'Falta el número de la opinión. Cerrá la ventana y volvé a abrirla (tu texto no se envió).' };
+  var tipo = String(data.tipo || '').toUpperCase(), texto = _recTxtLargo_(data.texto, 500);
+  if (OPI_TIPOS_.indexOf(tipo) === -1) return { success: false, error: 'Elegí si es una sugerencia, una mejora o un problema. No se envió nada.' };
+  if (_recSinApostrofe_(texto).length < 3) return { success: false, error: 'Escribí tu opinión (al menos unas palabras). No se envió nada.' };
+  var info = obtenerInfoCliente(prefijo) || {};
+  var r = _conCandado41_(function () {
+    var h = _opiHoja_(true), f = _opiFilas_(h), hoy = Utilities.formatDate(new Date(), _tz44_(), 'yyyy-MM-dd'), deHoy = 0;
+    for (var i = 0; i < f.length; i++) {
+      if (String(f[i][1]) === String(data.opId)) return { success: true, yaExistia: true, mensaje: '¡Gracias! Tu opinión ya había llegado (no se duplicó).' };
+      if (String(f[i][2]) === prefijo && f[i][0] instanceof Date && Utilities.formatDate(f[i][0], _tz44_(), 'yyyy-MM-dd') === hoy) deHoy++;
+    }
+    if (deHoy >= OPI_MAX_DIA_) return { success: false, limite: true, error: 'Llegaste al límite de ' + OPI_MAX_DIA_ + ' opiniones por hoy. ¡Gracias por tanto aporte! Mañana podés seguir. Tu texto no se envió.' };
+    h.appendRow([new Date(), String(data.opId), prefijo, _recTxt_(info.nombre || prefijo, 60), _recTxt_(data.pagina, 40), _recTxt_(data.seccion, 40), _recTxt_(data.versionPagina, 20),
+                 SISTEMA.version, _recTxt_(data.dispositivo, 60), tipo, texto, 'NUEVA', '', '', '', '', '', '']);
+    return { success: true, mensaje: '¡Gracias! Víctor lo va a leer. Podés ver cómo sigue en «Mis opiniones».' };
+  }, 'No se pudo enviar tu opinión. Tu texto sigue en el cuadro: tocá Enviar de nuevo (no se duplica).');
+  if (r.success && !r.yaExistia) { try { _opiAvisoCorreo_(); } catch (x) { Logger.log('opiniones: correo no enviado: ' + x); } }   // el correo nunca frena ni deshace una opinión guardada
+  return r;
+}
+// Aviso por correo agrupado: como máximo 1 por hora. Lo que llegue antes queda en el contador de Admin y entra en el próximo aviso.
+function _opiAvisoCorreo_() {
+  var sp = PropertiesService.getScriptProperties(), modo = String(sp.getProperty('OPINIONES_CORREO') || 'PROBLEMAS').toUpperCase(), dest = sp.getProperty('CORREO_AVISOS_VAO') || '';
+  if (modo === 'NO' || dest.indexOf('@') < 0) return '';
+  var ahora = Date.now(), ult = Number(sp.getProperty('OPINIONES_ULTIMO_CORREO') || 0), avisadas = Number(sp.getProperty('OPINIONES_AVISADAS_FILA') || 0);   // las filas solo se agregan: la última fila ya avisada separa lo nuevo
+  if (ahora - ult < OPI_CORREO_CADA_MS_) return '';
+  var nuevas = _opiFilas_(_opiHoja_(false)).map(function (r, i) { return _opiDeFila_(r, i + 2); })
+    .filter(function (o) { return o.estado === 'NUEVA' && o.fila > avisadas && (modo === 'TODAS' || o.tipo === 'PROBLEMA'); });   // cada opinión entra en un solo aviso
+  if (!nuevas.length) return '';
+  var nombre = { PROBLEMA: 'problema', SUGERENCIA: 'sugerencia', MEJORA: 'mejora' }, comercios = [];
+  nuevas.forEach(function (o) { if (comercios.indexOf(o.prefijo) === -1) comercios.push(o.prefijo); });
+  var asunto = 'VAO POS: ' + nuevas.length + (modo === 'TODAS' ? ' opinión(es) nueva(s)' : (nuevas.length === 1 ? ' problema nuevo' : ' problemas nuevos')) + ' (' + comercios.slice(0, 5).join(', ') + ')';
+  var texto = 'Hay ' + nuevas.length + ' ' + (modo === 'TODAS' ? 'opinión(es) nueva(s)' : 'problema(s) nuevo(s)') + ' de comercios:\n\n' +
+    nuevas.slice(0, 15).map(function (o) { return '• ' + o.fecha + ' · ' + o.prefijo + ' (' + o.comercio + ') · ' + nombre[o.tipo] + ' en ' + o.pagina + (o.seccion ? ' › ' + o.seccion : '') + '\n  «' + o.texto.slice(0, 200) + '»'; }).join('\n\n') +
+    (nuevas.length > 15 ? '\n\n… y ' + (nuevas.length - 15) + ' más.' : '') + '\n\nMiralas y respondelas en Admin → 💬 Opiniones.\n\nVAO Sistemas (aviso automático, como máximo uno por hora)';
+  var err = _enviarCorreo_(dest, asunto, texto);
+  if (!err) { sp.setProperty('OPINIONES_ULTIMO_CORREO', String(ahora)); sp.setProperty('OPINIONES_AVISADAS_FILA', String(Math.max.apply(null, nuevas.map(function (o) { return o.fila; })))); }
+  return err;
+}
+// ── ?action=misOpiniones&prefijo=XX ── las últimas 20 del comercio, con su estado en palabras simples y la respuesta.
+function misOpinionesV046(prefijo, data) {
+  var e = _requiereSesionLectura_(prefijo, (data && data.token) || ''); if (e) return { success: false, error: e };
+  var l = _opiFilas_(_opiHoja_(false)).map(function (r, i) { return _opiDeFila_(r, i + 2); }).filter(function (o) { return o.prefijo === prefijo; }).reverse().slice(0, 20);
+  var txt = function (o) { return { NUEVA: 'Recibida', VISTA: 'Víctor la leyó', EN_CURSO: 'Estamos trabajando en esto', RESUELTA: 'Resuelta en la versión ' + o.versionResuelta, DESCARTADA: 'No se va a hacer: ' + o.motivo }[o.estado] || o.estado; };
+  return { success: true, opiniones: l.map(function (o) { return { id: o.id, fecha: o.fecha, tipo: o.tipo, texto: o.texto, estado: o.estado, estadoTexto: txt(o), respuesta: o.respuesta, fechaRespuesta: o.fechaRespuesta }; }) };
+}
+// ── ?action=opinionesPanel ── Admin. Con soloConteo devuelve solo los números (para el globito, cada 1 minuto).
+function opinionesPanelV046(data) {
+  data = data || {};
+  if (!validarSesionAdmin(data.token || '')) return { error: 'Sesión admin inválida o expirada' };
+  var l = _opiFilas_(_opiHoja_(false)).map(function (r, i) { return _opiDeFila_(r, i + 2); });
+  var nuevas = l.filter(function (o) { return o.estado === 'NUEVA'; });
+  var conteo = { nuevas: nuevas.length, problemasNuevos: nuevas.filter(function (o) { return o.tipo === 'PROBLEMA'; }).length,
+                 pendientes: l.filter(function (o) { return o.estado === 'VISTA' || o.estado === 'EN_CURSO'; }).length, ultima: nuevas.length ? nuevas[nuevas.length - 1] : null };
+  if (conteo.ultima) conteo.ultima = { id: conteo.ultima.id, prefijo: conteo.ultima.prefijo, tipo: conteo.ultima.tipo };
+  if (data.soloConteo) return Object.assign({ success: true }, conteo);
+  var sp = PropertiesService.getScriptProperties();
+  return Object.assign({ success: true, correo: String(sp.getProperty('OPINIONES_CORREO') || 'PROBLEMAS').toUpperCase(), hayCorreo: (sp.getProperty('CORREO_AVISOS_VAO') || '').indexOf('@') > 0,
+    opiniones: l.reverse().slice(0, 300).map(function (o) { var x = Object.assign({}, o); delete x.fila; delete x._ms; x.firma = _opiFirma_(o); return x; }) }, conteo);
+}
+// ── ?action=marcarOpinion ── Admin: estado y/o respuesta de UNA opinión. Solo escribe las columnas de estado y respuesta de esa fila.
+// data = { token, id, firma, estado?, versionResuelta?, motivo?, respuesta?, operador }
+function marcarOpinionV046(data) {
+  data = data || {};
+  if (!validarSesionAdmin(data.token || '')) return { error: 'Sesión admin inválida o expirada' };
+  var estado = data.estado ? String(data.estado).toUpperCase() : '', respuesta = data.respuesta !== undefined ? _recTxtLargo_(data.respuesta, 300) : null;
+  var operador = _recTxt_(data.operador, 40), version = _recTxt_(data.versionResuelta, 30), motivo = _recTxt_(data.motivo, 200), auto = estado === 'VISTA' && data.auto === true;
+  if (!estado && respuesta === null) return { error: 'No hay nada para cambiar.' };
+  if (estado && OPI_ESTADOS_.indexOf(estado) === -1) return { error: 'Estado no reconocido. No se cambió nada.' };
+  if (!auto && operador.length < 2) return { error: 'Escribí quién hace el cambio (operador). No se cambió nada.' };
+  if (estado === 'RESUELTA' && _recSinApostrofe_(version).length < 1) return { error: 'Para marcarla RESUELTA escribí en qué versión quedó resuelta (por ejemplo «recetas v2» o «v046.1»). No se cambió nada.' };
+  if (estado === 'DESCARTADA' && _recSinApostrofe_(motivo).length < 3) return { error: 'Para DESCARTARLA escribí un motivo corto (lo ve el comercio). No se cambió nada.' };
+  if (respuesta !== null && _recSinApostrofe_(respuesta).length < 2) return { error: 'Escribí la respuesta. No se cambió nada.' };
+  return _conCandado41_(function () {
+    var h = _opiHoja_(false), l = _opiFilas_(h), o = null;
+    for (var i = 0; i < l.length; i++) if (String(l[i][1]) === String(data.id)) { o = _opiDeFila_(l[i], i + 2); break; }
+    if (!o) return { error: 'No se encontró esa opinión. Tocá Actualizar. No se cambió nada.' };
+    if (auto) {   // se abrió por primera vez: NUEVA → VISTA (si ya no es NUEVA, no se toca)
+      if (o.estado !== 'NUEVA') return { success: true, sinCambio: true, opinion: _opiSalidaAdmin_(o) };
+      h.getRange(o.fila, 12, 1, 3).setValues([['VISTA', new Date(), 'Admin (al abrirla)']]);
+      return { success: true, opinion: _opiSalidaAdmin_(_opiDeFila_(h.getRange(o.fila, 1, 1, OPI_ENC_.length).getValues()[0], o.fila)) };
+    }
+    if (data.firma !== _opiFirma_(o)) return { error: 'Esta opinión cambió desde que la abriste. Tocá Actualizar y volvé a hacer el cambio. No se cambió nada.', cambio: true };
+    var reabre = estado === 'EN_CURSO' && (o.estado === 'RESUELTA' || o.estado === 'DESCARTADA');
+    if (reabre && _recSinApostrofe_(motivo).length < 3) return { error: 'Para volver a abrirla escribí el motivo (por ejemplo «el problema volvió a aparecer»). No se cambió nada.' };
+    if (estado && estado !== o.estado) {
+      h.getRange(o.fila, 12, 1, 5).setValues([[estado, new Date(), operador, estado === 'RESUELTA' ? version : o.versionResuelta, (estado === 'DESCARTADA' || reabre) ? motivo : o.motivo]]);
+    }
+    if (respuesta !== null) h.getRange(o.fila, 17, 1, 2).setValues([[respuesta, new Date()]]);
+    var n = _opiDeFila_(h.getRange(o.fila, 1, 1, OPI_ENC_.length).getValues()[0], o.fila);
+    var partes = [], nomEst = { NUEVA: 'nueva', VISTA: 'vista', EN_CURSO: 'en curso', RESUELTA: 'resuelta', DESCARTADA: 'descartada' };
+    if (estado && estado !== o.estado) partes.push('Quedó ' + nomEst[estado] + (estado === 'RESUELTA' ? ' en ' + _recSinApostrofe_(version) : '') + (estado === 'EN_CURSO' && reabre ? ' (reabierta)' : '')); if (respuesta !== null) partes.push('respuesta enviada (el comercio la ve en su página)');
+    return { success: true, opinion: _opiSalidaAdmin_(n), mensaje: partes.length ? partes.join(' · ') + '.' : 'No había nada distinto para cambiar.' };
+  }, 'No se pudo guardar el cambio. No se cambió nada: volvé a intentar.');
+}
+function _opiSalidaAdmin_(o) { var x = Object.assign({}, o); delete x.fila; delete x._ms; x.firma = _opiFirma_(o); return x; }
+
+// =====================================================================
+// v046.1 — BOTONERA Y PLANES DESDE LA PLANILLA (una sola fuente) · 28/11/2026
+// Decisión de Víctor: «planes nada hardcodeado: dibujá las botoneras y describí los planes según la planilla».
+//  · BOTONES_VAO  (una fila por botón): Nombre, Ícono, Tarjeta, Orden, Descripción. Renombrar o mover = editar una celda.
+//  · TARJETAS_VAO (una fila por tarjeta): Título, Ícono, Descripción, Orden.
+//  · El PLAN de cada botón NO está escrito: se calcula de PLANES_VAO (el plan más bajo donde su módulo está TRUE).
+//  · La descripción de cada plan sale de PLANES_VAO (columna Descripcion).
+//  · Queda en el código, por seguridad: qué botones existen (APPS_VAO_), a dónde lleva cada uno y el permiso del
+//    servidor (MODULO_POR_ACCION_). La planilla decide cómo se ve y dónde va, nunca qué se puede hacer.
+//  · Si las hojas faltan o una celda está mal, se usa lo del código para ese dato y Admin lo avisa (no se rompe nada).
+// También: ✏️ «Corregir productos» (ajuste rápido de productos) pasa a ser su propio permiso, pack1_corregir.
+//   Hasta que PLANES_VAO tenga esa columna, sigue a pack2_editor_stock (nada cambia solo).
+// =====================================================================
+var BOTONES_ENC_V0461_  = ['Id', 'Nombre', 'Icono', 'Tarjeta', 'Orden', 'Descripcion', 'Notas'];
+var TARJETAS_ENC_V0461_ = ['Tarjeta', 'Titulo', 'Icono', 'Descripcion', 'Orden', 'Dentro'];   // v046.2: + Dentro (tarjeta que va dentro de otra, como un botón)
+var MODULO_CORREGIR_V0461_ = 'pack1_corregir';
+// v046.2 · 29/11/2026: NAVEGACIÓN EN 4 RAMAS («VAO debe hablar como habla el comerciante»). Valores con los que se CREAN
+// las hojas (después manda la planilla). Dos claves especiales para el POS:
+//   · Dentro = otra tarjeta → esta tarjeta no se dibuja sola: es un botón dentro de esa (Promociones dentro de Ventas).
+//     Su Orden la ubica entre los botones de la tarjeta madre.
+//   · ENCABEZADO → sus botones van arriba (encabezado), no en una tarjeta (Mi comercio, Voz).
+var TARJETAS_DEFECTO_V0461_ = [
+  ['PRODUCTOS',   'Productos',   '📦', 'Lo que tenés para vender',                   1,  ''],
+  ['CLIENTES',    'Clientes',    '👥', 'La gente que te compra y quién te debe',     2,  ''],
+  ['VENTAS',      'Ventas',      '🛒', 'Lo que vendiste y lo que te trae ventas',    3,  ''],
+  ['PLATA',       'Plata',       '💰', 'La plata del negocio',                       4,  ''],
+  ['ENCABEZADO',  'Encabezado',  '⚙️', 'Van arriba, no son una tarjeta: Mi comercio y Voz', 9, ''],
+  ['PROMOCIONES', 'Promociones', '📣', 'Flyers y juegos para vender más',            40, 'VENTAS']
+];
+var TARJETA_ENCABEZADO_V0462_ = 'ENCABEZADO';
+var BOTONES_DEFECTO_V0461_ = {   // id: [Nombre, Ícono, Tarjeta, Orden, Descripción]
+  ingresar:     ['Cargar mercadería', '📦', 'PRODUCTOS',   10, 'Entró mercadería: producto nuevo o sumar stock'],
+  ajustar:      ['Cambiar precio',    '✏️', 'PRODUCTOS',   20, 'Precio, nombre, stock o categoría de un producto'],
+  salidas:      ['Bajas',             '📤', 'PRODUCTOS',   30, 'Mercadería que sale sin venderse: merma, vencido, rotura, consumo'],
+  inventario:   ['Stock',             '🗂️', 'PRODUCTOS',   40, 'Cuánto tenés de cada producto y cuánto vale'],
+  stock:        ['Se acaba',          '📉', 'PRODUCTOS',   45, 'Lo que se está por terminar'],
+  compras:      ['Qué comprar',       '🛒', 'PRODUCTOS',   50, 'Qué reponer y armar el pedido al proveedor'],
+  recetas:      ['Recetas',           '🧁', 'PRODUCTOS',   60, 'Qué lleva cada producto y cuánto te cuesta hacerlo'],
+  fiados:       ['Fiados',            '🧾', 'CLIENTES',    10, 'Quién me debe: fiar y cobrar'],
+  clientes:     ['Clientes',          '👥', 'CLIENTES',    20, 'Buscar un cliente y ver su ficha'],
+  nuevocliente: ['Agregar cliente',   '➕', 'CLIENTES',    30, 'Anotar un cliente nuevo con su teléfono'],
+  reportes:     ['Lo vendido',        '📊', 'VENTAS',      10, 'Cuánto vendiste: por día, producto y medio'],
+  anular:       ['Anular venta',      '↩️', 'VENTAS',      20, 'Me equivoqué o me devolvieron'],
+  cotizador:    ['Presupuestos',      '📝', 'VENTAS',      30, 'Precios para un cliente antes de que compre'],
+  sendwa:       ['Flyers',            '📲', 'PROMOCIONES', 10, 'Publicar productos y ofertas por WhatsApp'],
+  juego:        ['Juego',             '🎁', 'PROMOCIONES', 20, 'Raspadita y tragamonedas de regalos'],
+  hoy:          ['Caja de hoy',       '💵', 'PLATA',       10, 'Cuánto vendiste hoy y cuánta plata hay'],
+  egresos:      ['Gastos',            '💸', 'PLATA',       20, 'Plata que sale de la caja'],
+  deudas:       ['Lo que debo',       '🏦', 'PLATA',       30, 'Préstamos, cuotas y deudas con proveedores'],
+  finanzas:     ['Cómo me fue',       '💹', 'PLATA',       40, 'Si ganaste o perdiste: ventas, costos y gastos'],
+  misdatos:     ['Mi comercio',       '⚙️', 'ENCABEZADO',  10, 'Datos del comercio, plan, descargas e historial'],
+  voz:          ['Voz',               '🎙️', 'ENCABEZADO',  20, 'Preguntar hablando: stock, caja, ventas'],
+  mixto:        ['Cobro mixto',       '🔀', 'ENCABEZADO',  90, 'Varios medios y monedas en una venta (ya está dentro de Cobrar)'],
+  monedas:      ['Monedas',           '💱', 'ENCABEZADO',  91, 'Cotización del dólar y el peso chileno (se carga en Mi comercio)']
+};
+var DESCRIPCION_PLANES_DEFECTO_V0461_ = {
+  PRUEBA:        '7 días gratis para probar VAO POS en tu comercio. No se cobra nada automáticamente.',
+  BASICO:        'Para vender todos los días: cobrar, cargar y corregir tus productos, fiar y cerrar la caja.',
+  PRO:           'Todo P1 y además controlar tu comercio: inventario, qué se está acabando, reportes con gráficos y anular ventas.',
+  PLUS:          'Todo P2 y las herramientas PRO: compras, salidas, egresos, finanzas, tus deudas y voz.',
+  PERSONALIZADO: 'Plan a medida: elegís las herramientas que necesitás.'
+};
+var _cacheBotonera_ = null;
+
+function _txtCeldaV0461_(v, max) { var t = String(v == null ? '' : v).trim(); return t.length > max ? null : t; }
+// Lee TARJETAS_VAO y BOTONES_VAO (una vez por ejecución). Lo que falte o esté mal se toma del código y se informa.
+function _botoneraV0461_() {
+  if (_cacheBotonera_) return _cacheBotonera_;
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), problemas = [];
+  // Tarjetas
+  var tarjetas = TARJETAS_DEFECTO_V0461_.map(function (t) { return { clave: t[0], titulo: t[1], icono: t[2], descripcion: t[3], orden: t[4], dentro: t[5] || '' }; });
+  var hT = ss.getSheetByName('TARJETAS_VAO'), fuenteT = 'CODIGO';
+  if (hT) {
+    var dT = hT.getDataRange().getValues(), encT = (dT[0] || []).map(function (c) { return String(c).trim(); }), colT = function (n) { return encT.indexOf(n); };
+    if (colT('Tarjeta') === -1 || colT('Titulo') === -1) problemas.push('TARJETAS_VAO: faltan las columnas Tarjeta o Titulo. Se usan las tarjetas del sistema.');
+    else {
+      var leidas = [], vistas = {};
+      for (var i = 1; i < dT.length; i++) {
+        var clave = String(dT[i][colT('Tarjeta')] || '').trim().toUpperCase(); if (!clave) continue;
+        if (!/^[A-Z0-9_]{2,20}$/.test(clave)) { problemas.push('TARJETAS_VAO fila ' + (i + 1) + ': la clave «' + clave + '» tiene caracteres no permitidos (solo letras, números y _).'); continue; }
+        if (vistas[clave]) { problemas.push('TARJETAS_VAO fila ' + (i + 1) + ': la tarjeta ' + clave + ' está repetida (vale la primera).'); continue; }
+        var tit = _txtCeldaV0461_(dT[i][colT('Titulo')], 24), ic = colT('Icono') === -1 ? '' : _txtCeldaV0461_(dT[i][colT('Icono')], 8);
+        var de = colT('Descripcion') === -1 ? '' : _txtCeldaV0461_(dT[i][colT('Descripcion')], 80), od = colT('Orden') === -1 ? NaN : Number(dT[i][colT('Orden')]);
+        if (!tit) { problemas.push('TARJETAS_VAO fila ' + (i + 1) + ': el título está vacío o pasa de 24 letras.'); tit = clave; }
+        if (ic === null) { problemas.push('TARJETAS_VAO fila ' + (i + 1) + ': el ícono es muy largo (poné un solo emoji).'); ic = ''; }
+        if (de === null) { problemas.push('TARJETAS_VAO fila ' + (i + 1) + ': la descripción pasa de 80 letras.'); de = ''; }
+        var dn = colT('Dentro') === -1 ? '' : String(dT[i][colT('Dentro')] || '').trim().toUpperCase();   // v046.2
+        vistas[clave] = true; leidas.push({ clave: clave, titulo: tit, icono: ic || '', descripcion: de || '', orden: isNaN(od) ? 100 + i : od, dentro: dn, fila: i + 1 });
+      }
+      if (leidas.length) { tarjetas = leidas; fuenteT = 'PLANILLA'; } else problemas.push('TARJETAS_VAO está vacía. Se usan las tarjetas del sistema.');
+    }
+  }
+  tarjetas.sort(function (a, b) { return a.orden - b.orden; });
+  var porClaveT = {}; tarjetas.forEach(function (t) { porClaveT[t.clave] = t; });
+  // v046.2: «Dentro» válido = una tarjeta que existe, que no está ella misma dentro de otra, que no es el encabezado ni ella misma.
+  tarjetas.forEach(function (t) {
+    if (!t.dentro) return;
+    var m = porClaveT[t.dentro], donde = t.fila ? 'TARJETAS_VAO fila ' + t.fila + ': ' : '';
+    if (!m || m.clave === t.clave || m.dentro || m.clave === TARJETA_ENCABEZADO_V0462_ || t.clave === TARJETA_ENCABEZADO_V0462_) {
+      problemas.push(donde + 'la tarjeta ' + t.clave + ' dice Dentro = «' + t.dentro + '», que no sirve (tiene que ser una tarjeta principal que exista). Se muestra como tarjeta suelta.');
+      t.dentro = '';
+    }
+  });
+  tarjetas.forEach(function (t) { delete t.fila; });
+  // Botones (valores del código primero; la hoja los reemplaza celda por celda)
+  var botones = {};
+  APPS_VAO_.forEach(function (a) {
+    var d = BOTONES_DEFECTO_V0461_[a.id] || [a.nombre, a.icono, TARJETA_ENCABEZADO_V0462_, 999, a.descripcion];
+    botones[a.id] = { nombre: d[0], icono: d[1], tarjeta: d[2], orden: d[3], descripcion: d[4], fila: 0 };
+  });
+  var hB = ss.getSheetByName('BOTONES_VAO'), fuenteB = 'CODIGO';
+  if (hB) {
+    var dB = hB.getDataRange().getValues(), encB = (dB[0] || []).map(function (c) { return String(c).trim(); }), colB = function (n) { return encB.indexOf(n); };   // (v046.2: sin cambios)
+    if (colB('Id') === -1) problemas.push('BOTONES_VAO: falta la columna Id. Se usan los botones del sistema.');
+    else {
+      fuenteB = 'PLANILLA';
+      var vistosB = {};
+      for (var j = 1; j < dB.length; j++) {
+        var id = String(dB[j][colB('Id')] || '').trim().toLowerCase(); if (!id) continue;
+        var fila = 'BOTONES_VAO fila ' + (j + 1) + ' (' + id + '): ';
+        if (!botones[id]) { problemas.push(fila + 'ese botón no existe en el sistema. Se ignora la fila (la planilla no puede crear botones nuevos).'); continue; }
+        if (vistosB[id]) { problemas.push(fila + 'está repetido (vale la primera fila).'); continue; }
+        vistosB[id] = true; var b = botones[id]; b.fila = j + 1;
+        if (colB('Nombre') !== -1) { var n = _txtCeldaV0461_(dB[j][colB('Nombre')], 18); if (n) b.nombre = n; else problemas.push(fila + 'el nombre está vacío o pasa de 18 letras (se usa «' + b.nombre + '»).'); }
+        if (colB('Icono') !== -1) { var ic2 = _txtCeldaV0461_(dB[j][colB('Icono')], 8); if (ic2) b.icono = ic2; else problemas.push(fila + 'el ícono está vacío o es muy largo (se usa ' + b.icono + ').'); }
+        if (colB('Tarjeta') !== -1) { var tj = String(dB[j][colB('Tarjeta')] || '').trim().toUpperCase(); if (porClaveT[tj]) b.tarjeta = tj; else problemas.push(fila + 'la tarjeta «' + tj + '» no está en TARJETAS_VAO (queda en ' + b.tarjeta + ').'); }
+        if (colB('Orden') !== -1) { var o = Number(dB[j][colB('Orden')]); if (!isNaN(o) && String(dB[j][colB('Orden')]).trim() !== '') b.orden = o; }
+        if (colB('Descripcion') !== -1) { var ds = _txtCeldaV0461_(dB[j][colB('Descripcion')], 90); if (ds) b.descripcion = ds; else if (ds === null) problemas.push(fila + 'la descripción pasa de 90 letras.'); }
+      }
+      APPS_VAO_.forEach(function (a) { if (!vistosB[a.id]) problemas.push('BOTONES_VAO: falta la fila del botón «' + a.id + '» (se usan los valores del sistema).'); });
+    }
+  }
+  Object.keys(botones).forEach(function (id) { if (!porClaveT[botones[id].tarjeta]) botones[id].tarjeta = porClaveT[TARJETA_ENCABEZADO_V0462_] ? TARJETA_ENCABEZADO_V0462_ : (tarjetas.length ? tarjetas[tarjetas.length - 1].clave : TARJETA_ENCABEZADO_V0462_); });   // v046.2
+  _cacheBotonera_ = { tarjetas: tarjetas, botones: botones, fuente: { tarjetas: fuenteT, botones: fuenteB }, problemas: problemas };
+  return _cacheBotonera_;
+}
+
+// Plan de un botón según PLANES_VAO: el plan más bajo (P1 → P2 → P3) donde su módulo está TRUE. null = la planilla no lo define.
+var MODULO_SIGUE_V0461_ = { extra_fiados_gestion: 'extra_fiados' };   // v045.8: la gestión de fiados va con Fiados en todos los planes
+function _grupoDesdePlanesV0461_(modulo, pl) {
+  if (modulo === null) return 'P1';                                    // base: todos los planes
+  if (modulo === 'extra_cobro_avanzado') return null;                  // v045.8: para todos (no depende del plan)
+  if (CLAVES_OPC_.indexOf(modulo) !== -1) return 'C';                  // complemento opcional: se contrata aparte
+  if (!pl || !pl.existe) return null;
+  var m = MODULO_SIGUE_V0461_[modulo] || modulo, orden = [['BASICO', 'P1'], ['PRO', 'P2'], ['PLUS', 'P3']], definido = false;
+  if (m === MODULO_CORREGIR_V0461_ && !orden.some(function (o) { var p = pl.planes[o[0]]; return p && p.definidos[m]; })) m = 'pack2_editor_stock';   // sin columna: sigue a Ajustar de siempre
+  for (var i = 0; i < orden.length; i++) {
+    var p = pl.planes[orden[i][0]]; if (!p) continue;
+    if (p.definidos[m]) definido = true;
+    if (p.definidos[m] && p.modulos[m]) return orden[i][1];
+  }
+  return definido && orden.some(function (o) { var p = pl.planes[o[0]]; return p && p.complementos && p.complementos[m]; }) ? 'C' : null;
+}
+// Nombres de P1 / P2 / P3 desde PLANES_VAO (si faltan, los del sistema).
+function _nombresGrupoV0461_() {
+  var pl = _leerPlanes_(), out = { P1: NOMBRES_GRUPO_.P1, P2: NOMBRES_GRUPO_.P2, P3: NOMBRES_GRUPO_.P3, C: NOMBRES_GRUPO_.C };
+  if (pl.existe) [['BASICO', 'P1'], ['PRO', 'P2'], ['PLUS', 'P3']].forEach(function (x) { var p = pl.planes[x[0]]; if (p && p.nombre) out[x[1]] = p.nombre; });
+  return out;
+}
+// Completa un botón de la matriz con lo de la planilla (nombre, ícono, descripción, tarjeta, orden y plan calculado).
+function _completarAppV0461_(o, a) {
+  var bt = _botoneraV0461_(), b = bt.botones[a.id];
+  if (b) { o.nombre = b.nombre; o.icono = b.icono; o.descripcion = b.descripcion; o.tarjeta = b.tarjeta; o.orden = b.orden; }
+  var g = null; try { g = _grupoDesdePlanesV0461_(a.modulo, _leerPlanes_()); } catch (e) { g = null; }
+  o.grupoCodigo = a.grupo; o.grupo = g || a.grupo; o.planDesdePlanilla = !!g;
+  o.planMinimo = o.grupo === 'C' ? 'COMPLEMENTO' : o.grupo; o.paquetePRO = o.grupo === 'P3'; o.complemento = o.grupo === 'C';
+  return o;
+}
+function _tarjetasPublicasV0461_() { return _botoneraV0461_().tarjetas.map(function (t) { return { clave: t.clave, titulo: t.titulo, icono: t.icono, descripcion: t.descripcion, orden: t.orden, dentro: t.dentro || '' }; }); }   // v046.2: + dentro
+
+// ── Preparar la botonera en la planilla (Admin, con vista previa, operador y motivo) ──
+function _planBotoneraV0461_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), pl = _leerPlanes_(), cambios = [], impacto = [];
+  if (!pl.existe) return { error: 'Primero creá los planes (Admin → 🧩 Planes).' };
+  if (!ss.getSheetByName('TARJETAS_VAO')) cambios.push({ tipo: 'hojaTarjetas', texto: 'Crear la hoja TARJETAS_VAO con ' + TARJETAS_DEFECTO_V0461_.length + ' tarjetas: ' + TARJETAS_DEFECTO_V0461_.map(function (t) { return t[2] + ' ' + t[1]; }).join(' · ') });
+  if (!ss.getSheetByName('BOTONES_VAO')) cambios.push({ tipo: 'hojaBotones', texto: 'Crear la hoja BOTONES_VAO con ' + APPS_VAO_.length + ' botones en las 4 ramas: ' + _resumenRamasV0462_() });
+  // v046.2: hojas creadas con la botonera anterior (sin la rama Plata) → se propone pasar a las 4 ramas, con copia de respaldo.
+  var hT0 = ss.getSheetByName('TARJETAS_VAO'), hB0 = ss.getSheetByName('BOTONES_VAO');
+  if (hT0 && hB0 && !_tieneRamasV0462_(hT0)) cambios.push({ tipo: 'ramas4', texto: 'Pasar la botonera a las 4 ramas (📦 Productos · 👥 Clientes · 🛒 Ventas · 💰 Plata; 📣 Promociones dentro de Ventas; Mi comercio y Voz arriba). Se reescriben TARJETAS_VAO y las columnas Nombre, Icono, Tarjeta, Orden y Descripcion de BOTONES_VAO. Antes se guarda una copia de las dos hojas (TARJETAS_VAO_ANTES_v0462 y BOTONES_VAO_ANTES_v0462). Queda: ' + _resumenRamasV0462_() });
+  else if (hB0) { var faltanB = _botonesFaltantesV0462_(hB0); if (faltanB.length) cambios.push({ tipo: 'filasBotones', ids: faltanB, texto: 'BOTONES_VAO: agregar la fila de ' + faltanB.map(function (id) { var d = BOTONES_DEFECTO_V0461_[id]; return d ? d[1] + ' ' + d[0] : id; }).join(', ') + ' (botón nuevo del sistema). Las otras filas no se tocan.' }); }
+  var enc = pl.encabezados;
+  var valorCorr = function (p) { return ['PRUEBA', 'BASICO', 'PRO', 'PLUS'].indexOf(p.codigo) !== -1 ? 'TRUE' : (p.modulos.pack2_editor_stock ? 'TRUE' : 'FALSE'); };
+  if (enc.indexOf(MODULO_CORREGIR_V0461_) === -1) {
+    cambios.push({ tipo: 'colCorregir', texto: 'PLANES_VAO: agregar la columna ' + MODULO_CORREGIR_V0461_ + ' (✏️ Corregir productos) → ' + pl.orden.map(function (c) { return pl.planes[c].nombre + ' ' + valorCorr(pl.planes[c]); }).join(' · ') });
+    var cuenta = {};
+    var hc = ss.getSheetByName('CLIENTES_VAO'), dc = hc ? hc.getDataRange().getValues() : [];
+    for (var i = 1; i < dc.length; i++) {
+      var pref = _normalizarPrefijo_(dc[i][0]); if (!pref) continue;
+      var pc = _normalizarPlan_(dc[i][5]), pp = pl.planes[pc]; if (!pp) continue;
+      if (valorCorr(pp) === 'TRUE' && !pp.modulos.pack2_editor_stock) cuenta[pp.nombre] = (cuenta[pp.nombre] || []).concat(pref);
+    }
+    Object.keys(cuenta).forEach(function (n) { impacto.push(n + ' (' + cuenta[n].length + '): ' + cuenta[n].join(', ') + ' — pasan a tener ✏️ Corregir productos. No pierden nada.'); });
+  }
+  else {   // la columna existe: se completan SOLO las celdas vacías de los planes estándar (un FALSE puesto a propósito no se toca)
+    var ciC = enc.indexOf(MODULO_CORREGIR_V0461_), vacias = pl.orden.filter(function (c) { return ['PRUEBA', 'BASICO', 'PRO', 'PLUS'].indexOf(c) !== -1 && String(pl.hoja.getRange(pl.planes[c].fila, ciC + 1).getValue()).trim() === ''; });
+    if (vacias.length) cambios.push({ tipo: 'celdasCorregir', planes: vacias, texto: 'PLANES_VAO · ' + MODULO_CORREGIR_V0461_ + ': completar con TRUE las celdas vacías de ' + vacias.map(function (c) { return pl.planes[c].nombre; }).join(', ') + '.' });
+  }
+  var faltanDesc = pl.orden.filter(function (c) { return DESCRIPCION_PLANES_DEFECTO_V0461_[c] && !pl.planes[c].descripcion; });
+  if (enc.indexOf('Descripcion') === -1) cambios.push({ tipo: 'colDescripcion', texto: 'PLANES_VAO: agregar la columna Descripcion (lo que se muestra de cada plan en planes.html, Mi plan y el POS).' });
+  if (faltanDesc.length) cambios.push({ tipo: 'descripciones', planes: faltanDesc, texto: 'PLANES_VAO · Descripcion: completar ' + faltanDesc.map(function (c) { return pl.planes[c].nombre; }).join(', ') + ' (solo las celdas vacías; se pueden cambiar después en la planilla).' });
+  return { cambios: cambios, impacto: impacto, firma: _firma_([cambios.map(function (c) { return c.texto; }), enc]) };
+}
+function estadoBotoneraV0461(data) {
+  if (!validarSesionAdmin((data && data.token) || '')) return { error: 'Sesión de administrador vencida. Volvé a entrar.' };
+  var p = _planBotoneraV0461_(); if (p.error) return { success: true, pendiente: false, error: p.error };
+  var bt = _botoneraV0461_();
+  return { success: true, pendiente: p.cambios.length > 0, cambios: p.cambios.map(function (c) { return c.texto; }), impacto: p.impacto, firma: p.firma,
+           fuente: bt.fuente, problemas: bt.problemas, tarjetas: bt.tarjetas.length, botones: Object.keys(bt.botones).length };
+}
+function prepararBotoneraV0461(data) {
+  data = data || {};
+  var err = _guardaEntornoV041_(); if (err) return { error: err };
+  if (!validarSesionAdmin(data.token || '')) return { error: 'Sesión de administrador vencida. Volvé a entrar.' };
+  var p = _planBotoneraV0461_(); if (p.error) return p;
+  if (data.confirmar !== true) return { success: true, vistaPrevia: true, cambios: p.cambios.map(function (c) { return c.texto; }), impacto: p.impacto, firma: p.firma,
+    mensaje: p.cambios.length ? 'Vista previa: no se cambió nada.' : 'La botonera ya está en la planilla. No hace falta nada.' };
+  var e2 = _validarAdminCambioV043_(data); if (e2) return { error: e2 };
+  if (data.firma !== p.firma) return { error: 'La planilla cambió desde la vista previa: volvé a revisarla. No se cambió nada.' };
+  return _conCandado41_(function () {
+    _cachePlanes_ = null; _cacheBotonera_ = null;
+    var q = _planBotoneraV0461_(); if (q.error) return q;
+    if (q.firma !== p.firma) return { error: 'La planilla cambió mientras se preparaba: volvé a revisar la vista previa. No se cambió nada.' };
+    var ss = SpreadsheetApp.getActiveSpreadsheet(), hechos = [];
+    q.cambios.forEach(function (c) {
+      if (c.tipo === 'hojaTarjetas') {
+        var hT = _recCrearHojaRecortada_(ss, 'TARJETAS_VAO', TARJETAS_ENC_V0461_);
+        hT.getRange(2, 1, TARJETAS_DEFECTO_V0461_.length, TARJETAS_ENC_V0461_.length).setValues(TARJETAS_DEFECTO_V0461_);
+        hechos.push('TARJETAS_VAO creada');
+      }
+      if (c.tipo === 'ramas4') { hechos.push(_pasarA4RamasV0462_(ss)); }
+      if (c.tipo === 'filasBotones') {
+        var hB2 = ss.getSheetByName('BOTONES_VAO'), filas2 = c.ids.map(function (id) { var a = APPS_VAO_.filter(function (x) { return x.id === id; })[0], d = BOTONES_DEFECTO_V0461_[id]; return _filaBotonV0462_(a, d); });
+        _recAsegurarFilas_(hB2, filas2.length + 1);
+        hB2.getRange(hB2.getLastRow() + 1, 1, filas2.length, BOTONES_ENC_V0461_.length).setValues(filas2);
+        hechos.push('BOTONES_VAO: + ' + c.ids.join(', '));
+      }
+      if (c.tipo === 'hojaBotones') {
+        var hB = _recCrearHojaRecortada_(ss, 'BOTONES_VAO', BOTONES_ENC_V0461_);
+        var filas = APPS_VAO_.map(function (a) { return _filaBotonV0462_(a, BOTONES_DEFECTO_V0461_[a.id]); });
+        _recAsegurarFilas_(hB, filas.length + 1);
+        hB.getRange(2, 1, filas.length, BOTONES_ENC_V0461_.length).setValues(filas);
+        try { hB.getRange(2, 1, filas.length, 1).setBackground('#ECEFF1'); hB.getRange(2, 7, filas.length, 1).setFontColor('#78909C'); } catch (x) {}
+        hechos.push('BOTONES_VAO creada');
+      }
+    });
+    _cachePlanes_ = null; var pl = _leerPlanes_(), h = pl.hoja, enc = pl.encabezados.slice();
+    var agregarCol = function (nombre) { if (enc.indexOf(nombre) !== -1) return enc.indexOf(nombre); if (h.getMaxColumns() < enc.length + 1) h.insertColumnsAfter(h.getMaxColumns(), 1); enc.push(nombre); h.getRange(1, enc.length).setValue(nombre); return enc.length - 1; };
+    if (q.cambios.some(function (c) { return c.tipo === 'colCorregir'; })) {
+      var ci = agregarCol(MODULO_CORREGIR_V0461_);
+      pl.orden.forEach(function (cod) { var p0 = pl.planes[cod]; h.getRange(p0.fila, ci + 1).setValue(['PRUEBA', 'BASICO', 'PRO', 'PLUS'].indexOf(cod) !== -1 ? 'TRUE' : (p0.modulos.pack2_editor_stock ? 'TRUE' : 'FALSE')); });
+      hechos.push('PLANES_VAO: columna ' + MODULO_CORREGIR_V0461_);
+    }
+    q.cambios.filter(function (c) { return c.tipo === 'celdasCorregir'; }).forEach(function (c) {
+      var ciC = enc.indexOf(MODULO_CORREGIR_V0461_);
+      c.planes.forEach(function (cod) { if (String(h.getRange(pl.planes[cod].fila, ciC + 1).getValue()).trim() === '') h.getRange(pl.planes[cod].fila, ciC + 1).setValue('TRUE'); });
+      hechos.push('PLANES_VAO: ' + MODULO_CORREGIR_V0461_ + ' completado en ' + c.planes.join(', '));
+    });
+    if (q.cambios.some(function (c) { return c.tipo === 'colDescripcion' || c.tipo === 'descripciones'; })) {
+      var di = agregarCol('Descripcion');
+      pl.orden.forEach(function (cod) { var p1 = pl.planes[cod], v = String(h.getRange(p1.fila, di + 1).getValue() || '').trim(); if (!v && DESCRIPCION_PLANES_DEFECTO_V0461_[cod]) h.getRange(p1.fila, di + 1).setValue(DESCRIPCION_PLANES_DEFECTO_V0461_[cod]); });
+      hechos.push('PLANES_VAO: descripciones');
+    }
+    q.cambios.forEach(function (c) { _registrarCambioPlanV043_(data.operador, '(todos)', 'BOTONERA', c.tipo, '', c.texto.slice(0, 300), data.motivo); });
+    _cachePlanes_ = null; _cacheBotonera_ = null;
+    try { var ch = _cacheScript_(); if (ch) ch.remove('planesPublicos'); } catch (x) {}
+    return { success: true, hechos: hechos, mensaje: '✅ Listo: ' + hechos.join(' · ') + '. Desde ahora los nombres, íconos, tarjetas y descripciones se cambian en la planilla (BOTONES_VAO, TARJETAS_VAO y PLANES_VAO). Los comercios ven la botonera nueva al volver a entrar al POS.' };
+  }, 'Se cortó la preparación de la botonera. Volvé a abrir la vista previa: muestra lo que falta (lo ya hecho no se repite).');
+}
+
+// =====================================================================
+// v046.2 — NAVEGACIÓN EN 4 RAMAS + ➕ AGREGAR CLIENTE · 29/11/2026 (STAGING)
+// «VAO debe hablar como habla el comerciante, no como habla el sistema.»
+//  · Las 4 ramas son DATOS de la planilla (TARJETAS_VAO / BOTONES_VAO), igual que en v046.1. El código solo trae los valores
+//    con los que se crean las hojas y, si las hojas ya existían con la botonera anterior, Admin → Preparar la botonera propone
+//    pasarlas a las 4 ramas (vista previa, operador, motivo y copia de respaldo de las dos hojas).
+//  · Permisos y planes NO cambian: cada botón sigue con su permiso (APPS_VAO_ / MODULO_POR_ACCION_) y su plan sale de PLANES_VAO.
+//  · ➕ Agregar cliente usa la misma hoja CLIENTES_<prefijo>, el mismo formato de fila y las mismas reglas de nombre y teléfono
+//    que el motor de cobro usa cuando se fía a alguien nuevo (MotorCobro.resolverCliente). No crea otra estructura.
+// =====================================================================
+function _resumenRamasV0462_() {
+  var porT = {};
+  Object.keys(BOTONES_DEFECTO_V0461_).forEach(function (id) { var d = BOTONES_DEFECTO_V0461_[id]; (porT[d[2]] = porT[d[2]] || []).push({ o: d[3], t: d[0] }); });
+  return TARJETAS_DEFECTO_V0461_.map(function (t) {
+    var l = (porT[t[0]] || []).sort(function (a, b) { return a.o - b.o; }).map(function (x) { return x.t; });
+    return t[2] + ' ' + t[1] + (t[5] ? ' (dentro de ' + t[5] + ')' : '') + ': ' + l.join(', ');
+  }).join(' · ');
+}
+function _tieneRamasV0462_(hT) {
+  var d = hT.getDataRange().getValues(), c = (d[0] || []).map(function (x) { return String(x).trim(); }).indexOf('Tarjeta');
+  if (c === -1) return false;
+  for (var i = 1; i < d.length; i++) if (String(d[i][c] || '').trim().toUpperCase() === 'PLATA') return true;
+  return false;
+}
+function _botonesFaltantesV0462_(hB) {
+  var d = hB.getDataRange().getValues(), c = (d[0] || []).map(function (x) { return String(x).trim(); }).indexOf('Id'), hay = {};
+  if (c === -1) return [];
+  for (var i = 1; i < d.length; i++) hay[String(d[i][c] || '').trim().toLowerCase()] = true;
+  return APPS_VAO_.filter(function (a) { return !hay[a.id]; }).map(function (a) { return a.id; });
+}
+function _filaBotonV0462_(a, d) {
+  d = d || [a.nombre, a.icono, TARJETA_ENCABEZADO_V0462_, 999, a.descripcion];
+  return [a.id, d[0], d[1], d[2], d[3], d[4], 'Lleva a: ' + a.destino + ' · permiso: ' + (a.modulo || 'todos los planes')];
+}
+// Copia los valores de una hoja en otra nueva (respaldo). Nunca pisa una hoja que ya existe: busca un nombre libre.
+function _copiaRespaldoV0462_(ss, nombre) {
+  var h = ss.getSheetByName(nombre); if (!h) return '';
+  var base = nombre + '_ANTES_v0462', dest = base, n = 2;
+  while (ss.getSheetByName(dest)) dest = base + '_' + (n++);
+  var d = h.getDataRange().getValues(), c = ss.insertSheet(dest);
+  if (d.length && d[0].length) {
+    if (c.getMaxColumns() < d[0].length) c.insertColumnsAfter(c.getMaxColumns(), d[0].length - c.getMaxColumns());
+    if (c.getMaxRows() < d.length) c.insertRowsAfter(c.getMaxRows(), d.length - c.getMaxRows());
+    c.getRange(1, 1, d.length, d[0].length).setValues(d);
+  }
+  if (!ss.getSheetByName(dest)) throw new Error('no se pudo crear la copia ' + dest);
+  return dest;
+}
+// Reescribe TARJETAS_VAO y BOTONES_VAO con las 4 ramas (quien llama tiene el candado y ya validó la firma).
+function _pasarA4RamasV0462_(ss) {
+  var copiaT = _copiaRespaldoV0462_(ss, 'TARJETAS_VAO'), copiaB = _copiaRespaldoV0462_(ss, 'BOTONES_VAO');
+  // Tarjetas: hoja completa
+  var hT = ss.getSheetByName('TARJETAS_VAO'), viejas = hT.getDataRange().getValues(), anchoT = TARJETAS_ENC_V0461_.length;
+  var altoViejo = viejas.length, anchoViejo = (viejas[0] || []).length;
+  if (hT.getMaxColumns() < anchoT) hT.insertColumnsAfter(hT.getMaxColumns(), anchoT - hT.getMaxColumns());
+  var filasT = [TARJETAS_ENC_V0461_].concat(TARJETAS_DEFECTO_V0461_);
+  if (hT.getMaxRows() < filasT.length) hT.insertRowsAfter(hT.getMaxRows(), filasT.length - hT.getMaxRows());
+  if (altoViejo && anchoViejo) hT.getRange(1, 1, altoViejo, anchoViejo).clearContent();
+  hT.getRange(1, 1, filasT.length, anchoT).setValues(filasT);
+  // Botones: se reescriben las 5 columnas visibles de cada fila; Id y Notas se conservan; las filas que falten se agregan
+  var hB = ss.getSheetByName('BOTONES_VAO'), dB = hB.getDataRange().getValues(), enc = (dB[0] || []).map(function (x) { return String(x).trim(); });
+  var col = function (n) { return enc.indexOf(n); }, cId = col('Id'), vistos = {}, cambiadas = 0;
+  var campos = [['Nombre', 0], ['Icono', 1], ['Tarjeta', 2], ['Orden', 3], ['Descripcion', 4]];
+  for (var i = 1; i < dB.length; i++) {
+    var id = String(dB[i][cId] || '').trim().toLowerCase(), d = BOTONES_DEFECTO_V0461_[id]; if (!id || !d || vistos[id]) continue;
+    vistos[id] = true;
+    campos.forEach(function (cp) { var c = col(cp[0]); if (c !== -1) hB.getRange(i + 1, c + 1).setValue(d[cp[1]]); });
+    cambiadas++;
+  }
+  var nuevas = APPS_VAO_.filter(function (a) { return !vistos[a.id]; }).map(function (a) { return _filaBotonV0462_(a, BOTONES_DEFECTO_V0461_[a.id]); });
+  if (nuevas.length) {
+    _recAsegurarFilas_(hB, nuevas.length + 1);
+    hB.getRange(hB.getLastRow() + 1, 1, nuevas.length, BOTONES_ENC_V0461_.length).setValues(nuevas);
+  }
+  return 'botonera en 4 ramas (' + cambiadas + ' botones reescritos' + (nuevas.length ? ', ' + nuevas.length + ' agregados' : '') + '; copias: ' + [copiaT, copiaB].filter(String).join(' y ') + ')';
+}
+
+// ── ➕ Agregar cliente (pantalla Clientes). Escritura: sesión válida, permiso extra_fiados_gestion, frenada en modo consulta. ──
+function agregarClienteV0462(prefijo, data) {
+  data = data || {};
+  var errS = _requiereSesionValida_(prefijo, data.token || ''); if (errS) return { success: false, error: errS };
+  var nombre = String(data.nombre || '').replace(/[\u0000-\u001F\u007F]+/g, ' ').replace(/\s+/g, ' ').trim();
+  var tel = String(data.telefono || '').replace(/\D/g, '');
+  if (!nombre) return { success: false, error: 'Escribí el nombre del cliente. No se guardó nada.' };
+  if (nombre.length > 60) return { success: false, error: 'El nombre es muy largo (hasta 60 letras). No se guardó nada.' };
+  if (/^[=+\-@]/.test(nombre)) return { success: false, error: 'El nombre no puede empezar con =, +, - o @. No se guardó nada.' };
+  if (tel && (tel.length < 6 || tel.length > 15)) return { success: false, error: 'El teléfono tiene que tener entre 6 y 15 números (o dejalo vacío). No se guardó nada.' };
+  if (_migracionPendiente41_(prefijo)) return { success: false, error: MSG41_.migracion, migracionPendiente: true, definitivo: true };
+  return _conCandado41_(function () {
+    var store = _storeCobro_(prefijo), C = MotorCobro.CLI, k = MotorCobro.normCliente(nombre);
+    var rc = MotorCobro.resolverCliente(store, nombre, tel);   // mismas reglas que al fiar a alguien nuevo
+    if (rc.error) return { success: false, error: rc.error + '. No se guardó nada.' };
+    if (rc.ambiguo) return { success: false, existe: true, error: 'Ya hay más de un cliente que coincide (' + rc.ambiguo.join(' / ') + '). No se creó otro.' };
+    if (rc.id) {
+      if (rc.completarTel) {   // el mismo cliente, anotado sin teléfono: se completa (igual que hace el fiado)
+        var cl = store.leer('CLIENTES');
+        for (var i = 0; i < cl.length; i++) if (String(cl[i][C.ID]) === String(rc.id)) { store.escribir('CLIENTES', i, C.TEL, rc.completarTel); break; }
+        return { success: true, existe: true, clienteId: rc.id, nombre: rc.fila[C.NOM], mensaje: rc.fila[C.NOM] + ' ya estaba anotado: se le agregó el teléfono.' };
+      }
+      return { success: false, existe: true, clienteId: rc.id, error: (tel && soloDigV0462_(rc.fila[C.TEL]) === tel ? 'Ese teléfono ya es de ' : 'Ya tenés anotado a ') + rc.fila[C.NOM] + '. No se creó otro: buscalo en la lista.' };
+    }
+    // Mismo nombre con OTRO teléfono: no se crea un homónimo (la lista y la deuda se confundirían).
+    var homo = store.leer('CLIENTES').filter(function (c) { return String(c[C.ACTIVO] || '').toUpperCase() !== 'DUPLICADO' && (c[C.CLAVE] || MotorCobro.normCliente(c[C.NOM])) === k; });
+    if (homo.length) return { success: false, existe: true, error: 'Ya hay un cliente llamado ' + homo[0][C.NOM] + (homo[0][C.TEL] ? ' (tel. ' + homo[0][C.TEL] + ')' : '') + '. Para no confundirlos, agregale el apellido o algo que lo distinga. No se guardó nada.' };
+    var id = 'CLI-' + prefijo + '-' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMddHHmmss') + Math.floor(Math.random() * 1e4);
+    store.agregar('CLIENTES', [[nombre, tel, id, k]]);   // misma fila que crea el motor de cobro al fiar: Nombre, Teléfono, ClienteId, Clave
+    return { success: true, clienteId: id, nombre: nombre, telefono: tel, mensaje: '✅ ' + nombre + ' quedó anotado. Ya podés fiarle o buscarlo en Clientes.' };
+  }, 'Se cortó al guardar el cliente. Revisá la lista antes de volver a intentar.');
+}
+function soloDigV0462_(t) { return String(t || '').replace(/\D/g, ''); }
+
+// =====================================================================
+// v046.6 — BITÁCORA DE PEDIDOS, VERSIÓN POR OPERACIÓN Y BLINDAJE (04/12/2026)
+// =====================================================================
+// VAO_BUILD lo escribe el armado de cada entrega: lo declara el propio código que está corriendo.
+var VAO_BUILD = 'v047.5-20261210';
+
+// ── Bitácora ──
+// Una fila al llegar el pedido (APERTURA) y otra al terminar (CIERRE), unidas por EventoID.
+// Si hay APERTURA sin CIERRE, el pedido se cortó. Un pedido repetido es otra pareja de filas con la misma OperacionID.
+// Solo pedidos que pueden escribir (las lecturas no se registran). Nunca cambia la respuesta ni la operación.
+var BIT46_HOJA_ = 'BITACORA_VAO';
+var BIT46_ENC_ = ['EventoID', 'Fase', 'Fecha', 'Comercio', 'Accion', 'OperacionID', 'Sesion', 'Dispositivo', 'Pantalla', 'VersionPantalla',
+                  'VersionComun', 'Build', 'Estado', 'DuracionMs', 'Resultado', 'Error'];
+var BIT46_LECTURA_ = /^(get|listar|estado|previsualizar|verificar|ventas|consultar|descargar|exportar|reporte|fotosEstado|fotosMinis|fotoGrande|juegoHistorial|recEstado|misOpiniones|opinionesPanel|vozConsultar|cuentasReceptoras|registrosPanel|registroEstado|adminLogin|clienteLogin|cerrarSesion)/;
+
+function _bitActiva46_() { try { return PropertiesService.getScriptProperties().getProperty('BITACORA_APAGADA') !== '1'; } catch (e) { return false; } }
+function _bitHoja46_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), h = ss.getSheetByName(BIT46_HOJA_);
+  if (!h) { h = ss.insertSheet(BIT46_HOJA_); h.getRange(1, 1, 1, BIT46_ENC_.length).setValues([BIT46_ENC_]); h.setFrozenRows(1); }
+  return h;
+}
+function _bitHuella46_(t) {
+  if (!t) return '';
+  try { return Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(t)).slice(0, 5).map(function (b) { return ('0' + ((b + 256) % 256).toString(16)).slice(-2); }).join(''); } catch (e) { return ''; }
+}
+function _bitOpId46_(d) {
+  d = d || {};
+  var v = d.ventaId || d.opId || (d.op && d.op.opId) || d.idOperacion || d.codigo || '';
+  return String(v).slice(0, 80);
+}
+function _bitFalla46_() {
+  try { var sp = PropertiesService.getScriptProperties(), k = 'BITACORA_FALLAS_' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd');
+    sp.setProperty(k, String((Number(sp.getProperty(k)) || 0) + 1)); } catch (e) {}
+}
+// Cola corta para filas que no se pudieron escribir (se vacía en el próximo pedido, sin duplicar por EventoID).
+function _bitEncolar46_(fila) {
+  try { var sp = PropertiesService.getScriptProperties(), c = JSON.parse(sp.getProperty('BITACORA_COLA') || '[]');
+    c.push(fila); var t = JSON.stringify(c);
+    while (t.length > 8000 && c.length) { c.shift(); t = JSON.stringify(c); sp.setProperty('BITACORA_PERDIDAS', String((Number(sp.getProperty('BITACORA_PERDIDAS')) || 0) + 1)); }
+    sp.setProperty('BITACORA_COLA', t);
+  } catch (e) { Logger.log('bitácora: fila no guardada ' + JSON.stringify(fila).slice(0, 300)); }
+}
+function _bitVaciarCola46_(h) {
+  var sp = PropertiesService.getScriptProperties(), t = sp.getProperty('BITACORA_COLA'); if (!t) return;
+  var c = []; try { c = JSON.parse(t) || []; } catch (e) { c = []; }
+  if (!c.length) { sp.deleteProperty('BITACORA_COLA'); return; }
+  var n = h.getLastRow(), desde = Math.max(2, n - 300), ya = {};
+  if (n >= 2) h.getRange(desde, 1, n - desde + 1, 2).getValues().forEach(function (r) { ya[r[0] + '|' + r[1]] = true; });
+  var nuevas = c.filter(function (f) { return !ya[f[0] + '|' + f[1]]; });
+  if (nuevas.length) h.getRange(h.getLastRow() + 1, 1, nuevas.length, BIT46_ENC_.length).setValues(nuevas);
+  sp.deleteProperty('BITACORA_COLA');
+}
+function _bitEscribir46_(fila) {
+  try { var h = _bitHoja46_(); try { _bitVaciarCola46_(h); } catch (e0) {} h.appendRow(fila); }
+  catch (e) { _bitFalla46_(); _bitEncolar46_(fila); Logger.log('bitácora: ' + fila[1] + ' ' + fila[4] + ' ' + fila[5] + ' no escrita: ' + (e && e.message)); }
+}
+function _bitAbrir46_(e) {
+  try {
+    var p = (e && e.parameter) || {}, action = String(p.action || '');
+    if (!action || BIT46_LECTURA_.test(action) || !_bitActiva46_()) return null;
+    var d = {}; try { d = p.data ? JSON.parse(decodeURIComponent(p.data)) : {}; } catch (x) { d = {}; }
+    var cli = (d && typeof d.cli === 'object' && d.cli) || {};
+    var b = { id: 'EV-' + Utilities.getUuid().slice(0, 13), t0: Date.now(), comercio: String(p.prefijo || '').toUpperCase().slice(0, 10), accion: action.slice(0, 40),
+              op: _bitOpId46_(d), ses: _bitHuella46_(d.token), disp: String(cli.d || '').slice(0, 40), pant: String(cli.p || (cli.d || cli.v ? '' : 'SIN_DECLARAR')).slice(0, 30),
+              vpant: String(cli.v || '').slice(0, 20), vcom: String(cli.c || '').slice(0, 20) };
+    _bitEscribir46_([b.id, 'APERTURA', new Date(b.t0), b.comercio, b.accion, b.op, b.ses, b.disp, b.pant, b.vpant, b.vcom, VAO_BUILD + '/' + SISTEMA.entorno, 'RECIBIDA', '', '', '']);
+    return b;
+  } catch (err) { _bitFalla46_(); return null; }
+}
+function _bitEstado46_(r) {
+  if (!r || typeof r !== 'object') return 'ERROR';
+  if (r.success && r.yaExistia) return 'YA_EXISTIA';
+  if (r.ocupado) return 'OCUPADO';
+  if (r.bloqueada) return 'BLOQUEADA';
+  if (r.enProceso || r.pendiente || r.retomar || r.parcial) return 'PENDIENTE';
+  if (r.detalleTecnico) return 'ERROR';
+  if (r.success === true || (r.success === undefined && !r.error)) return 'COMPLETADA';
+  return 'RECHAZADA';
+}
+function _bitCerrar46_(b, out) {
+  if (!b) return;
+  try {
+    var r = null; try { r = JSON.parse(out.getContent()); } catch (x) { r = null; }
+    var est = _bitEstado46_(r), txt = r ? String(r.mensaje || r.error || '').replace(/\s+/g, ' ').slice(0, 200) : '';
+    _bitEscribir46_([b.id, 'CIERRE', new Date(), b.comercio, b.accion, b.op, b.ses, b.disp, b.pant, b.vpant, b.vcom, VAO_BUILD + '/' + SISTEMA.entorno, est,
+                     Date.now() - b.t0, txt, r && r.detalleTecnico ? String(r.detalleTecnico).slice(0, 120) : '']);
+  } catch (err) { _bitFalla46_(); }
+}
+// Para mirar desde el editor (solo lee): fallas de hoy, filas en cola y perdidas.
+function estadoBitacoraV0466() {
+  var sp = PropertiesService.getScriptProperties(), hoy = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd');
+  var c = []; try { c = JSON.parse(sp.getProperty('BITACORA_COLA') || '[]'); } catch (e) {}
+  var res = { activa: _bitActiva46_(), fallasHoy: Number(sp.getProperty('BITACORA_FALLAS_' + hoy)) || 0, enCola: c.length, perdidas: Number(sp.getProperty('BITACORA_PERDIDAS')) || 0, build: VAO_BUILD };
+  Logger.log(JSON.stringify(res)); return res;
+}
+
+// ── R1/R2: plan corto de una baja con marca (se guarda antes de descontar; se borra al terminar) ──
+function _leerSal46_(prefijo, marca) { try { var t = PropertiesService.getScriptProperties().getProperty('SAL46_' + prefijo + '_' + marca); return t ? JSON.parse(t) : null; } catch (e) { return null; } }
+function _guardarSal46_(prefijo, marca, o) { PropertiesService.getScriptProperties().setProperty('SAL46_' + prefijo + '_' + marca, JSON.stringify(o)); }
+function _borrarSal46_(prefijo, marca) { try { PropertiesService.getScriptProperties().deleteProperty('SAL46_' + prefijo + '_' + marca); } catch (e) {} }
+
+// ── Revisión de encabezados de las hojas de cada comercio (se usa desde el editor de Apps Script) ──
+// revisarEncabezadosV0466(): SOLO LEE y anota qué hojas tienen encabezados de un formato anterior.
+// aplicarEncabezadosV0466(): cambia SOLO la fila 1 de las hojas marcadas «se puede corregir», después de guardar el encabezado
+// anterior en la hoja RESPALDO_ENCABEZADOS_VAO. Nunca mueve ni borra datos. Si una hoja tiene datos del formato viejo, no se toca.
+var ENC46_ = {
+  INVENTARIO:    ['Código', 'Producto', 'Stock', 'P.Costo', 'P.Venta', 'Proveedor', 'Categoría', 'Relampago', 'Destacada', 'Especial', 'PrecioPromo'],
+  HISTORIAL:     ['Fecha', 'Producto', 'Cantidad', 'StockResultante', 'Codigo', 'Proveedor', 'PrecioCosto', 'PrecioVenta', 'IdOperacion', 'StockAnterior'],
+  SALIDAS:       ['Fecha', 'Hora', 'Producto', 'ID', 'Cantidad', 'CostoUnit', 'PrecioVenta', 'Motivo', 'Observacion', 'Vendedor'],
+  AJUSTE_RAPIDO: ['Fecha', 'Producto', 'NombreAntes', 'NombreDespues', 'StockAntes', 'StockDespues', 'PrecioAntes', 'PrecioDespues', 'CategoriaAntes', 'CategoriaDespues', 'Usuario']
+};
+function _revisarEnc46_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet(), out = [];
+  ss.getSheets().forEach(function (h) {
+    var n = h.getName(), m = /^(INVENTARIO|HISTORIAL|SALIDAS|AJUSTE_RAPIDO)_([A-Z0-9]+)$/.exec(n); if (!m) return;
+    var esp = ENC46_[m[1]], ancho = esp.length, enc = h.getRange(1, 1, 1, ancho).getValues()[0].map(function (x) { return String(x || '').trim(); });
+    var dif = []; esp.forEach(function (e, i) { if (enc[i] !== e) dif.push(String.fromCharCode(65 + i) + ': «' + enc[i] + '» → «' + e + '»'); });
+    if (!dif.length) { out.push({ hoja: n, estado: 'OK' }); return; }
+    var filas = Math.max(0, h.getLastRow() - 1), estado = 'CORREGIBLE', motivo = '';
+    if (m[1] === 'INVENTARIO') {
+      // A–E no se tocan nunca (las controla verificarInventarioV041). H–K solo si están vacías o con números (las columnas «Reservada» no se usaban).
+      if (dif.some(function (t) { return /^[A-G]:/.test(t); })) { estado = 'MANUAL'; motivo = 'Difiere en A–G: revisar a mano.'; }
+      else if (filas) { var v = h.getRange(2, 8, filas, 4).getValues(), raro = v.some(function (r) { return r.some(function (x) { return x !== '' && isNaN(Number(x)); }); });
+        if (raro) { estado = 'MANUAL'; motivo = 'H–K tienen texto: revisar antes de renombrar.'; } }
+    } else if (filas) {
+      // Con datos: solo si TODAS las filas son del formato actual (usan columnas más allá de la F). Si hay filas viejas, renombrar las confundiría.
+      var vals = h.getRange(2, 1, filas, ancho).getValues(), viejas = vals.filter(function (r) { return r.slice(6).every(function (x) { return x === '' || x === null; }); }).length;
+      if (viejas) { estado = 'MANUAL'; motivo = viejas + ' fila(s) con el formato anterior: renombrar el encabezado las dejaría bajo títulos equivocados.'; }
+    }
+    out.push({ hoja: n, estado: estado, filas: filas, cambios: dif, motivo: motivo });
+  });
+  return out;
+}
+function revisarEncabezadosV0466() { var r = _revisarEnc46_(); Logger.log(JSON.stringify(r, null, 1)); return r; }
+function aplicarEncabezadosV0466() {
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(10000)) { Logger.log('Ocupado: no se cambió nada.'); return { success: false, ocupado: true }; }
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet(), rev = _revisarEnc46_(), hechas = [], resp = ss.getSheetByName('RESPALDO_ENCABEZADOS_VAO');
+    if (!resp) { resp = ss.insertSheet('RESPALDO_ENCABEZADOS_VAO'); resp.appendRow(['Fecha', 'Hoja', 'EncabezadoAnterior', 'EncabezadoNuevo']); }
+    rev.filter(function (x) { return x.estado === 'CORREGIBLE'; }).forEach(function (x) {
+      var h = ss.getSheetByName(x.hoja), base = /^(INVENTARIO|HISTORIAL|SALIDAS|AJUSTE_RAPIDO)_/.exec(x.hoja)[1], esp = ENC46_[base];
+      var antes = h.getRange(1, 1, 1, esp.length).getValues()[0];
+      resp.appendRow([new Date(), x.hoja, JSON.stringify(antes), JSON.stringify(esp)]);   // primero el respaldo
+      h.getRange(1, 1, 1, esp.length).setValues([esp]);
+      hechas.push(x.hoja);
+    });
+    var res = { success: true, corregidas: hechas, manuales: rev.filter(function (x) { return x.estado === 'MANUAL'; }) };
+    Logger.log(JSON.stringify(res, null, 1)); return res;
+  } finally { lock.releaseLock(); }
+}
+
+// =====================================================================
+// v046.7 · ARRANQUE EN UNA SOLA CONSULTA (solo lectura; no escribe nada, no pasa por la bitácora: empieza con «get»)
+// Antes, al abrir o volver al POS: getConfig → (espera) → getProductos (996 productos de nuevo) + getVendedores + fotosEstado ×2 = 5 ejecuciones.
+// Ahora: getArranque = las mismas funciones de siempre, llamadas acá adentro, en UNA ejecución. Con la huella que manda el POS,
+// si el catálogo no cambió no se manda de nuevo (el POS usa la copia que ya tiene, que es idéntica byte a byte).
+// =====================================================================
+function _huellaProductosV0467_(productos) {
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(productos), Utilities.Charset.UTF_8), t = '';
+  for (var i = 0; i < 12; i++) t += ('0' + (d[i] & 255).toString(16)).slice(-2);
+  return t;
+}
+function getArranqueV0467(prefijo, data) {
+  data = data || {};
+  var token = data.token || '';
+  if (data.liviano) {   // vuelta con «atrás» (el POS seguía en memoria): el mismo trabajo que el getProductos de antes, sin mandar lo que no cambió
+    var pl = getProductos(prefijo, token);
+    if (!pl || pl.error) return { error: (pl && pl.error) || 'No se pudieron leer los productos' };
+    var rl = { arranque: 1, liviano: 1, huellaProductos: pl.huella, cantidadProductos: pl.productos.length };
+    if (data.huella && String(data.huella) === pl.huella) rl.productosSinCambios = true; else rl.productos = pl.productos;
+    return rl;
+  }
+  var c = getConfig(prefijo, token, data);          // el mismo control de sesión, plan y modo consulta de siempre
+  if (!c || c.error || !c.config) return c;
+  var p = getProductos(prefijo, token);
+  if (!p || p.error) return { error: (p && p.error) || 'No se pudieron leer los productos' };
+  c.huellaProductos = p.huella; c.cantidadProductos = p.productos.length;
+  if (data.huella && String(data.huella) === p.huella) c.productosSinCambios = true;   // el POS ya tiene exactamente esta lista
+  else c.productos = p.productos;
+  try { var v = getVendedores(prefijo, token); c.vendedor = (v && v.vendedores && v.vendedores[0]) || null; } catch (e) { c.vendedor = null; }
+  try { c.fotosEstado = fotosEstadoV0451(prefijo, { token: token }); } catch (e) { c.fotosEstado = null; }
+  c.arranque = 1;
+  return c;
 }
