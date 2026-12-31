@@ -500,6 +500,9 @@ body.carrito-on .fab-cot { display: none !important; }
  .ini-cab { display:flex; gap:10px; align-items:stretch; margin-bottom:10px; } .ini-casa { background:#fff; border:2px solid #0D47A1; color:#0D47A1; border-radius:14px; font:inherit; font-size:1.5rem; font-weight:900; padding:4px 10px; display:flex; flex-direction:column; align-items:center; cursor:pointer; } .ini-casa small { font-size:.72rem; }
  .ini-tit { flex:1; display:flex; align-items:center; gap:10px; color:#fff; border-radius:14px; padding:10px 14px; font-size:1.4rem; font-weight:900; } .ini-tit span { font-size:1.7rem; }
 }
+.ped-marca-v4395 { position:absolute; top:4px; right:4px; min-width:20px; height:20px; padding:0 6px; border-radius:10px; background:#EF6C00; color:#fff; font-size:0.72rem; font-weight:800; line-height:20px; text-align:center; box-shadow:0 1px 4px rgba(0,0,0,.3); pointer-events:none; z-index:2; }
+.ped-marca-v4395.rojo { background:#C62828; }
+#btnApp_pedidos, #hdrApp_pedidos, .ini-caja { position:relative; }   /* V43.95 */
 .chips-cat .chip-cat.chip-menu-v4372 { display:none; } body.vender-v4372 .chips-cat .chip-cat.chip-menu-v4372 { display:inline-flex; } body.vender-v4372 .chips-cat .chip-cat.chip-vender-v4372 { display:none; }
 .chip-cat.chip-vender-v4372 { background:#2E7D32; border-color:#2E7D32; color:#fff; font-weight:900; } .chip-cat.chip-menu-v4372 { background:#fff; border-color:#37474F; color:#37474F; font-weight:900; }
 body.vender-v4372 > .header, body.vender-v4372 #planesPos { display:none !important; }
@@ -532,6 +535,14 @@ body.vender-v4372 .chips-cat { padding-top:5px; padding-bottom:5px; }
 #avisoPrueba.gracia { background:#FFF3E0; color:#E65100; }
 #avisoPrueba.vencida { background:#FFEBEE; color:#C62828; }
 #avisoPrueba button { margin:6px 4px 0; border:none; border-radius:14px; padding:6px 10px; font-weight:800; background:#C62828; color:white; cursor:pointer; font-size:0.75rem; }
+/* V43.97: probá los 3 planes (solo en la prueba activa) */
+#avisoPrueba .vp-sel-v4397 { display:flex; gap:6px; justify-content:center; flex-wrap:wrap; margin-top:6px; }
+#avisoPrueba .vp-sel-v4397 button { margin:0; background:#fff; color:#0D47A1; border:2px solid #1565C0; padding:6px 12px; font-size:0.8rem; }
+#avisoPrueba .vp-sel-v4397 button.on { background:#1565C0; color:#fff; }
+#avisoPrueba .vp-linea-v4397 { font-weight:600; font-size:0.78rem; margin-top:5px; color:#0D47A1; }
+body.vista-p1-v4397 [data-planv4397="P2"], body.vista-p1-v4397 [data-planv4397="P3"], body.vista-p2-v4397 [data-planv4397="P3"] { display:none !important; }
+.vp-vacia-v4397 { display:none; padding:10px; color:#5F6B7A; font-size:0.85rem; font-weight:600; text-align:center; }
+body.vista-p1-v4397 .vp-vacia-v4397.si, body.vista-p2-v4397 .vp-vacia-v4397.si { display:block; }
 .bloqueado-prueba { opacity:0.45; pointer-events:none; }
 .aviso-borrador button { border:none; background:none; color:#C62828; font-weight:800; cursor:pointer; font-size:0.78rem; white-space:nowrap; }
 
@@ -1561,6 +1572,16 @@ body::before { content: 'SISTEMA DE PRUEBAS · STAGING'; flex: none; order: -1; 
             </div>
             <div id="dcBloque" style="display:none;margin:8px 20px 0;padding:10px 12px;border:2px solid #e65100;border-radius:12px;background:#fff3e0;"></div>
         </div>
+        <!-- V43.91: ENTREGAR UN PEDIDO — sus productos se suman a esta venta y la seña ya pagada se descuenta -->
+        <div id="pedWrapV4391" style="display:none;">
+            <div id="pedCardV4391" onclick="_pedToggleV4391_()" style="margin:8px 20px 4px;background:linear-gradient(135deg,#1565c0,#1e88e5);border-radius:14px;padding:12px 16px;display:flex;align-items:center;gap:10px;cursor:pointer;">
+                <span style="font-size:1.5rem;">🗓️</span>
+                <div style="flex:1;"><div style="font-size:0.85rem;font-weight:900;color:white;">Entregar un pedido</div><div style="font-size:0.72rem;color:rgba(255,255,255,0.85);">Sus productos se suman a esta venta y la seña se descuenta</div></div>
+                <span id="pedFlechaV4391" style="font-size:1.1rem;color:rgba(255,255,255,0.7);">›</span>
+            </div>
+            <div id="pedPanelV4391" style="display:none;margin:6px 20px 0;padding:10px;border:1.5px solid #90caf9;border-radius:12px;background:#f3f8ff;"></div>
+            <div id="pedBloqueV4391" style="display:none;margin:8px 20px 0;padding:10px 12px;border:2px solid #1565c0;border-radius:12px;background:#e3f2fd;"></div>
+        </div>
         <div style="padding:0 20px;"><div class="mx-previa" id="mxPrevia"></div></div>
 
         <!-- PANEL FIADO -->
@@ -1840,7 +1861,9 @@ if (!/^[A-Z0-9]{2,10}$/.test(PREFIJO)) {
 
 // ========== CONFIG ==========
 const API_URL  = 'https://script.google.com/macros/s/AKfycbzlfo16ivECUH-qUkjIllj636bK9uE9GuFBxaddKK3KQT06xnrv1BObwlvFQ_3WvY_f/exec';
-const APP_VERSION_TXT = '43.88';   // V43.88 · (pedido del dueño 31/12) Menú → «💌 Suscriptores» solo en el comercio que tenga en su CONFIG la fila suscriptores_formulario (link https): ventanita con 📝 Cargar una suscriptora, 📲 Mandar el formulario por WhatsApp y 📋 Ver la planilla (fila suscriptores_planilla). Links y textos desde la planilla, nunca en el código; sin la fila el POS queda igual. Servidor sin cambios · V43.87 · Caja de hoy muestra los premios del juego entregados hoy (no es plata; pedido de Victor 25/12) ·   // V43.86 · 📣 Recomendar comparte el afiche vertical para celular con el menú de 4 botones (og-vao-pos-celular.jpg; aprobado por Victor 25/12) ·   // V43.85 · Flyers desde 📣 Promociones en el celular: el POS se da cuenta de que sale a otra página en el mismo toque (antes el Chrome del celular avisaba tarde y el «atrás» automático cancelaba la página; aviso de Victor 11/12) · V43.84 · desde una ventanita (📣 Promociones) Flyers y Juegos ya no se cancelan: al cerrar la ventanita, el «atrás» automático de la protección de salida cancelaba la página nueva y se volvía al menú; ahora, si el POS ya está saliendo hacia otra página, ese «atrás» no se hace (aviso de Victor 11/12) · V43.83 · «↺ Comenzar de nuevo» (antes «🗑 Limpiar») a la vista: en el cartel «Venta en curso» del Inicio, en la franja «🛒 En la venta» y dentro del carrito; carrito de la barra verde con productos y gris vacío (pedido de Victor 11/12) · V43.82 · Ajuste rápido: antes de guardar SIEMPRE pregunta «¿Guardar los cambios de este producto?» con el resumen (producto, stock, precio) y 🔴 Volver a revisar / 🟢 Confirmar y guardar; la tecla → (Enter) del teclado en «Precio de venta» hace lo mismo que el botón; un solo envío (pedido de Victor 11/12) · V43.81 · ventanas que suben desde abajo (Cargar mercadería, Ajuste rápido, Caja de hoy, Promociones, Fotos, Mis datos…) con el estilo de su rama: cabecera del color de la rama, misma letra que el Inicio, y en el celular abren MAXIMIZADAS (pantalla completa). La ventana de cobro no cambia (pedido de Victor 10/12) · V43.80 · lo que quedó a medio escribir en «Cargar mercadería» o «Ajuste rápido» ya NO se abre solo al volver al POS: aparece un aviso en el Inicio «📝 … sin terminar · Continuar» (pedido de Victor 10/12) · V43.79 · «✅ Confirmado · Nueva venta →» vuelve a elegir productos (pedido de Victor 10/12) · V43.78 · «Pagos registrados» con moneda extranjera: «Efectivo · CLP 5.000 = $7.500» (pedido de Victor 10/12) · V43.77 · la hoja del carrito ya no tapa «Siguiente →» (pedido de Victor 10/12) · V43.76 · Chile etapa A (solo pantalla, pedido de Victor 10/12): Chile se reconoce también en STAGING; moneda del comercio «CLP / pesos chilenos» en textos y vista previa; en Chile no aparece «Pesos chilenos» como moneda extranjera; WhatsApp con 56 9 para celulares chilenos; Mercado Pago en CLP. En Argentina no cambia nada. Servidor sin cambios.
+const APP_VERSION_TXT = '43.99';   // V43.99 · (pedido del dueño 31/12) Menú → «💌 Suscriptores» solo en el comercio que tenga en su CONFIG la fila suscriptores_formulario (link https): ventanita con 📝 Cargar una suscriptora, 📲 Mandar el formulario por WhatsApp y 📋 Ver la planilla (fila suscriptores_planilla). Links y textos desde la planilla, nunca en el código; sin la fila el POS queda igual. Se revisa cada vez que se abre el Menú. Servidor sin cambios · V43.98 · (pedido del dueño 31/12) al elegir P1/P2/P3 ya no sale el cartelito verde (tapaba los botones): avisa la línea «Estás viendo…», que se resalta un momento · V43.97 · (pedido del dueño 31/12) PRUEBA: «probá los 3 planes» — en la prueba activa, el aviso trae [P1 Esencial] [P2 Gestión] [P3 PRO] (arranca en P3, se recuerda en este equipo); elegir P1 o P2 SOLO ESCONDE los botones de los planes de arriba para ver la diferencia (el servidor sigue permitiendo todo lo de la prueba). El plan de cada botón lo manda el servidor (prestaciones.apps[].grupo, desde PLANES_VAO); nombre y precio, de getPlanesPublicos. Comercios pagos: sin cambios · V43.96 · (seguridad, 29/12) el PIN del ingreso viaja en el CUERPO del pedido (POST), nunca en la dirección web (el servidor ya lo aceptaba: doPost) · V43.95 · (pedido del dueño 29/12, Pedidos etapa B) marca «para hoy» sobre el botón 🗓️ Pedidos: circulito con pedidos de hoy + atrasados (naranja; rojo si hay atrasados), también en las cajas 🛒 Ventas y Pedidos del Inicio del celular; consulta liviana getPedidosHoy (Code.gs v049.7) después de que la pantalla está lista; si falla, no aparece nada · V43.94 · (pedido del dueño 29/12, regla de oro: todo sale de la planilla) el PAÍS del comercio sale de la fila «pais» de la planilla (CL/AR): decide WhatsApp, moneda local (CLP/ARS) y bandera; si el comercio no tiene «pais», sigue como antes (según la dirección de la página); la bandera se vuelve a dibujar cuando llegan los datos del comercio · V43.93 · (pedido del dueño 29/12) WhatsApp en Chile: todo número de 9 cifras que empiece con 2 a 9 (celular O FIJO, Subtel) recibe el 56 — antes un fijo «65 2389207» salía sin código de país · V43.92 · (pedido del dueño 29/12) con un pedido cargado el número grande del cobro es lo que se cobra («Venta $… − seña $… ya pagada» debajo); en «Revisá antes de confirmar» la seña dice «🗓️ Seña ya pagada»; el cobro manda quién atiende (el nombre guardado en el equipo desde Pedidos, o «POS»); «Caja de hoy» muestra los otros movimientos del día (señas, Entró plata, gastos) y el total en la caja con ellos (Code.gs v048.7).
+// V43.91 (anterior):   // V43.91 · 🗓️ Entregar un pedido (Code.gs v048.6, pedido del dueño 28/12): en el cobro, debajo de «Cobrar deuda del cliente», o desde Pedidos con «🛒 Cobrar en el POS»; sus productos se suman a la venta con el precio del pedido, la seña que ya está en la caja cuenta como pagada («Seña −$…») y se cobra solo lo que falta; al cobrar, el pedido queda ENTREGADO. La venta común no cambia.
+// V43.90 (anterior):   // V43.90 · «Mi plan»: si el período de hoy es un 🎁 regalo de meses, dice «Regalo de VAO hasta el …» y el precio queda como «después $…/mes» (antes «Total mensual» parecía un cobro; pedido de Victor 28/12) ·   // V43.89 · botón Atrás del celular: en una rama (Ventas, Productos, Clientes, Plata) o en Vender vuelve al Inicio; el aviso «para salir, tocá Atrás otra vez» queda solo en el Inicio. El freno extra se crea en el mismo toque que abre la rama (la 43.88 lo creaba al tocar Atrás y Chrome lo ignoraba: salía sin aviso; pedido de Victor 28/12) ·   // V43.87 · Caja de hoy muestra los premios del juego entregados hoy (no es plata; pedido de Victor 25/12) ·   // V43.86 · 📣 Recomendar comparte el afiche vertical para celular con el menú de 4 botones (og-vao-pos-celular.jpg; aprobado por Victor 25/12) ·   // V43.85 · Flyers desde 📣 Promociones en el celular: el POS se da cuenta de que sale a otra página en el mismo toque (antes el Chrome del celular avisaba tarde y el «atrás» automático cancelaba la página; aviso de Victor 11/12) · V43.84 · desde una ventanita (📣 Promociones) Flyers y Juegos ya no se cancelan: al cerrar la ventanita, el «atrás» automático de la protección de salida cancelaba la página nueva y se volvía al menú; ahora, si el POS ya está saliendo hacia otra página, ese «atrás» no se hace (aviso de Victor 11/12) · V43.83 · «↺ Comenzar de nuevo» (antes «🗑 Limpiar») a la vista: en el cartel «Venta en curso» del Inicio, en la franja «🛒 En la venta» y dentro del carrito; carrito de la barra verde con productos y gris vacío (pedido de Victor 11/12) · V43.82 · Ajuste rápido: antes de guardar SIEMPRE pregunta «¿Guardar los cambios de este producto?» con el resumen (producto, stock, precio) y 🔴 Volver a revisar / 🟢 Confirmar y guardar; la tecla → (Enter) del teclado en «Precio de venta» hace lo mismo que el botón; un solo envío (pedido de Victor 11/12) · V43.81 · ventanas que suben desde abajo (Cargar mercadería, Ajuste rápido, Caja de hoy, Promociones, Fotos, Mis datos…) con el estilo de su rama: cabecera del color de la rama, misma letra que el Inicio, y en el celular abren MAXIMIZADAS (pantalla completa). La ventana de cobro no cambia (pedido de Victor 10/12) · V43.80 · lo que quedó a medio escribir en «Cargar mercadería» o «Ajuste rápido» ya NO se abre solo al volver al POS: aparece un aviso en el Inicio «📝 … sin terminar · Continuar» (pedido de Victor 10/12) · V43.79 · «✅ Confirmado · Nueva venta →» vuelve a elegir productos (pedido de Victor 10/12) · V43.78 · «Pagos registrados» con moneda extranjera: «Efectivo · CLP 5.000 = $7.500» (pedido de Victor 10/12) · V43.77 · la hoja del carrito ya no tapa «Siguiente →» (pedido de Victor 10/12) · V43.76 · Chile etapa A (solo pantalla, pedido de Victor 10/12): Chile se reconoce también en STAGING; moneda del comercio «CLP / pesos chilenos» en textos y vista previa; en Chile no aparece «Pesos chilenos» como moneda extranjera; WhatsApp con 56 9 para celulares chilenos; Mercado Pago en CLP. En Argentina no cambia nada. Servidor sin cambios.
 // V43.75 (anterior):   // V43.75: se quita el bloque verde «La venta es $… → CLP … · Cotización» de la ventana de cobro en moneda extranjera (pedido de Victor 10/12: repetía lo que ya muestra RECIBÍS); un poco más de aire entre billetes y RECIBÍS. Solo visual.
 // V43.74 (anterior):   // V43.74: INICIO tipo posnet en el celular (Victor 10/12, opción 3): cajas grandes «🛒 Vender y Cobrar» + «🔍 Buscar» + Productos/Clientes/Ventas/Plata (y extras); adentro de cada rama, las mismas cajas en 2 columnas (impar → la última ancha) y 🏠 Inicio; franja «Venta en curso · Continuar»; arranca en Inicio salvo venta a medias. Cada caja toca el botón original (mismos destinos y permisos). PC sin cambios. No pide datos al servidor.
 // V43.73 (anterior):   // V43.73: cartel de confirmación en moneda extranjera simplificado (pedido de Victor 10/12): «¿Confirmás el cobro en pesos chilenos?» con tres números en pesos del comercio: Recibís (equivalente) · Total de la venta · Vuelto, y «Valores expresados en pesos argentinos». Sin importes en CLP ni desglose en el cartel. Mismos números de siempre: cálculo, cotización, registro y servidor sin cambios.
@@ -1891,6 +1914,10 @@ let COBRO_ACTUAL = { avanzado: false, cot: {} }; // V39: cobro avanzado (lo pren
 let MODO_CONSULTA = null; // V25: { motivo: 'VENCIDA' | 'SUSPENDIDA', mensaje } cuando el negocio está en solo lectura
 
 let PRESTACIONES_ACTUAL = null; // V40 (v043): módulos efectivos que manda el servidor (plan + complementos − suspendidos)
+// V43.97: probá los 3 planes (declarado arriba: el arranque rápido puede usarlo antes)
+var _VISTA_ACTIVA_V4397 = false, _PLANES_VISTA_V4397 = null;
+var _CODIGO_GRUPO_V4397 = { P1: 'BASICO', P2: 'PRO', P3: 'PLUS' };
+var _NOMBRE_GRUPO_V4397 = { P1: 'P1 Esencial', P2: 'P2 Gestión', P3: 'P3 PRO' };
 function generarToolbarSegunPacks(config) {
     if (PRESTACIONES_ACTUAL && PRESTACIONES_ACTUAL.modulos) config = Object.assign({}, config, PRESTACIONES_ACTUAL.modulos);
     const conGestion = PRESTACIONES_ACTUAL && PRESTACIONES_ACTUAL.modulos ? config.extra_fiados_gestion === true : false; // V41: sin servidor v043 la tarjeta P2 no lleva «Clientes» (Fiados ya está en P1)
@@ -1922,7 +1949,8 @@ function generarToolbarSegunPacks(config) {
     });
     const inv = document.getElementById('btnRevisarInv'); if (inv) inv.style.display = config.pack2_editor_stock === true ? '' : 'none'; // V40: revisión de inventario = P2
     _plegablesV432_();
-    try { _suscMenuV4388_(); } catch (e) {}   // V43.88: 💌 Suscriptores (solo si la planilla tiene el link)
+    try { _suscMenuV4388_(); } catch (e) {}   // V43.99: 💌 Suscriptores (solo si la planilla tiene el link)
+    try { _aplicarVistaPlanV4397_(); } catch (e) {}   // V43.97: si la prueba está activa, respeta el plan que eligió para mirar
 }
 
 // V43.54: TARJETAS POR TAREA desde la planilla (servidor v046.1: getConfig.prestaciones.tarjetas y apps[].tarjeta/orden/nombre/icono/grupo).
@@ -2250,8 +2278,8 @@ async function intentarLoginPin() {
     try { document.getElementById('overlayPinInput').blur(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
     const _cargando = document.getElementById('overlayPinCargando'); if (_cargando) _cargando.style.display = 'flex';
     try {
-        const url = API_URL + '?action=clienteLogin&data=' + encodeURIComponent(JSON.stringify({ prefijo: PREFIJO, pin: pin, modoConsulta: true })); // V25
-        const r = await fetch(url, { redirect: 'follow' });
+        const r = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // V43.96: el PIN no va en la dirección
+                                 body: JSON.stringify({ action: 'clienteLogin', data: { prefijo: PREFIJO, pin: pin, modoConsulta: true } }) });   // V25
         const d = await r.json();
         if (d.success && d.token) {
             try { localStorage.setItem(_ULTIMO_PREFIJO_KEY, PREFIJO); } catch (e) {} // V33
@@ -2279,7 +2307,8 @@ function _pintarRapidoV4318_(token) {
     try {
         if (productos.length) return false;   // el servidor ya contestó: no hace falta
         CONFIG_ACTUAL = c.d.config; COBRO_ACTUAL = c.d.cobro || { avanzado: false, cot: {} }; PRESTACIONES_ACTUAL = c.d.prestaciones || null;
-        generarToolbarSegunPacks(CONFIG_ACTUAL); mxMostrarBoton(); ocultarOverlayPin();
+        generarToolbarSegunPacks(CONFIG_ACTUAL); mxMostrarBoton(); ocultarOverlayPin(); try { _banderaHeaderV4394_(); } catch (e) {}   // V43.94
+        setTimeout(function () { try { _marcaPedidosV4395_(); } catch (e) {} }, 1500);   // V43.95
         mostrarEstadoPrueba(CONFIG_ACTUAL.estadoPrueba); aplicarModoConsulta(CONFIG_ACTUAL.modoConsulta);
         productos = pr.productos.filter(p => p.name && p.price > 0);
         _fotosDesdeCopiaV4360_(token);   // V43.60: sin consulta (antes fotosEstado acá y otra vez después)
@@ -2350,7 +2379,8 @@ async function verificarSesionCliente() {
             CONFIG_ACTUAL = d.config;
             COBRO_ACTUAL = d.cobro || { avanzado: false, cot: {} }; _cotDia = _hoyCot(); // V39 · V43.50: leída hoy
             PRESTACIONES_ACTUAL = d.prestaciones || null; // V40 (servidor v043; con uno anterior sigue como antes)
-            generarToolbarSegunPacks(CONFIG_ACTUAL);
+            generarToolbarSegunPacks(CONFIG_ACTUAL); try { _banderaHeaderV4394_(); } catch (e) {}   // V43.94: bandera según la planilla
+            setTimeout(function () { try { _marcaPedidosV4395_(); } catch (e) {} }, 1500);   // V43.95
             mxMostrarBoton(); // V39
             ocultarOverlayPin();
             if (!viejo60 && d.arranque) _aplicarVendedorV4360_(d.vendedor); else cargarDatosVendedor(); // V21: nombre/alias del negocio, ya con sesión · V43.60: viene en el arranque
@@ -2504,7 +2534,8 @@ document.getElementById('headerTitulo').textContent = PREFIJO;
 document.getElementById('lnkTerminos').href = 'contrato.html?p=' + encodeURIComponent(PREFIJO); // V28: contrato digital del comercio conectado
 // V43.52 · Admin V29: banderita del país según la dirección de la página (vaopos.vercel.app = Chile; vaopos-ar… = Argentina). Dibujada en SVG: en Windows, Chrome no dibuja las banderas emoji.
 // V43.76: Chile también en STAGING (vaopos-cl…)
-function _paisVAO() { var h = String(location.hostname || ''); return (h === 'vaopos.vercel.app' || h.indexOf('vaopos-cl') === 0) ? 'CL' : (h.indexOf('vaopos-ar') === 0 ? 'AR' : ''); }
+function _paisVAO() { var cp = ''; try { cp = String((CONFIG_ACTUAL && CONFIG_ACTUAL.pais) || '').trim().toUpperCase(); } catch (e) {} if (cp === 'CL' || cp === 'AR') return cp;   // V43.94: primero la planilla
+    var h = String(location.hostname || ''); return (h === 'vaopos.vercel.app' || h.indexOf('vaopos-cl') === 0) ? 'CL' : (h.indexOf('vaopos-ar') === 0 ? 'AR' : ''); }
 function _banderaVAO(alto, sinMargen) {
     var p = _paisVAO(), a = alto || 12, w = Math.round(a * 1.5), s = 'width:' + w + 'px;height:' + a + 'px;vertical-align:-2px;margin-right:' + (sinMargen ? 0 : 5) + 'px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.25);';
     if (p === 'CL') return '<svg role="img" aria-label="Chile" viewBox="0 0 30 20" style="' + s + '"><title>Chile</title><rect width="30" height="20" fill="#D52B1E"/><rect width="30" height="10" fill="#fff"/><rect width="10" height="10" fill="#0039A6"/><polygon points="5,2 5.9,4.8 8.8,4.8 6.4,6.5 7.3,9.2 5,7.5 2.7,9.2 3.6,6.5 1.2,4.8 4.1,4.8" fill="#fff"/></svg>';
@@ -2512,7 +2543,8 @@ function _banderaVAO(alto, sinMargen) {
     return '';
 }
 document.getElementById('headerAvatar').textContent = PREFIJO;
-(function () { var b = _banderaVAO(11, true), av = document.getElementById('headerAvatar'); if (!b || !av) return; av.style.position = 'relative'; av.insertAdjacentHTML('beforeend', '<span id="headerBandera" style="position:absolute;right:-6px;bottom:-3px;line-height:0;">' + b + '</span>'); })();   // V43.52: bandera en la esquina del círculo (en el celular no hay lugar al lado del texto)
+function _banderaHeaderV4394_() { var vieja = document.getElementById('headerBandera'); if (vieja) vieja.remove(); var b = _banderaVAO(11, true), av = document.getElementById('headerAvatar'); if (!b || !av) return; av.style.position = 'relative'; av.insertAdjacentHTML('beforeend', '<span id="headerBandera" style="position:absolute;right:-6px;bottom:-3px;line-height:0;">' + b + '</span>'); }
+_banderaHeaderV4394_();   // V43.94: función con nombre para volver a dibujarla cuando llegan los datos del comercio   // V43.52: bandera en la esquina del círculo (en el celular no hay lugar al lado del texto)
 document.title = PREFIJO + ' · Punto de Venta';
 document.getElementById('headerSub').textContent = 'VAO Sistemas · v' + APP_VERSION_TXT;
 const [_c1, _c2] = colorPorPrefijo(PREFIJO);
@@ -3280,6 +3312,23 @@ const _INI_COLOR_V4374_ = { PRODUCTOS: '#0D47A1', CLIENTES: '#1E88E5', VENTAS: '
 function _iniBotonesV4374_(sec) { return [...sec.querySelectorAll('.tp-botones > button')].filter(b => getComputedStyle(b).display !== 'none' && !b.hidden && !b.disabled); }
 function _iniRamasV4374_() { return [...document.querySelectorAll('#planesPos section.tarjeta-plan')].map(sec => ({ sec, key: sec.id.replace('tarjeta_', ''), ico: ((sec.querySelector('.tp-sello') || {}).textContent || '').trim(), tit: ((sec.querySelector('.tp-titulo') || {}).textContent || '').trim(), bot: _iniBotonesV4374_(sec) })).filter(r => r.bot.length); }
 function _iniGrillaV4374_(items) { return '<div class="ini-grid">' + items.map((h, i) => h.replace('class="ini-caja', 'class="ini-caja' + (items.length % 2 && i === items.length - 1 ? ' ancha' : ''))).join('') + '</div>'; }
+// V43.95 — marca «para hoy» del botón Pedidos (solo cantidades; Code.gs v049.7 getPedidosHoy)
+let _PED_V4395 = null;
+function _marcaHtmlV4395_() {
+    const m = _PED_V4395; if (!m || !(m.n > 0)) return '';
+    return '<span class="ped-marca-v4395' + (m.rojo ? ' rojo' : '') + '" aria-label="' + m.n + ' pedidos para hoy o atrasados">' + (m.n > 99 ? '99+' : m.n) + '</span>';
+}
+async function _marcaPedidosV4395_() {
+    const b = document.getElementById('btnApp_pedidos'); if (!b) return;   // sin la herramienta Pedidos: no se pregunta nada
+    let r = null; try { r = await _llamarAPI('getPedidosHoy', { token: _tokenActual() }); } catch (e) { r = null; }
+    if (!r || !r.success) return;
+    const n = (Number(r.hoy) || 0) + (Number(r.atrasados) || 0);
+    _PED_V4395 = { n: n, rojo: (Number(r.atrasados) || 0) > 0 };
+    document.querySelectorAll('#btnApp_pedidos .ped-marca-v4395, #hdrApp_pedidos .ped-marca-v4395').forEach(x => x.remove());
+    const h = _marcaHtmlV4395_();
+    if (h) ['btnApp_pedidos', 'hdrApp_pedidos'].forEach(id => { const el = document.getElementById(id); if (el) el.insertAdjacentHTML('beforeend', h); });
+    try { _inicioRenderV4374_(); } catch (e) {}
+}
 function _inicioRenderV4374_() {
     const el = document.getElementById('inicioV4374'); if (!el || !document.body.classList.contains('inicio-on-v4374')) return;
     const n = (typeof ventaActual !== 'undefined' && ventaActual) ? ventaActual.length : 0, tot = (document.getElementById('totalMonto') || {}).textContent || '';
@@ -3291,7 +3340,7 @@ function _inicioRenderV4374_() {
         const r = ramas.find(x => x.key === _inicioRamaV4374);
         if (r) {
             el.innerHTML = '<div class="ini-cab"><button type="button" class="ini-casa" onclick="_inicioAbrirV4374_(\'\')" aria-label="Volver al inicio">🏠<small>Inicio</small></button><div class="ini-tit" style="background:' + (_INI_COLOR_V4374_[r.key] || '#6A1B9A') + '"><span>' + _escH(r.ico) + '</span>' + _escH(r.tit) + '</div></div>' + franja +
-                _iniGrillaV4374_(r.bot.map((b, i) => '<button type="button" class="ini-caja chica" onclick="_inicioTocarV4374_(\'' + r.key + '\',' + i + ')"><span class="ic">' + _escH(((b.querySelector('.ico') || {}).textContent || '').trim()) + '</span><span class="tx">' + _escH(((b.querySelector('.txt') || {}).textContent || b.textContent || '').trim()) + '</span></button>'));
+                _iniGrillaV4374_(r.bot.map((b, i) => '<button type="button" class="ini-caja chica" onclick="_inicioTocarV4374_(\'' + r.key + '\',' + i + ')"><span class="ic">' + _escH(((b.querySelector('.ico') || {}).textContent || '').trim()) + '</span><span class="tx">' + _escH(((b.querySelector('.txt') || {}).textContent || b.textContent || '').trim()) + '</span>' + (b.id === 'btnApp_pedidos' ? _marcaHtmlV4395_() : '') + '</button>'));   // V43.95
             return;
         }
         _inicioRamaV4374 = '';
@@ -3299,10 +3348,11 @@ function _inicioRenderV4374_() {
     el.innerHTML = franja +
         '<button type="button" class="ini-vender" onclick="_inicioVenderV4374_(false)"><span class="ic">🛒</span>Vender y Cobrar<span class="fl">›</span></button>' +
         '<button type="button" class="ini-buscar" onclick="_inicioVenderV4374_(true)">🔍 Buscar producto</button>' +
-        _iniGrillaV4374_(ramas.map(r => '<button type="button" class="ini-caja" style="background:' + (_INI_COLOR_V4374_[r.key] || '#6A1B9A') + '" onclick="_inicioAbrirV4374_(\'' + r.key + '\')"><span class="ic">' + _escH(r.ico) + '</span><span class="tx">' + _escH(r.tit) + '</span></button>'));
+        _iniGrillaV4374_(ramas.map(r => '<button type="button" class="ini-caja" style="background:' + (_INI_COLOR_V4374_[r.key] || '#6A1B9A') + '" onclick="_inicioAbrirV4374_(\'' + r.key + '\')"><span class="ic">' + _escH(r.ico) + '</span><span class="tx">' + _escH(r.tit) + '</span>' + (r.bot.some(b => b.id === 'btnApp_pedidos') ? _marcaHtmlV4395_() : '') + '</button>'));   // V43.95
 }
 function _inicioAbrirV4374_(rama) {
     if (_dosColV4317_()) return;
+    if (rama) _ponerNivelV4389_(); else _quitarNivelV4389_();   // V43.89
     _inicioRamaV4374 = rama || '';
     document.body.classList.remove('vender-v4372'); document.body.classList.add('inicio-on-v4374');
     try { sessionStorage.setItem('vaoVenderV4372', ''); } catch (e) {}
@@ -3310,6 +3360,7 @@ function _inicioAbrirV4374_(rama) {
 }
 function _inicioCerrarV4374_() { document.body.classList.remove('inicio-on-v4374'); try { _medirTotalV438_(); } catch (e) {} }   // V43.77: al salir del Inicio se vuelve a medir la barra de Cobrar
 function _inicioVenderV4374_(buscar) {
+    _ponerNivelV4389_();   // V43.89
     _inicioCerrarV4374_(); document.body.classList.add('vender-v4372');
     try { sessionStorage.setItem('vaoVenderV4372', '1'); } catch (e) {}
     try { window.scrollTo(0, 0); } catch (e) {}
@@ -3647,14 +3698,14 @@ function limpiarVenta() {
         // V11: con una venta enviada sin confirmar, Limpiar = descartarla conscientemente.
         if (!confirm('Hay una venta enviada sin confirmar (' + enCurso.ventaId + ').\n\nSi ya se registró en el servidor, quedará registrada.\n\n¿Descartarla?')) return;
         localStorage.removeItem(_ventaEnCursoKey());
-        ventaActual = [];
+        ventaActual = []; _pedV4391 = null; _pedGuardarV4391_();   // V43.91
         guardarCarrito(); renderVenta();
         cbReset();   // V43.32
         mostrarToast('🗑 Venta en curso descartada', 'rojo');
         return;
     }
     if (ventaActual.length && !confirm('¿Comenzar de nuevo?\n\nSe ' + (ventaActual.length === 1 ? 'quita el producto' : 'quitan los ' + ventaActual.length + ' productos') + ' de esta venta (no se cobró nada).')) return;   // V43.83 (antes «¿Limpiar la venta actual?»)
-    ventaActual = [];
+    ventaActual = []; _pedV4391 = null; _pedGuardarV4391_();   // V43.91
     _borrarBorrador('fiado'); // V22: limpiar también descarta el cliente del fiado escrito
     cbReset();   // V43.32: también lo cargado en el pago mixto y la deuda sumada
     guardarCarrito(); renderVenta();
@@ -3672,6 +3723,7 @@ function abrirConfirm() {
         '<div class="confirm-item"><span>'+i.qty+'× '+i.name.substring(0,30)+'</span><strong>$'+(i.price*i.qty).toLocaleString('es-AR')+'</strong></div>'
     ).join('');
     document.getElementById('confirmTotal').textContent = '$' + total.toLocaleString('es-AR');
+    if (_pedSenaCtsV4391_() > 0) document.getElementById('confirmTotal').innerHTML = '$' + (total - Number(_pedV4391.sena)).toLocaleString('es-AR') + '<div style="font-size:0.8rem;font-weight:700;opacity:0.85;margin-top:2px;">Venta $' + total.toLocaleString('es-AR') + ' − seña $' + Number(_pedV4391.sena).toLocaleString('es-AR') + ' ya pagada</div>';   // V43.92
     const _uV439 = ventaActual.reduce((s, i) => s + Number(i.qty || 0), 0);   // V43.9: en el celular la lista ya se revisó en el paso 2
     document.getElementById('confirmResumenV439').textContent = '🛒 ' + (Number.isInteger(_uV439) ? _uV439 : _uV439.toFixed(1)) + (_uV439 === 1 ? ' unidad' : ' unidades') + ' · ' + ventaActual.length + (ventaActual.length === 1 ? ' producto' : ' productos');
     const enCurso = _leerVentaEnCurso();
@@ -4342,7 +4394,22 @@ async function mostrarCajaServidor() {
         '<div style="font-size:0.72rem;color:#888;margin:6px 0 2px;text-transform:uppercase;letter-spacing:1px;">Entró por medio (ventas + cobros de fiados − vueltos)</div>' + lista(r.cajaPorMedio) +
         (r.fiadoDelDia ? '<div style="font-size:0.85rem;margin-top:6px;">🧾 Quedó fiado hoy: <b>$' + Number(r.fiadoDelDia).toLocaleString('es-AR') + '</b></div>' : '') +
         (mon ? '<div style="font-size:0.85rem;margin-top:6px;">💱 En el cajón también: <b>' + _escH(mon) + '</b></div>' : '') +
-        _premiosHoyV4387_(r.premiosHoy) + _graficoCajaV4354_(r.cajaPorMedio);   // V43.54 · V43.87: premios
+        _movCajaV4392_(r) + _premiosHoyV4387_(r.premiosHoy) + _graficoCajaV4354_(r.cajaPorMedio);   // V43.54 · V43.87: premios · V43.92: otros movimientos
+}
+function _movCajaV4392_(r) {   // V43.92: señas, Entró plata y gastos del día (servidor v048.7). Sin movimientos no se muestra.
+    const mv = r && r.movimientos; if (!mv || !mv.grupos || !mv.grupos.length) return '';
+    const f = n => (n < 0 ? '−$' : '+$') + Math.abs(Number(n)).toLocaleString('es-AR');
+    const med = { EFECTIVO: 'Efectivo', TRANSFERENCIA: 'Transferencia', DEBITO: 'Débito', QR_POSNET: 'QR / Posnet' };
+    const tot = {}; Object.keys(r.cajaPorMedio || {}).forEach(m => tot[m] = Number(r.cajaPorMedio[m]) || 0);
+    Object.keys(mv.porMedio || {}).forEach(m => tot[m] = (tot[m] || 0) + (Number(mv.porMedio[m]) || 0));
+    const totGen = Object.keys(tot).reduce((s, m) => s + tot[m], 0);
+    return '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #ccc;">' +
+        '<div style="font-size:0.72rem;color:#888;margin:0 0 4px;text-transform:uppercase;letter-spacing:1px;">📋 Otros movimientos de la caja hoy</div>' +
+        mv.grupos.map(g => '<div style="display:flex;justify-content:space-between;font-size:0.88rem;padding:2px 0;"><span>' + _escH(g.nombre) + (g.cantidad > 1 ? ' (' + g.cantidad + ')' : '') + '</span><b style="color:' + (g.total < 0 ? '#c62828' : '#2e7d32') + ';">' + f(g.total) + '</b></div>').join('') +
+        '<div style="font-size:0.72rem;color:#888;margin:10px 0 2px;text-transform:uppercase;letter-spacing:1px;">💵 Total en la caja (ventas + movimientos)</div>' +
+        '<div class="resumen-total" style="font-size:1.25rem;">$' + Math.round(totGen * 100 / 100).toLocaleString('es-AR') + '</div>' +
+        Object.keys(tot).map(m => '<div style="display:flex;justify-content:space-between;font-size:0.88rem;padding:2px 0;"><span>' + _escH(med[m] || m) + '</span><b>$' + tot[m].toLocaleString('es-AR') + '</b></div>').join('') +
+        '</div>';
 }
 function _premiosHoyV4387_(l) {   // V43.87: regalos del juego entregados hoy (todos los equipos). Solo se muestra si hubo alguno.
     if (!Array.isArray(l) || !l.length) return '';
@@ -4394,7 +4461,7 @@ function _cbEqCts(l, cot) {
 }
 function _cbCalcular() {
     const cot = _pmCot(), eq = _mxLineas.map(l => _cbEqCts(l, cot));
-    const totalCts = ventaActual.reduce((s, i) => s + Math.round(Number(i.price) * 100) * Number(i.qty), 0) + Math.round(_dcMonto() * 100);   // V43.50: + deuda sumada (cobro único)
+    const totalCts = ventaActual.reduce((s, i) => s + Math.round(Number(i.price) * 100) * Number(i.qty), 0) + Math.round(_dcMonto() * 100) - _pedSenaCtsV4391_();   // V43.50: + deuda sumada (cobro único) · V43.91: − seña del pedido ya pagada
     return { eq: eq, totalCts: totalCts, pagadoCts: eq.reduce((s, x) => s + (isNaN(x) ? 0 : x), 0), sinCot: eq.some(x => isNaN(x)) };
 }
 // V43.50: COBRO ÚNICO — con cobro avanzado (todos los planes desde Code.gs v045.8) el mixto ES el cobro.
@@ -4482,7 +4549,7 @@ function mxAbrir() {
     if (enCurso && enCurso.metodoPago === 'mixto' && enCurso.op && !enCurso.simple) {
         // Cobro enviado sin confirmar: se muestra tal cual se envió, congelado.
         const op = enCurso.op, esp = op.esperado || {};
-        _mxLineas = (op.pagos || []).map(p => ({ _id: _pmSeq++, medio: p.medio, moneda: p.moneda || 'ARS', monto: Number(p.monto) }));
+        _mxLineas = (op.pagos || []).filter(p => !p.senaPedido).map(p => ({ _id: _pmSeq++, medio: p.medio, moneda: p.moneda || 'ARS', monto: Number(p.monto) }));   // V43.91: la seña del pedido no es una línea
         if (op.fiado) _mxLineas.push({ _id: _pmSeq++, medio: 'FIADO', moneda: 'ARS', monto: Number(esp.fiado) || 0, cliente: op.fiado.cliente, telefono: op.fiado.telefono || '' });
         _vd = op.deuda && op.deuda.modo === 'VUELTO' ? { cliente: op.deuda.cliente, telefono: op.deuda.telefono || '', deuda: 0, fiados: [], monto: Number(op.deuda.monto) || 0 } : null;
         if (op.deuda && op.deuda.modo === 'SUMAR') _dc = { cliente: op.deuda.cliente, telefono: op.deuda.telefono || '', deuda: 0, fiados: [], monto: Number(op.deuda.monto) || 0, activo: true };   // V43.50
@@ -4726,7 +4793,7 @@ function mxCambio() {
 function _pmBoton(r) {
     const b = document.getElementById('btnOkConfirm');
     if (!b || /Procesando|Revisando|Confirmado/.test(b.textContent)) return;
-    if (!_mxLineas.length) { b.disabled = true; b.textContent = _cbRapidoActivoV4366_() ? 'Elegí cómo paga' : 'Cargá cuánto paga'; }
+    if (!_mxLineas.length && !(_pedSenaCtsV4391_() > 0 && r.falta === 0)) { b.disabled = true; b.textContent = _cbRapidoActivoV4366_() ? 'Elegí cómo paga' : 'Cargá cuánto paga'; }   // V43.91: si la seña cubre todo no hace falta otro pago
     else if (r.falta > 0) { b.disabled = true; b.textContent = 'Falta ' + _mxFmt(r.falta / 100); }
     else { b.disabled = false; b.textContent = document.getElementById('modalConfirm').classList.contains('cb-unico') ? 'Cobrar ' + _mxFmt(r.c.totalCts / 100) : '🔎 Revisar cobro'; }   // V43.67: después viene la confirmación
 }
@@ -5106,6 +5173,7 @@ function _cbPintarModo(metodo) {
     const dw = document.getElementById('dcWrap'); if (dw) dw.style.display = (av && !_cobroOcultoV4363_('cobro_deuda_venta') && (!mixto || _cbUnico()) && !enCurso) || _dcMonto() > 0 ? 'block' : 'none';   // V43.63: respeta «deuda con la venta» oculta   // V43.50: en el cobro único la deuda se suma dentro del mixto
     const dcCard = document.getElementById('dcCard'); if (dcCard) dcCard.style.display = enCurso ? 'none' : 'flex';
     _dcRefrescar();
+    _pedRenderV4391_();   // V43.91
     if (metodo === 'efectivo') cbPagaConCambio();
     else if (!mixto && !enCurso) { const b = document.getElementById('btnOkConfirm'); if (b && !/Procesando|Confirmado/.test(b.textContent)) { b.disabled = false; b.textContent = _dcMonto() > 0 ? '🔎 Revisar cobro' : '✅ Confirmar'; } }
 }
@@ -5158,6 +5226,10 @@ function _mxArmarOp(opId) {
         const fl = _pmFiadoLinea(); if (fl) op.fiado = { cliente: fl.cliente, telefono: fl.telefono || '' };
         if (_dcMonto() > 0) op.deuda = { cliente: _dc.cliente, telefono: _dc.telefono || '', modo: 'SUMAR', monto: _dcMonto() };   // V43.50
         else if (_vd) op.deuda = { cliente: _vd.cliente, telefono: _vd.telefono || '', modo: 'VUELTO', monto: Number(_vd.monto) || 0 };
+        if (_pedV4391) {   // V43.91: la seña que ya está en la caja va como un pago marcado (el servidor controla medio y monto)
+            op.pedido = { fila: _pedV4391.fila, id: _pedV4391.id };
+            if (_pedSenaCtsV4391_() > 0) op.pagos.push({ medio: _pedV4391.medio, moneda: 'ARS', monto: Number(_pedV4391.sena), senaPedido: true });
+        }
     } else if (_dcMonto() > 0) {
         const need = _cbACobrar(), pc = Number(document.getElementById('cbPagaCon').value) || 0;
         const monto = metodoPagoActual === 'efectivo' && pc > need ? pc : need;
@@ -5177,7 +5249,7 @@ function _mxPreviaRev(e, ingresos, avisos) {
         ingresos.forEach(i => {
             const ext = i.moneda && i.moneda !== 'ARS';
             h += '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #c8e6c9;font-size:0.88rem;">' +
-                 '<span>' + nom(i.medio) + (ext ? ' <b>' + _escH(i.moneda) + '</b><br><small style="opacity:0.8">' + (i.monto != null ? Number(i.monto).toLocaleString('es-AR') + ' ' + _escH(i.moneda) + ' × ' + _mxFmt(i.cot) : '') + '</small>' : '') + '</span>' +
+                 '<span>' + (i.sena ? '🗓️ Seña ya pagada (' + nom(i.medio).replace(/^\S+\s/, '').toLowerCase() + ')' : nom(i.medio)) + (ext ? ' <b>' + _escH(i.moneda) + '</b><br><small style="opacity:0.8">' + (i.monto != null ? Number(i.monto).toLocaleString('es-AR') + ' ' + _escH(i.moneda) + ' × ' + _mxFmt(i.cot) : '') + '</small>' : '') + '</span>' +
                  '<b style="white-space:nowrap">' + _mxFmt(i.importe) + '</b></div>';
         });
         if (e.total != null) h += '<div style="display:flex;justify-content:space-between;padding:5px 0;font-size:0.86rem;"><span>Total de la venta</span><b>' + _mxFmt(e.total) + '</b></div>';
@@ -5215,7 +5287,7 @@ function _cbRevisarLocal(op) {
     (op.pagos || []).forEach((x, n) => {
         const m = x.medio === 'TARJETA' ? 'DEBITO' : x.medio, mon = x.moneda || 'ARS', cm = Math.round(Number(x.monto) * 100);
         let k = 1; if (mon !== 'ARS') k = Number(cot[mon]);
-        ing.push({ n: n, medio: m, moneda: mon, montoMon: cm, cot: k, imp: Math.round(cm * k), efectivo: m === 'EFECTIVO' });
+        ing.push({ n: n, medio: m, moneda: mon, montoMon: cm, cot: k, imp: Math.round(cm * k), efectivo: m === 'EFECTIVO', sena: !!x.senaPedido });   // V43.92: + sena (solo para mostrar)
     });
     for (const x of ing) {
         if (!(x.montoMon > 0)) return { error: 'El importe en ' + x.medio + ' no es válido. No se registró nada: corregilo.' };
@@ -5260,7 +5332,7 @@ function _cbRevisarLocal(op) {
     const cotUsada = {}; ing.forEach(x => { if (x.moneda !== 'ARS') cotUsada[x.moneda] = x.cot; });
     return {
         esperado: { total: T / 100, deuda: D / 100, fiado: F / 100, vuelto: Ve / 100, cot: cotUsada },
-        ingresos: ing.map(x => ({ medio: x.medio, moneda: x.moneda, importe: x.imp / 100, monto: x.montoMon / 100, cot: x.cot, venta: x.aV / 100, deuda: x.aD / 100, exceso: x.aX / 100 })),
+        ingresos: ing.map(x => ({ sena: x.sena, medio: x.medio, moneda: x.moneda, importe: x.imp / 100, monto: x.montoMon / 100, cot: x.cot, venta: x.aV / 100, deuda: x.aD / 100, exceso: x.aX / 100 })),
         avisos: avisos
     };
 }
@@ -5489,7 +5561,106 @@ function _cbUnMedioV4366_() {
     _cbDetalleV4366 = false; _cbRapidoClaveV4366 = ''; _pmError(''); mxRender(false);
 }
 
+// ===== V43.91 (Code.gs v048.6): 🗓️ ENTREGAR UN PEDIDO =====
+// Los productos del pedido se suman a la venta con el precio del pedido. La seña que ya está en la caja va al servidor como
+// un pago marcado (senaPedido) con su medio y su monto; el servidor lo controla contra el pedido. En pantalla baja lo que falta cobrar.
+var PEDIDO_KEY_V4391 = 'vao_pedido_' + PREFIJO;
+var _pedV4391 = (function () { try { return JSON.parse(localStorage.getItem(PEDIDO_KEY_V4391) || 'null'); } catch (e) { return null; } })();
+function _pedGuardarV4391_() { try { if (_pedV4391) localStorage.setItem(PEDIDO_KEY_V4391, JSON.stringify(_pedV4391)); else localStorage.removeItem(PEDIDO_KEY_V4391); } catch (e) {} }
+function _pedSenaCtsV4391_() { return _pedV4391 && Number(_pedV4391.sena) > 0 ? Math.round(Number(_pedV4391.sena) * 100) : 0; }
+function _pedHabilitadoV4391_() { return !!(PRESTACIONES_ACTUAL && PRESTACIONES_ACTUAL.modulos && PRESTACIONES_ACTUAL.modulos.extra_lista_compras === true) && _cbUnico(); }
+function _pedCobrableV4391_(p) { return p.tipo === 'CLIENTE' && (p.estado === 'PENDIENTE' || p.estado === 'LISTO') && p.items && p.items.length && !p.items.some(x => x.mano) && !(p.modo === 'ENVIO' && p.costoEnvio > 0); }
+function _pedMotivoV4391_(p) { return p.items && p.items.some(x => x.mano) ? 'tiene productos que no son del inventario: editalo en Pedidos' : !(p.items && p.items.length) ? 'no tiene productos del inventario: editalo en Pedidos' : p.costoEnvio > 0 ? 'tiene costo de envío: marcalo entregado en Pedidos' : 'no está abierto'; }
+var MEDIOS_TXT_V4391 = { EFECTIVO: 'efectivo', TRANSFERENCIA: 'transferencia', DEBITO: 'débito', QR_POSNET: 'QR / posnet' };
+function _pedFaltanV4391_() {   // productos del pedido que ya no están (completos) en la venta
+    if (!_pedV4391) return [];
+    return (_pedV4391.items || []).filter(x => ventaActual.filter(i => String(i.id) === String(x.id)).reduce((s, i) => s + Number(i.qty), 0) < Number(x.cant)).map(x => x.nombre);
+}
+function _pedCargarV4391_(p) {   // suma los productos del pedido a la venta; devuelve true si quedó cargado
+    if (_leerVentaEnCurso()) { mostrarToast('Hay un cobro enviado sin confirmar: terminalo primero', 'rojo'); return false; }
+    if (_pedV4391 && _pedV4391.id === p.id) return true;
+    if (_pedV4391) { mostrarToast('Ya hay un pedido en esta venta (' + _pedV4391.nombre + '): cobralo o quitalo primero', 'rojo'); return false; }
+    if (!_pedCobrableV4391_(p)) { mostrarToast('Ese pedido no se cobra en el POS: ' + _pedMotivoV4391_(p), 'rojo'); return false; }
+    const lineas = [], malos = [];
+    p.items.forEach(x => {
+        const pr = productos.find(q => String(q.id) === String(x.id));
+        if (!pr || String(pr.name).toUpperCase() !== String(x.nombre).toUpperCase()) { malos.push(x.nombre + ' (cambió en el inventario)'); return; }
+        if (Number(pr.stock) < Number(x.cant)) { malos.push(x.nombre + ' (stock ' + pr.stock + ')'); return; }
+        lineas.push({ id: pr.id, codigo: pr.codigo || '', name: pr.name, price: Number(x.precio), qty: Number(x.cant), stockDisponible: pr.stock, precioModificado: Number(x.precio) !== Number(pr.price), precioOriginal: Number(pr.price) || 0, _pedido: p.id });
+    });
+    if (malos.length) { mostrarToast('No se cargó el pedido: ' + malos.join(', '), 'rojo'); return false; }
+    const c = p.senaCaja && p.senaCaja.estado === 'EN_CAJA' ? p.senaCaja : null;
+    ventaActual = ventaActual.concat(lineas);
+    _pedV4391 = { fila: p.fila, id: p.id, nombre: p.nombre, sena: c ? Number(c.monto) : 0, medio: c ? c.medio : '', items: p.items.map(x => ({ id: x.id, nombre: x.nombre, cant: Number(x.cant) })) };
+    _pedGuardarV4391_(); guardarCarrito(); renderVenta();
+    mostrarToast('🗓️ Pedido de ' + p.nombre + ' cargado' + (c ? ' · seña ' + _mxFmt(c.monto) + ' ya pagada' : ''), 'verde');
+    return true;
+}
+function _pedQuitarV4391_() {
+    if (!_pedV4391 || _leerVentaEnCurso()) return;
+    const id = _pedV4391.id; _pedV4391 = null; _pedGuardarV4391_();
+    ventaActual = ventaActual.filter(i => i._pedido !== id); guardarCarrito(); renderVenta();
+    if (!ventaActual.length) { cerrarConfirm(); mostrarToast('Pedido quitado de la venta', 'naranja'); return; }
+    abrirConfirm();
+}
+function _pedToggleV4391_() {
+    const pn = document.getElementById('pedPanelV4391'), fl = document.getElementById('pedFlechaV4391');
+    if (pn.style.display === 'block') { pn.style.display = 'none'; fl.textContent = '›'; return; }
+    pn.style.display = 'block'; fl.textContent = '⌄'; pn.innerHTML = '<div style="font-size:0.82rem;color:#555;">⏳ Buscando pedidos abiertos…</div>';
+    _llamarAPI('pedidosListar', { token: _tokenActual() }).then(r => {
+        if (!r || !r.success) { pn.innerHTML = '<div style="font-size:0.82rem;color:#c62828;">' + _escH((r && r.error) || 'No se pudieron leer los pedidos.') + '</div>'; return; }
+        const l = (r.pedidos || []).filter(p => p.tipo === 'CLIENTE' && (p.estado === 'PENDIENTE' || p.estado === 'LISTO'));
+        window._pedListaV4391 = l;
+        pn.innerHTML = !l.length ? '<div style="font-size:0.82rem;color:#555;">No hay encargos de clientes abiertos.</div>' : l.map((p, i) => {
+            const ok = _pedCobrableV4391_(p), c = p.senaCaja && p.senaCaja.estado === 'EN_CAJA' ? p.senaCaja : null;
+            return '<div style="padding:8px 0;border-bottom:1px solid #dbe8f7;"><div style="font-weight:800;font-size:0.88rem;">' + _escH(p.nombre) + ' · ' + _escH(String(p.fecha).slice(8, 10) + '/' + String(p.fecha).slice(5, 7)) + (p.hora ? ' ' + _escH(p.hora) : '') + '</div>' +
+                '<div style="font-size:0.78rem;color:#444;">' + _escH((p.items || []).map(x => x.cant + '× ' + x.nombre).join(', ') || p.detalle) + '</div>' +
+                '<div style="font-size:0.78rem;color:#1565c0;font-weight:700;">Total ' + _mxFmt(p.total) + (c ? ' · seña ' + _mxFmt(c.monto) + ' ya pagada' : p.sena ? ' · seña anotada (no está en la caja)' : '') + '</div>' +
+                (ok ? '<button type="button" onclick="_pedElegirV4391_(' + i + ')" style="width:100%;margin-top:6px;padding:10px;border:none;border-radius:10px;background:#1565c0;color:white;font-weight:800;font-size:0.88rem;cursor:pointer;">🗓️ Entregar este pedido</button>'
+                    : '<div style="font-size:0.76rem;color:#c62828;margin-top:4px;">No se cobra acá: ' + _escH(_pedMotivoV4391_(p)) + '.</div>') + '</div>';
+        }).join('');
+    }).catch(() => { pn.innerHTML = '<div style="font-size:0.82rem;color:#c62828;">Sin conexión: probá de nuevo.</div>'; });
+}
+function _pedElegirV4391_(i) {
+    const p = (window._pedListaV4391 || [])[i]; if (!p) return;
+    if (_pedCargarV4391_(p)) abrirConfirm();
+}
+function _pedRenderV4391_() {
+    const w = document.getElementById('pedWrapV4391'); if (!w) return;
+    const enCurso = _leerVentaEnCurso(), card = document.getElementById('pedCardV4391'), bl = document.getElementById('pedBloqueV4391'), pn = document.getElementById('pedPanelV4391');
+    const ver = (_pedHabilitadoV4391_() && !enCurso && metodoPagoActual === 'mixto') || !!_pedV4391;
+    w.style.display = ver ? 'block' : 'none';
+    card.style.display = !_pedV4391 && !enCurso ? 'flex' : 'none';
+    if (_pedV4391) { pn.style.display = 'none'; document.getElementById('pedFlechaV4391').textContent = '›'; }
+    if (!_pedV4391) { bl.style.display = 'none'; bl.innerHTML = ''; return; }
+    bl.style.display = 'block';
+    bl.innerHTML = '<div style="font-weight:900;color:#0d47a1;font-size:0.9rem;">🗓️ Entrega del pedido de ' + _escH(_pedV4391.nombre) + '</div>' +
+        (_pedSenaCtsV4391_() ? '<div style="font-size:0.85rem;font-weight:800;color:#2e7d32;margin-top:4px;">Seña −' + _mxFmt(_pedV4391.sena) + ' ya pagada (' + _escH(MEDIOS_TXT_V4391[_pedV4391.medio] || _pedV4391.medio) + ')</div>' : '<div style="font-size:0.8rem;color:#555;margin-top:4px;">Sin seña en la caja: se cobra el total.</div>') +
+        '<div style="font-size:0.75rem;color:#555;margin-top:2px;">Al cobrar, el pedido queda entregado.</div>' +
+        (enCurso ? '' : '<button type="button" onclick="_pedQuitarV4391_()" style="width:100%;margin-top:8px;padding:9px;border:1.5px solid #bbb;border-radius:10px;background:#fff;color:#555;font-weight:700;font-size:0.85rem;cursor:pointer;">✕ Quitar el pedido de la venta</button>');
+}
+// Desde Pedidos («🛒 Cobrar en el POS»): pos.html?p=XX&pedido=FILA.ID → se carga el pedido y se abre el cobro
+(function () {
+    const q = new URLSearchParams(window.location.search).get('pedido'); if (!q) return;
+    const m = /^(\d+)\.(.+)$/.exec(q); if (!m) return;
+    try { history.replaceState(history.state, '', window.location.pathname + '?p=' + encodeURIComponent(PREFIJO)); } catch (e) {}
+    let n = 0;
+    const t = setInterval(() => {
+        n++;
+        if (n > 240) { clearInterval(t); return; }   // 2 minutos (por si hay que poner el PIN)
+        if (!(productos && productos.length) || !_tokenActual() || !PRESTACIONES_ACTUAL) return;
+        clearInterval(t);
+        _llamarAPI('pedidosListar', { token: _tokenActual() }).then(r => {
+            const p = r && r.success && (r.pedidos || []).find(x => String(x.fila) === m[1] && x.id === m[2]);
+            if (!p) { mostrarToast('No se encontró ese pedido abierto', 'rojo'); return; }
+            if (!_pedHabilitadoV4391_()) { mostrarToast('Entregar un pedido necesita Pedidos y el cobro combinado', 'rojo'); return; }
+            if (_pedCargarV4391_(p)) abrirConfirm();
+        }).catch(() => mostrarToast('Sin conexión: no se pudo cargar el pedido', 'rojo'));
+    }, 500);
+})();
+function _quienAtiendeV4392_() { try { return (localStorage.getItem('vao_operador_' + PREFIJO) || '').trim().slice(0, 60) || 'POS'; } catch (e) { return 'POS'; } }   // V43.92: el nombre que se guardó en el equipo desde Pedidos
 function _cbRutaSimple() {
+    if (_pedV4391) return null;   // V43.91: entregar un pedido va siempre por el motor («cobrar»)
     if (!_cbUnico() || !_pmAbierto() || _dcMonto() > 0 || _vd || _pmFiadoLinea() || !_mxLineas.length) return null;
     const medios = [...new Set(_mxLineas.map(l => l.medio === 'QR_POSNET' ? 'DEBITO' : l.medio))];
     if (medios.length !== 1 || _mxLineas.some(l => (l.moneda || 'ARS') !== 'ARS')) return null;
@@ -5501,10 +5672,11 @@ async function confirmarVentaMixto() {
     let enCurso = _leerVentaEnCurso();
     if (!enCurso) {
         if (!ventaActual.length) { mostrarToast('Agregá productos primero', 'rojo'); return; }
+        if (_pedV4391 && _pedFaltanV4391_().length) { _pmAviso('⚠️ Faltan productos del pedido', 'En la venta faltan productos del pedido de ' + _escH(_pedV4391.nombre) + ': ' + _escH(_pedFaltanV4391_().join(', ')) + '. Volvé a agregarlos o tocá «✕ Quitar el pedido».', '#e65100'); return; }   // V43.91
         if (_dcLeyendoSinSumar()) { _pmAviso('⚠️ Deuda leída sin sumar', 'Tenés una deuda leída sin sumar al cobro. Tocá «Sumar … al cobro» o cerrá la tarjeta naranja para poder cobrar.', '#e65100'); return; }
         if (_pmAbierto()) {
             const r = _pmRenderResumen();
-            if (!_mxLineas.length) { _pmError('⚠️ Cargá al menos un pago (efectivo, tarjeta, transferencia, fiado…) o tocá «✕ cerrar» para cobrar normal.'); return; }
+            if (!_mxLineas.length && !(_pedSenaCtsV4391_() > 0 && r.falta === 0)) { _pmError('⚠️ Cargá al menos un pago (efectivo, tarjeta, transferencia, fiado…) o tocá «✕ cerrar» para cobrar normal.'); return; }
             if (r.falta > 0) { _pmError('⚠️ Todavía falta cubrir ' + _mxFmt(r.falta / 100) + ' — agregá otro medio o Fiado antes de confirmar.'); return; }
             if (_pmFiadoLinea() && r.vuelto > 0) { _pmError('⚠️ Con fiado no puede haber vuelto: tocá ✕ en el fiado y cargalo por ' + _mxFmt((_pmFiadoLinea().monto * 100 - r.vuelto) / 100) + '.'); return; }
             if (_pmFiadoLinea() && (_vd || _dcMonto() > 0)) { _pmAviso('⛔ No disponible', PM_NO_REFINANCIA, '#c62828'); return; }
@@ -5572,7 +5744,7 @@ async function confirmarVentaMixto() {
             _cbProg('🔁 Procesando: reintentando (' + (n + 1) + ') · no se cobra dos veces…'); await new Promise(r => setTimeout(r, CB_REINTENTOS[n]));
         }
         _cbProg(n === 0 ? '⏳ Procesando: registrando el cobro en la planilla…' : '🔁 Procesando: reintento ' + (n + 1) + ' en curso…');
-        try { resp = await _llamarAPI('cobrar', { token: _tokenActual(), op: enCurso.op }); } catch (e) { resp = null; _diag('cobrar: sin respuesta (' + (e && e.message || e) + ')'); }
+        try { resp = await _llamarAPI('cobrar', { token: _tokenActual(), op: enCurso.op, operador: _quienAtiendeV4392_() }); } catch (e) { resp = null; _diag('cobrar: sin respuesta (' + (e && e.message || e) + ')'); }
         if (resp && (resp.success || resp.definitivo)) break;
         _diag('cobrar intento ' + (n + 1) + ': ' + (resp ? (resp.ocupado ? 'servidor ocupado (no escribió nada)' : 'sin terminar: ' + resp.error) : 'sin respuesta'));
     }
@@ -5590,6 +5762,7 @@ async function confirmarVentaMixto() {
         if (items.length) guardarVentaDia({ items, total, hora, metodoPago: 'mixto' });
         ventaActual = []; localStorage.removeItem(CARRITO_KEY); renderVenta(); cargarProductos();
         _mxLineas = []; _mxRevisado = null; _vd = null; _dc = null; _vdResetUI(); _dcResetUI();   // la próxima venta empieza limpia
+        if (enCurso.op.pedido) { const pn = _pedV4391 ? _pedV4391.nombre : ''; _pedV4391 = null; _pedGuardarV4391_(); _pedRenderV4391_(); setTimeout(() => mostrarToast('🗓️ ' + (resp.pedido && resp.pedido.estado === 'ENTREGADO' ? 'El pedido de ' + (resp.pedido.nombre || pn) + ' quedó entregado' : 'Revisá el pedido en Pedidos'), resp.pedido && resp.pedido.estado === 'ENTREGADO' ? 'verde' : 'naranja'), 2500); }   // V43.91
         _cbPasosFin(rs, Date.now() - tIni, resp.yaExistia);   // V43.46: cada paso tildado, con el tiempo medido por el servidor
         if (items.length) { document.getElementById('btnTicketWA').style.display = 'block'; _tkBoton(); }
         _nuevaVentaV4379_(btn);   // V43.79 (antes: btn.textContent = '✅ Confirmado')
@@ -6446,6 +6619,20 @@ new MutationObserver(function () {
         history.back();
     }
 }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['class'] });
+// V43.89: «freno» de nivel. Se agrega al historial EN EL TOQUE que abre una rama o Vender (Chrome ignora las entradas creadas sin un toque).
+// Atrás lo gasta y vuelve al Inicio; el freno de siempre (guarda) queda debajo, así en el Inicio Atrás sigue avisando antes de salir.
+var _nivelEnHistorialV4389 = false;   // var: puede consultarse antes de llegar a esta línea
+function _ponerNivelV4389_() {
+    if (_dosColV4317_() || _nivelEnHistorialV4389) return;
+    const ua = navigator.userActivation; if (ua && !ua.isActive) return;   // sin un toque (ej.: al abrir con venta a medias) no se pone: el navegador lo ignoraría
+    _ponerGuarda_();
+    try { history.pushState({ vaoNivel: 1 }, ''); _nivelEnHistorialV4389 = true; } catch (e) {}
+}
+function _quitarNivelV4389_() {   // volvió al Inicio con 🏠 (no con Atrás): se saca el freno de nivel para que no quede uno de más
+    if (!_nivelEnHistorialV4389) return;
+    _nivelEnHistorialV4389 = false; _ignorarPop = true;
+    try { history.back(); } catch (e) { _ignorarPop = false; }
+}
 window.addEventListener('popstate', function () {
     if (_ignorarPop) { _ignorarPop = false; return; }
     const capas = _capasAbiertas_();
@@ -6455,6 +6642,12 @@ window.addEventListener('popstate', function () {
         if (_capasAbiertas_().length && !_modalEnHistorial) { history.pushState({ vaoModal: 'capa' }, ''); _modalEnHistorial = 'capa'; }
         return;
     }
+    if (_nivelEnHistorialV4389) {   // V43.89: se gastó el freno de nivel → al Inicio, sin aviso (la guarda sigue puesta)
+        _nivelEnHistorialV4389 = false;
+        _inicioAbrirV4374_('');
+        return;
+    }
+    if (!_dosColV4317_() && (!document.body.classList.contains('inicio-on-v4374') || _inicioRamaV4374)) _inicioAbrirV4374_('');   // V43.89: sin freno de nivel (ej.: abrió con venta a medias): va al Inicio Y avisa
     // Sin nada abierto: se consumió la guarda. Avisar; si vuelve a tocar Atrás enseguida, sale (el navegador ya no tiene guarda).
     _guardaPuesta = false; _guardaPendiente = true; _avisoSalirHasta = Date.now() + 2500;
     mostrarToast('👋 Para salir de VAO POS, tocá Atrás otra vez', 'naranja');
@@ -6473,7 +6666,7 @@ function _telWaVAO_(t) {
         if (d.indexOf('569') === 0 && d.length === 11) return d;
         if (d.indexOf('56') === 0 && d.length === 10) return '569' + d.slice(2);
         if (d.charAt(0) === '0') d = d.slice(1);
-        if (d.length === 9 && d.charAt(0) === '9') return '56' + d;
+        if (d.length === 9 && /^[2-9]/.test(d)) return '56' + d;   // V43.93: también fijos (65 2389207 → 56652389207)
         if (d.length === 8) return '569' + d;
         if (d.indexOf('54') === 0 || d.indexOf('56') === 0) return d;   // número de otro país ya completo
         return d;
@@ -6607,15 +6800,72 @@ document.getElementById('modalAjuste').addEventListener('input', function (ev) {
     if (ev.target.id === 'ajustePrecioNuevo') { ajusteConfirmaciones = {}; ocultarConfirmAjuste(); ev.target.classList.remove('mal'); }
 });
 
+// ========== V43.97: PROBÁ LOS 3 PLANES (solo en la prueba activa) ==========
+// Es SOLO UNA VISTA: esconde los botones de los planes de arriba para que el comerciante vea cómo quedaría su POS.
+// No cambia ningún permiso (el servidor sigue decidiendo cada acción). El plan de cada botón viene del servidor
+// (prestaciones.apps[].grupo, calculado desde PLANES_VAO); nombre y precio de cada plan, de getPlanesPublicos.
+function _claveVistaV4397_() { return 'vao_vista_plan_' + (typeof PREFIJO !== 'undefined' ? PREFIJO : ''); }
+function _vistaPlanV4397_() { let v = ''; try { v = localStorage.getItem(_claveVistaV4397_()) || ''; } catch (e) {} return ['P1', 'P2', 'P3'].indexOf(v) !== -1 ? v : 'P3'; }
+function _selVistaHtmlV4397_() {
+    const v = _vistaPlanV4397_();
+    return '<div class="vp-sel-v4397" role="group" aria-label="Ver el POS con el plan">' + ['P1', 'P2', 'P3'].map(g =>
+        '<button type="button" class="' + (g === v ? 'on' : '') + '" data-g="' + g + '" onclick="elegirVistaPlanV4397(\'' + g + '\')">' + _escHTML(_NOMBRE_GRUPO_V4397[g]) + (g === v ? ' ✓' : '') + '</button>').join('') +
+        '</div><div class="vp-linea-v4397" id="vpLineaV4397"></div>';
+}
+function elegirVistaPlanV4397(g) {
+    if (['P1', 'P2', 'P3'].indexOf(g) === -1) return;
+    try { localStorage.setItem(_claveVistaV4397_(), g); } catch (e) {}
+    document.querySelectorAll('#avisoPrueba .vp-sel-v4397 button').forEach(b => { const on = b.dataset.g === g; b.classList.toggle('on', on); b.textContent = _NOMBRE_GRUPO_V4397[b.dataset.g] + (on ? ' ✓' : ''); });
+    _aplicarVistaPlanV4397_();
+    const ln = document.getElementById('vpLineaV4397'); if (ln) { ln.style.transition = 'background .3s'; ln.style.background = '#C8E6C9'; ln.style.borderRadius = '8px'; setTimeout(() => { ln.style.background = ''; }, 1200); }   // V43.98: sin cartelito encima de los botones
+}
+function _lineaVistaV4397_() {
+    const el = document.getElementById('vpLineaV4397'); if (!el) return;
+    const g = _vistaPlanV4397_(), p = (_PLANES_VISTA_V4397 || []).find(x => x.codigo === _CODIGO_GRUPO_V4397[g]);
+    const nom = (p && p.nombre) || _NOMBRE_GRUPO_V4397[g], pre = p && Number(p.precioRegular) > 0 ? ' ($' + Number(p.precioRegular).toLocaleString('es-AR') + ' por mes)' : '';
+    el.textContent = 'Estás viendo ' + nom + pre + (g === 'P3' ? ': todo lo que tiene VAO POS.' : ': así se vería tu POS con este plan. En la prueba igual podés usar todo.');
+}
+async function _cargarPlanesVistaV4397_() {
+    _lineaVistaV4397_();
+    if (_PLANES_VISTA_V4397) return;
+    try { const r = await _llamarAPI('getPlanesPublicos', {}); _PLANES_VISTA_V4397 = (r && r.planes) || []; } catch (e) { _PLANES_VISTA_V4397 = null; }
+    _lineaVistaV4397_();
+}
+function _aplicarVistaPlanV4397_() {
+    const b = document.body; if (!b) return;
+    b.classList.remove('vista-p1-v4397', 'vista-p2-v4397');
+    document.querySelectorAll('[data-planv4397]').forEach(x => x.removeAttribute('data-planv4397'));
+    const apps = _appsV43_();
+    if (!_VISTA_ACTIVA_V4397 || !apps) { _lineaVistaV4397_(); return; }
+    const porBoton = {}; Object.keys(BOTON_APP_V43_).forEach(k => { porBoton[BOTON_APP_V43_[k]] = k; });
+    apps.forEach(a => {
+        if (a.grupo !== 'P2' && a.grupo !== 'P3') return;   // sin dato de plan, P1 o complemento: siempre a la vista (no desaparece nada por error)
+        [porBoton[a.id], 'btnApp_' + a.id, 'hdrApp_' + a.id, 'ctaApp_' + a.id, 'menuApp_' + a.id].forEach(id => { const el = id && document.getElementById(id); if (el) el.setAttribute('data-planv4397', a.grupo); });
+    });
+    const g = _vistaPlanV4397_();
+    if (g !== 'P3') b.classList.add(g === 'P1' ? 'vista-p1-v4397' : 'vista-p2-v4397');
+    const ocultos = g === 'P1' ? ['P2', 'P3'] : g === 'P2' ? ['P3'] : [];
+    document.querySelectorAll('#planesPos > .tarjeta-plan').forEach(s => {   // una rama que queda sin botones dice por qué (no queda en blanco)
+        const bot = s.querySelector('.tp-botones'); if (!bot) return;
+        let v = bot.querySelector('.vp-vacia-v4397'); if (!v) { v = document.createElement('div'); v.className = 'vp-vacia-v4397'; bot.appendChild(v); }
+        const visibles = [...bot.querySelectorAll('.btn-tool')].filter(x => x.style.display !== 'none' && ocultos.indexOf(x.getAttribute('data-planv4397')) === -1);
+        v.classList.toggle('si', !visibles.length && ocultos.length > 0);
+        v.textContent = '🔒 Con ' + _NOMBRE_GRUPO_V4397[g] + ' esta parte no tiene herramientas. Tocá P3 PRO arriba para verlas.';
+    });
+    _lineaVistaV4397_();
+}
 // ========== V23: PLAN PRUEBA (7 días + 3 de gracia, controlado por el servidor) ==========
 function mostrarEstadoPrueba(ep) {
     const div = document.getElementById('avisoPrueba');
     ['btnIngreso', 'btnAjuste', 'btnAnularP2'].forEach(id => { const b = document.getElementById(id); if (b) b.classList.remove('bloqueado-prueba'); });
     document.querySelector('.btn-cobrar').classList.remove('bloqueado-prueba');
+    _VISTA_ACTIVA_V4397 = false; _aplicarVistaPlanV4397_();   // V43.97: fuera de la prueba activa, se ve todo lo contratado (como siempre)
     if (!ep) { div.style.display = 'none'; return; }
     if (ep.estado === 'ACTIVA') {
         div.className = ''; div.style.display = 'block'; div.style.background = '#E3F2FD'; div.style.color = '#0D47A1';
-        div.innerHTML = _escHTML('🧪 Prueba gratuita: día ' + ep.dia + ' de 7 (hasta el ' + ep.venceTxt + ')') + ' <button onclick="abrirPagoPlan()" style="background:#1565C0;">💳 Elegir plan</button>'; // V29
+        div.innerHTML = _escHTML('🎁 Prueba gratis (día ' + ep.dia + ' de 7, hasta el ' + ep.venceTxt + '): probá los 3 planes y mirá las diferencias') + _selVistaHtmlV4397_() + ' <button onclick="abrirPagoPlan()" style="background:#1565C0;">💳 Elegir plan</button>'; // V29 · V43.97: + selector de planes
+        _VISTA_ACTIVA_V4397 = true; _aplicarVistaPlanV4397_(); _cargarPlanesVistaV4397_();
+        return;
     } else if (ep.estado === 'GRACIA') {
         div.className = 'gracia'; div.style.display = 'block'; div.style.background = ''; div.style.color = '';
         div.innerHTML = _escHTML('⏳ Tu prueba terminó el ' + ep.venceTxt + '. Seguís operando hasta el ' + ep.finGraciaTxt + ': elegí un plan para seguir.') + '<br><button onclick="abrirPagoPlan()">💳 Elegir mi plan</button>'; // V29
@@ -6668,7 +6918,8 @@ async function cargarMiPlanV40() {
     if (!conGrupos) ['P1', 'P2', 'P3', 'C'].forEach(g => { const ps = porG(g); if (ps.length) h += '<div class="mp-grupo">' + (conGrupos ? grupos[g] : 'Lo que incluye') + '</div>' + ps.map(x => '<span class="mp-chip">' + _escHTML(x.nombre) + '</span>').join(''); });
     (r.complementos || []).forEach(c => { h += '<div style="font-size:0.78rem;color:#555;">➕ ' + _escHTML(c.nombre) + (c.vence ? ' · hasta ' + _escHTML(c.vence) : '') + '</div>'; });
     if ((r.suspendidas || []).length) h += '<div class="mp-grupo" style="color:#B71C1C;">Suspendido por VAO Sistemas</div>' + r.suspendidas.map(x => '<span class="mp-chip off">' + _escHTML(x.nombre || x) + '</span>').join('');
-    if (r.totalMensual !== null && r.totalMensual !== undefined) h += '<div style="font-size:0.85rem;margin-top:6px;"><b>Total mensual:</b> $' + Number(r.totalMensual).toLocaleString('es-AR') + '</div>';
+    if (r.regalo && r.regalo.hasta) h += '<div style="font-size:0.9rem;margin-top:6px;padding:8px 10px;border-radius:10px;background:#F3E5F5;color:#4A148C;"><b>🎁 Regalo de VAO hasta el ' + _escH(r.regalo.hasta) + '</b>' + (r.totalMensual !== null && r.totalMensual !== undefined ? '<br><span style="font-size:0.82rem;">Después: $' + Number(r.totalMensual).toLocaleString('es-AR') + ' por mes</span>' : '') + '</div>';   // V43.90
+    else if (r.totalMensual !== null && r.totalMensual !== undefined) h += '<div style="font-size:0.85rem;margin-top:6px;"><b>Total mensual:</b> $' + Number(r.totalMensual).toLocaleString('es-AR') + '</div>';
     h += _sugProHtmlV4363_(r.sugerenciaPRO);   // V43.63: recomendación de P3 PRO (solo en Mi plan; nunca durante el cobro)
     if (!conGrupos) h += '<button onclick="pedirCambioPlanV40()" style="width:100%;margin:10px 0 14px;padding:12px;border:none;border-radius:12px;background:#E8F5E9;color:#1B5E20;font-weight:800;font-family:inherit;font-size:0.92rem;cursor:pointer;">💬 Pedir un cambio de plan o un complemento</button>' +
         '<div style="font-size:0.75rem;color:#777;margin-bottom:10px;">El cambio lo hace VAO Sistemas cuando se registra el pago. Tus ventas, fiados y pagos nunca se borran al cambiar de plan.</div>';
@@ -7582,6 +7833,7 @@ function suscWhatsAppV4388() {
     window.open('https://wa.me/?text=' + encodeURIComponent(m.slice(0, 300) + ' ' + u), '_blank', 'noopener');
 }
 function abrirMenuV4362() {
+    try { _suscMenuV4388_(); } catch (e) {}   // V43.99: con la configuración que hay en este momento
     const m = document.getElementById('menuV4362'); if (!m) return;
     m.hidden = false; document.body.classList.add('menu-abierto-v4362');
     const b = document.getElementById('btnMenuV4362'); if (b) b.setAttribute('aria-expanded', 'true');

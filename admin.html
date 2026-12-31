@@ -807,6 +807,7 @@ details.ctr-com[open] > summary { border-bottom:1px solid #EEF2F6; }
                     <button class="btn-primario" id="btnPC43" style="background:#283593;" onclick="abrirPC43()">📋 Planes y contrataciones <span id="badgePC43" style="display:none;background:#FFB300;color:#222;border-radius:999px;padding:1px 8px;margin-left:4px;font-size:0.78rem;"></span></button>
                     <button class="btn-primario" id="btnContratos" style="background:#00695C;" onclick="abrirModalContratos()">📄 Contratos</button>
                     <button class="btn-primario" id="btnCobros" style="background:#2E7D32;" onclick="abrirModalCobros()">📊 Cobros</button>
+                    <button class="btn-primario" id="btnMiClaveV40" style="background:#6D4C41;" onclick="abrirMiClaveV40()">🔑 Mi clave</button>   <!-- V40 -->
                     <button class="btn-primario" id="btnOpiniones" style="background:#37474F;" onclick="abrirOpiniones()">💬 Opiniones <span id="badgeOpiniones" style="display:none;background:#FFB300;color:#222;border-radius:999px;padding:1px 8px;margin-left:4px;font-size:0.78rem;"></span></button>   <!-- V29 -->
                     <button class="btn-primario btn-verde" onclick="abrirModalAlta()">
                         ＋ Nuevo cliente
@@ -1027,6 +1028,26 @@ details.ctr-com[open] > summary { border-bottom:1px solid #EEF2F6; }
     </div>
 </div>
 
+<!-- V40: 🔑 Mi clave — cambiar la clave de Admin -->
+<div class="modal-overlay" id="modalMiClaveV40">
+    <div class="modal" style="max-width:460px;">
+        <div class="modal-titulo">🔑 Cambiar mi clave de Admin</div>
+        <div class="ayuda" style="margin-bottom:10px;padding:10px;border-radius:10px;background:#FFF8E1;color:#5D4037;"><b>No uses la misma clave que en Google, tu correo ni ningún otro sitio.</b> Si Chrome ve una clave repetida, puede marcar el sitio como peligroso.</div>
+        <form id="formMiClaveV40" autocomplete="on" onsubmit="event.preventDefault();cambiarMiClaveV40();">
+            <input type="text" name="username" autocomplete="username" value="admin-vao" style="display:none;" aria-hidden="true" tabindex="-1">
+            <div class="form-grupo"><label class="form-label" for="mcActualV40">Clave actual</label><input class="form-input" type="password" id="mcActualV40" autocomplete="current-password" maxlength="100"></div>
+            <div class="form-grupo"><label class="form-label" for="mcNuevaV40">Clave nueva (mínimo 10, con letras y números)</label><input class="form-input" type="password" id="mcNuevaV40" autocomplete="new-password" maxlength="100"></div>
+            <div class="form-grupo"><label class="form-label" for="mcNueva2V40">Repetí la clave nueva</label><input class="form-input" type="password" id="mcNueva2V40" autocomplete="new-password" maxlength="100"></div>
+            <label style="display:flex;gap:6px;align-items:center;font-size:0.85rem;margin:4px 0 10px;"><input type="checkbox" onchange="['mcActualV40','mcNuevaV40','mcNueva2V40'].forEach(i=>document.getElementById(i).type=this.checked?'text':'password')"> Mostrar las claves</label>
+            <div id="mcMsgV40" class="ayuda" style="min-height:1.2em;margin-bottom:8px;"></div>
+            <div style="display:flex;gap:8px;">
+                <button type="submit" class="btn-primario btn-verde" id="mcBtnV40" style="flex:1;">🔑 Cambiar clave</button>
+                <button type="button" class="btn-primario" style="flex:1;background:#90A4AE;" onclick="cerrarMiClaveV40()">Cerrar</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- V29: 💬 Opiniones de los comercios (sugerencias, mejoras y problemas). Solo escribe estado y respuesta; el texto del comercio no se toca. -->
 <div class="modal-overlay" id="modalOpiniones">
     <div class="modal" style="max-width:760px;">
@@ -1062,14 +1083,14 @@ details.ctr-com[open] > summary { border-bottom:1px solid #EEF2F6; }
 
 <script>
 // V43.52 · Admin V29: banderita del país según la dirección de la página (vaopos.vercel.app = Chile; vaopos-ar… = Argentina). Dibujada en SVG: en Windows, Chrome no dibuja las banderas emoji.
-function _paisVAO() { var h = String(location.hostname || ''); return h === 'vaopos.vercel.app' ? 'CL' : (h.indexOf('vaopos-ar') === 0 ? 'AR' : ''); }
+function _paisVAO() { var h = String(location.hostname || ''); return (h === 'vaopos.vercel.app' || h.indexOf('vaopos-cl') === 0) ? 'CL' : (h.indexOf('vaopos-ar') === 0 ? 'AR' : ''); }
 function _banderaVAO(alto, sinMargen) {
     var p = _paisVAO(), a = alto || 12, w = Math.round(a * 1.5), s = 'width:' + w + 'px;height:' + a + 'px;vertical-align:-2px;margin-right:' + (sinMargen ? 0 : 5) + 'px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.25);';
     if (p === 'CL') return '<svg role="img" aria-label="Chile" viewBox="0 0 30 20" style="' + s + '"><title>Chile</title><rect width="30" height="20" fill="#D52B1E"/><rect width="30" height="10" fill="#fff"/><rect width="10" height="10" fill="#0039A6"/><polygon points="5,2 5.9,4.8 8.8,4.8 6.4,6.5 7.3,9.2 5,7.5 2.7,9.2 3.6,6.5 1.2,4.8 4.1,4.8" fill="#fff"/></svg>';
     if (p === 'AR') return '<svg role="img" aria-label="Argentina" viewBox="0 0 30 20" style="' + s + '"><title>Argentina</title><rect width="30" height="20" fill="#74ACDF"/><rect y="6.67" width="30" height="6.67" fill="#fff"/><circle cx="15" cy="10" r="2.3" fill="#F6B40E"/></svg>';
     return '';
 }
-const APP_VERSION = 36;   // V36: «Quitar fondo» ocupa una sola línea (estado · llave); «Ver detalle ▾» abre el informe completo. Sigue leyendo el estado real del servidor.
+const APP_VERSION = 41;   // V41: (seguridad, 29/12) el ingreso al Admin manda la clave en el CUERPO del pedido (POST), nunca en la dirección web (el servidor ya lo aceptaba: doPost). V40: 🔑 Mi clave — cambiar la clave de Admin desde Admin (servidor v048.8; la clave viaja en el cuerpo del pedido, no en la dirección). V39: si no hay período PAGADO, el recuadro de cortesía lo dice (antes decía «ya se usó» aunque fuera un regalo). V38:   // V38: 🗑️ Eliminar comercio (solo suspendidos, escribiendo el prefijo y ELIMINAR; copia previa; servidor v048.3). V37:   // V37: 🎁 Regalar meses (1, 3, 6 o 12 meses de P1, P2 o P3 PRO, sin pago; servidor v048.2). V36:   // V36: «Quitar fondo» ocupa una sola línea (estado · llave); «Ver detalle ▾» abre el informe completo. Sigue leyendo el estado real del servidor.
 document.addEventListener('DOMContentLoaded', function(){
     var tag = document.createElement('span');
     tag.id = 'version-tag';
@@ -1214,8 +1235,8 @@ async function iniciarSesion() {
     btn.disabled  = true;
 
     try {
-        const data = encodeURIComponent(JSON.stringify({ clave }));
-        const r    = await fetch(API_URL + '?action=adminLogin&data=' + data, { redirect: 'follow' });
+        const r    = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },   // V41: la clave no va en la dirección
+                                    body: JSON.stringify({ action: 'adminLogin', data: { clave } }) });
         const res  = await r.json();
 
         if (res.error) { mostrarError(res.error); return; }
@@ -1947,7 +1968,7 @@ const ESTADOS_COMERCIALES = {
 };
 const MEDIOS_PAGO = [['TRANSFERENCIA', 'Transferencia bancaria'], ['MERCADO_PAGO', 'Mercado Pago (n.º de operación)']]; // V15: solo medios verificables
 let _vpFraseMem = ''; // V15
-const TIPOS_REGISTRO = { PAGO: '💵 Pago', PAGO_SIMULADO: '🧪 Pago simulado', CORTESIA: '🎁 Cortesía (sin pago)', REGULARIZACION: '🛠️ Regularización', SINCRONIZACION: '🔄 Sincronización' };
+const TIPOS_REGISTRO = { PAGO: '💵 Pago', PAGO_SIMULADO: '🧪 Pago simulado', CORTESIA: '🎁 Cortesía (sin pago)', REGALO: '🎁 Regalo de meses (sin pago)', REGULARIZACION: '🛠️ Regularización', SINCRONIZACION: '🔄 Sincronización' };
 
 function _nuevaClave() {
     try { if (crypto.randomUUID) return crypto.randomUUID(); } catch (e) {}
@@ -2229,6 +2250,19 @@ function renderVigenciaPagos() {
         '<div class="form-grupo"><label class="form-label">Motivo</label><input class="form-input" id="vpIntMotivo" maxlength="200" placeholder="' + (r.interno ? 'Ej.: pasa a ser cliente' : 'Ej.: mi cuenta para usar el sistema') + '"></div></div>' +
         '<button class="btn-accion" style="background:' + (r.interno ? '#eee' : '#2E7D32;color:white') + ';" onclick="vpPrevia(\'setComercioInterno\', this)">' + (r.interno ? 'Quitar la marca (vista previa)' : 'Marcar como interno (vista previa)') + '</button><div id="vpBox_setComercioInterno"></div></div>';
 
+    // V37: 🎁 Regalar meses (no es un pago; no para comercios internos)
+    if (!r.interno && (r.contratables || []).length) {
+        const defR = (r.contratables.find(p => p.codigo === r.plan) || r.contratables[r.contratables.length - 1]);
+        h += '<div class="vp-caja" style="border-color:#6A1B9A;"><h4>🎁 Regalar meses (sin pago)</h4>' +
+            '<div class="ayuda" style="margin-bottom:6px;">Para regalar el sistema (familia, un cliente al que querés ayudar…). <b>No es un pago</b>: no suma en lo cobrado, no pide cuenta ni referencia y no usa ofertas ni cupos. Empieza hoy, o al terminar lo que ya tiene pagado. Al terminar, vence como cualquier plan.</div>' +
+            '<div class="form-fila"><div class="form-grupo"><label class="form-label">Plan</label><select class="form-input" id="vpRegaloPlan">' +
+            r.contratables.map(p => '<option value="' + _esc(p.codigo) + '"' + (p.codigo === defR.codigo ? ' selected' : '') + '>' + _esc(p.nombre) + '</option>').join('') + '</select></div>' +
+            '<div class="form-grupo" style="max-width:160px;"><label class="form-label">Cuánto tiempo</label><select class="form-input" id="vpRegaloMeses"><option value="1">1 mes</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">1 año</option></select></div></div>' +
+            '<div class="form-fila"><div class="form-grupo" style="max-width:180px;"><label class="form-label">Operador</label><input class="form-input" id="vpRegaloOperador" maxlength="40" placeholder="Ej.: Víctor"></div>' +
+            '<div class="form-grupo"><label class="form-label">Motivo</label><input class="form-input" id="vpRegaloMotivo" maxlength="200" placeholder="Ej.: regalo a mi hermano"></div></div>' +
+            '<button class="btn-accion" style="background:#6A1B9A;color:white;" onclick="vpPrevia(\'registrarRegalo\', this)">Vista previa del regalo</button><div id="vpBox_registrarRegalo"></div></div>';
+    }
+
     if (r.plan !== 'PRUEBA') {
         // Cortesía
         h += '<div class="vp-caja"><h4>🎁 Cortesía sin pago (1 a 7 días)</h4>';
@@ -2237,7 +2271,7 @@ function renderVigenciaPagos() {
               '<div class="form-fila"><div class="form-grupo" style="max-width:120px;"><label class="form-label">Días</label><select class="form-input" id="vpCortesiaDias">' + [1,2,3,4,5,6,7].map(n => '<option>' + n + '</option>').join('') + '</select></div>' +
               '<div class="form-grupo"><label class="form-label">Motivo</label><input class="form-input" id="vpCortesiaMotivo" maxlength="200" placeholder="Ej.: demora del banco en acreditar"></div></div>' +
               '<button class="btn-accion" style="background:#6A1B9A;color:white;" onclick="vpPrevia(\'registrarCortesia\', this)">Vista previa</button><div id="vpBox_registrarCortesia"></div>'
-            : '<div class="ayuda" id="vpCortesiaNo">' + (k.historico ? 'Primero regularizá o registrá un pago (la cortesía es sobre un período contratado).' : 'Ya se usó la cortesía de este período (máximo una; no se encadenan).') + '</div>';
+            : '<div class="ayuda" id="vpCortesiaNo">' + (k.historico ? 'Primero regularizá o registrá un pago (la cortesía es sobre un período contratado).' : !(r.historial || []).some(x => /^(PAGO|PAGO_SIMULADO|REGULARIZACION)$/.test(x.tipo)) ? 'La cortesía es solo sobre un período PAGADO. Este comercio todavía no tiene pagos (un 🎁 regalo de meses no cuenta).' : 'Ya se usó la cortesía de este período (máximo una; no se encadenan).')   // V39 + '</div>';
         h += '</div>';
         // Regularizar
         if (r.puedeRegularizar) {
@@ -2250,6 +2284,15 @@ function renderVigenciaPagos() {
                 '<button class="btn-accion" style="background:#E65100;color:white;" onclick="vpPrevia(\'regularizarVigencia\', this)">Vista previa</button><div id="vpBox_regularizarVigencia"></div></div>';
         }
     }
+
+    // V38: 🗑️ Eliminar comercio (solo suspendidos)
+    h += '<div class="vp-caja" style="border-color:#C62828;"><h4>🗑️ Eliminar comercio</h4>' +
+        '<div class="ayuda" style="margin-bottom:6px;"><b>Solo para un comercio SUSPENDIDO</b> (primero tocá 🔒 en la lista). Antes de borrar se copia todo a la planilla <b>VAO_ARCHIVO_ELIMINADOS</b> de tu Drive. Se borran sus hojas, su PIN, sus sesiones y sus filas en VENDEDORES y CLIENTES_VAO. Los pagos y períodos de VAO NO se borran. <b>No se puede deshacer desde acá.</b></div>' +
+        '<div class="form-fila"><div class="form-grupo" style="max-width:150px;"><label class="form-label">Escribí el prefijo</label><input class="form-input" id="vpElimEscribe" maxlength="4" autocomplete="off" placeholder="' + _esc(vigenciaPrefijoActual) + '" style="text-transform:uppercase;"></div>' +
+        '<div class="form-grupo" style="max-width:170px;"><label class="form-label">Escribí ELIMINAR</label><input class="form-input" id="vpElimPalabra" maxlength="8" autocomplete="off" placeholder="ELIMINAR" style="text-transform:uppercase;"></div></div>' +
+        '<div class="form-fila"><div class="form-grupo" style="max-width:180px;"><label class="form-label">Operador</label><input class="form-input" id="vpElimOperador" maxlength="40" placeholder="Ej.: Víctor"></div>' +
+        '<div class="form-grupo"><label class="form-label">Motivo</label><input class="form-input" id="vpElimMotivo" maxlength="200" placeholder="Ej.: comercio de prueba viejo"></div></div>' +
+        '<button class="btn-accion" style="background:#C62828;color:white;" onclick="vpPrevia(\'eliminarComercio\', this)">Vista previa de lo que se elimina</button><div id="vpBox_eliminarComercio"></div></div>';
 
     // Historial
     const hist = r.historial || [];
@@ -2458,6 +2501,8 @@ function _vpDatos(accion) {
         const te = document.getElementById('vpTerminos'); if (te && te.checked) d.aceptoTerminos = true;   // V22.4
         const fr = v('vpFrase').trim() || _vpFraseMem; if (fr) { _vpFraseMem = fr; d.frase = fr; } return d; } // la frase sobrevive al redibujo de la vista previa
     if (accion === 'registrarCortesia')     return { dias: v('vpCortesiaDias'), motivo: v('vpCortesiaMotivo').trim() };
+    if (accion === 'eliminarComercio')      return { escribe: v('vpElimEscribe').trim().toUpperCase(), palabra: v('vpElimPalabra').trim().toUpperCase(), operador: v('vpElimOperador').trim(), motivo: v('vpElimMotivo').trim() };   // V38
+    if (accion === 'registrarRegalo')       return { plan: v('vpRegaloPlan'), meses: Number(v('vpRegaloMeses')), operador: v('vpRegaloOperador').trim(), motivo: v('vpRegaloMotivo').trim() };   // V37
     if (accion === 'regularizarVigencia')   return { fin: v('vpRegFin'), inicio: v('vpRegInicio'), motivo: v('vpRegMotivo').trim() };
     if (accion === 'sincronizarVigencia')   return { motivo: v('vpSincMotivo').trim() };
     if (accion === 'setComercioInterno')    return { activo: !(_vpEstado && _vpEstado.interno), operador: v('vpIntOperador').trim(), motivo: v('vpIntMotivo').trim() };   // V22.4
@@ -2471,6 +2516,16 @@ function _vpResumenPrevia(accion, r) {
         L('Tipo', r.ciclo === 'RENOVACION' ? 'renovación encadenada (sin superponer ni perder días)' : 'ciclo nuevo desde hoy') +
         L('Importe', '$' + Number(r.importe).toLocaleString('es-AR') + ' · ' + _esc(r.medio) + (r.referencia ? ' · ref. ' + _esc(r.referencia) : '')) +
         (r.planActual !== r.planNuevo ? L('Plan', _esc(_nomPlanV28(r.planActual)) + ' → ' + _esc(_nomPlanV28(r.planNuevo))) : '') +   // V28: nombres, no códigos
+        (r.seActivan && r.seActivan.length ? '<div style="color:#2E7D32;">✅ Se activan: <b>' + r.seActivan.map(_esc).join(', ') + '</b></div>' : '') +
+        (r.seDesactivan && r.seDesactivan.length ? '<div style="color:#C62828;">⛔ Se desactivan: <b>' + r.seDesactivan.map(_esc).join(', ') + '</b></div>' : '') +
+        (r.avisos || []).map(a => '<div style="color:#E65100;">ℹ️ ' + _esc(a) + '</div>').join('');
+    if (accion === 'eliminarComercio') return '<div style="font-weight:800;margin-bottom:4px;color:#C62828;">🗑️ Se va a ELIMINAR ' + _esc(r.prefijo) + (r.nombre ? ' · ' + _esc(r.nombre) : '') + '</div>' +   // V38
+        L('Hojas', (r.hojas || []).length ? r.hojas.map(x => _esc(x.nombre) + ' (' + x.filas + ' filas)').join(', ') : 'ninguna') +
+        L('Filas', [r.enVendedores ? 'VENDEDORES' : '', r.enClientes ? 'CLIENTES_VAO' : ''].filter(Boolean).join(' y ') || 'ninguna') +
+        L('Se conservan', (r.pagos || 0) + ' pagos y ' + (r.periodos || 0) + ' períodos de VAO') + '<div style="color:#E65100;">ℹ️ ' + _esc(r.aviso) + '</div>';
+    if (accion === 'registrarRegalo') return '<div style="font-weight:800;margin-bottom:4px;">🎁 Regalo de ' + _esc(r.planNombre) + ' · ' + (r.meses === 12 ? '1 año' : r.meses + (r.meses === 1 ? ' mes' : ' meses')) + '</div>' +   // V37
+        L('Período', _esc(r.inicio) + ' al ' + _esc(r.fin) + ' (incluido)') + L('Importe', '$0 · sin pago') +
+        (r.planActual !== r.planNuevo ? L('Plan', _esc(_nomPlanV28(r.planActual)) + ' → ' + _esc(_nomPlanV28(r.planNuevo))) : '') + L('Motivo', _esc(r.motivo) + ' · ' + _esc(r.operador)) +
         (r.seActivan && r.seActivan.length ? '<div style="color:#2E7D32;">✅ Se activan: <b>' + r.seActivan.map(_esc).join(', ') + '</b></div>' : '') +
         (r.seDesactivan && r.seDesactivan.length ? '<div style="color:#C62828;">⛔ Se desactivan: <b>' + r.seDesactivan.map(_esc).join(', ') + '</b></div>' : '') +
         (r.avisos || []).map(a => '<div style="color:#E65100;">ℹ️ ' + _esc(a) + '</div>').join('');
@@ -2488,8 +2543,9 @@ async function vpPrevia(accion, btn) {
     const d = _vpDatos(accion);
     if (accion === 'confirmarPagoRecibido' && !/^\d+$/.test(d.importe)) { toast('Ingresá el importe (sin puntos)', 'rojo'); return; }
     if (accion === 'confirmarPagoRecibido' && d.referencia.replace(/[\s\-.\/]/g, '').length < 4) { toast('Escribí la referencia de la operación (mínimo 4 letras o números)', 'rojo'); return; } // V15
-    if ((accion === 'registrarCortesia' || accion === 'regularizarVigencia' || accion === 'sincronizarVigencia' || accion === 'setComercioInterno') && d.motivo.length < 5) { toast('Escribí el motivo (mínimo 5 caracteres)', 'rojo'); return; }
-    if (accion === 'setComercioInterno' && d.operador.length < 2) { toast('Escribí quién hace el cambio (operador)', 'rojo'); return; }   // V22.4
+    if ((accion === 'registrarCortesia' || accion === 'regularizarVigencia' || accion === 'sincronizarVigencia' || accion === 'setComercioInterno' || accion === 'registrarRegalo' || accion === 'eliminarComercio') && d.motivo.length < 5) { toast('Escribí el motivo (mínimo 5 caracteres)', 'rojo'); return; }
+    if ((accion === 'setComercioInterno' || accion === 'registrarRegalo' || accion === 'eliminarComercio') && d.operador.length < 2) { toast('Escribí quién hace el cambio (operador)', 'rojo'); return; }   // V22.4
+    if (accion === 'eliminarComercio' && (d.escribe !== vigenciaPrefijoActual || d.palabra !== 'ELIMINAR')) { toast('Escribí el prefijo ' + vigenciaPrefijoActual + ' y la palabra ELIMINAR', 'rojo'); return; }   // V38
     if (accion === 'regularizarVigencia' && !d.fin) { toast('Elegí la fecha hasta la que queda vigente', 'rojo'); return; }
     btn.disabled = true; box.innerHTML = '<div class="ayuda">Calculando…</div>';
     try {
@@ -2506,7 +2562,7 @@ async function vpPrevia(accion, btn) {
         box.innerHTML = '<div class="vp-aviso" style="background:#E3F2FD;border:1px solid #90CAF9;margin-top:8px;">' + _vpResumenPrevia(accion, r) +
             '<div class="ayuda" style="margin-top:4px;">Nada se guardó todavía.</div>' +
             '<div style="display:flex;gap:8px;margin-top:8px;"><button class="btn-accion" style="background:#eee;" onclick="document.getElementById(\'vpBox_' + accion + '\').innerHTML=\'\'">Cancelar</button>' +
-            '<button class="btn-accion" id="vpConf_' + accion + '" style="background:var(--verde);color:white;" onclick="vpConfirmar(\'' + accion + '\', this)">✅ Confirmar</button></div></div>';
+            '<button class="btn-accion" id="vpConf_' + accion + '" style="background:' + (accion === 'eliminarComercio' ? '#C62828' : 'var(--verde)') + ';color:white;" onclick="vpConfirmar(\'' + accion + '\', this)">' + (accion === 'eliminarComercio' ? '🗑️ Sí, eliminar ' + _esc(r.prefijo) : '✅ Confirmar') + '</button></div></div>';   // V38: eliminar = botón rojo
     } catch (e) { box.innerHTML = '<div class="ayuda">📡 Error de conexión. No se guardó nada.</div>'; }
     finally { btn.disabled = false; }
 }
@@ -2529,6 +2585,7 @@ async function vpConfirmar(accion, btn) {
             return;
         }
         toast(r.mensaje || '✅ Listo', 'verde');
+        if (accion === 'eliminarComercio' && r.eliminado) { delete _vpPrevia[accion]; cerrarModalVigencia(); await cargarClientes(); alertaFijaV38(r); return; }   // V38: el comercio ya no existe
         if (accion === 'confirmarPagoRecibido') { _vpClave = _nuevaClave(); _vpFraseMem = ''; } // la próxima operación es otra (V15: la frase no se arrastra)
         await _vpTrasConfirmar();
         _vpAvisoFijoV28(accion, r.mensaje || '✅ Listo');   // V28: el aviso queda escrito (el cartelito se va solo)
@@ -2544,6 +2601,14 @@ function _vpAvisoFijoV28(accion, texto) {
     const b = document.getElementById('vpBox_' + accion); if (!b) return;
     b.innerHTML = '<div class="rn-vence" style="font-weight:700;">' + _esc(texto) + '<br><span class="ayuda" style="font-weight:400;">Quedó registrado abajo, en Historial y Pagos registrados.</span></div>';
     _verV28(b);
+}
+function alertaFijaV38(r) {   // V38: aviso que queda (no un cartelito) con lo que se hizo y dónde está la copia
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;background:#fff;border:2px solid #2E7D32;border-radius:14px;padding:16px;max-width:92vw;width:420px;box-shadow:0 8px 30px #0004;';
+    d.innerHTML = '<div style="font-weight:800;margin-bottom:6px;">' + _esc(r.mensaje) + '</div><div class="ayuda">' + (r.hechos || []).map(_esc).join(' · ') + '</div>' +
+        (r.archivoUrl ? '<div style="margin-top:8px;"><a href="' + _esc(r.archivoUrl) + '" target="_blank" rel="noopener">📄 Abrir la copia (VAO_ARCHIVO_ELIMINADOS)</a></div>' : '') +
+        '<button class="btn-accion" style="margin-top:10px;background:#2E7D32;color:white;">Entendido</button>';
+    d.querySelector('button').onclick = () => d.remove(); document.body.appendChild(d);
 }
 async function _vpTrasConfirmar() {
     await cargarClientes();
@@ -3109,6 +3174,36 @@ function _opAvisoFlotante(o, n) {
     d.textContent = '💬 Nueva opinión de ' + o.prefijo + ': ' + (OP_TIPO[o.tipo] || '') + ' ' + ({ PROBLEMA: 'Problema', SUGERENCIA: 'Sugerencia', MEJORA: 'Mejora' }[o.tipo] || '') + (n > 1 ? ' (' + n + ' nuevas)' : '') + ' · Tocá para verla';
     d.onclick = () => { d.remove(); abrirOpiniones(); };
     document.body.appendChild(d); setTimeout(() => { if (d.parentNode) d.remove(); }, 9000);
+}
+// V40: 🔑 Mi clave. La clave va en el CUERPO del pedido (POST), nunca en la dirección: no queda en el historial ni en registros.
+function abrirMiClaveV40() {
+    ['mcActualV40', 'mcNuevaV40', 'mcNueva2V40'].forEach(i => { const e = document.getElementById(i); e.value = ''; e.type = 'password'; e.style.borderColor = ''; });
+    document.querySelector('#formMiClaveV40 input[type=checkbox]').checked = false;
+    const m = document.getElementById('mcMsgV40'); m.textContent = ''; m.style.color = '';
+    document.getElementById('modalMiClaveV40').classList.add('visible');
+    setTimeout(() => document.getElementById('mcActualV40').focus(), 50);
+}
+function cerrarMiClaveV40() { ['mcActualV40', 'mcNuevaV40', 'mcNueva2V40'].forEach(i => { document.getElementById(i).value = ''; }); document.getElementById('modalMiClaveV40').classList.remove('visible'); }
+async function cambiarMiClaveV40() {
+    const a = document.getElementById('mcActualV40'), n = document.getElementById('mcNuevaV40'), n2 = document.getElementById('mcNueva2V40'), m = document.getElementById('mcMsgV40'), b = document.getElementById('mcBtnV40');
+    const err = (txt, campo) => { m.textContent = '❌ ' + txt; m.style.color = 'var(--rojo)'; [a, n, n2].forEach(e => e.style.borderColor = ''); if (campo) { campo.style.borderColor = 'var(--rojo)'; campo.focus(); } };
+    if (!a.value) return err('Escribí tu clave actual.', a);
+    if (n.value.length < 10) return err('La clave nueva tiene que tener al menos 10 caracteres.', n);
+    if (!/[A-Za-zÑñ]/.test(n.value) || !/[0-9]/.test(n.value)) return err('La clave nueva tiene que tener letras y números.', n);
+    if (n.value !== n2.value) return err('Las dos claves nuevas no son iguales.', n2);
+    if (n.value === a.value) return err('La clave nueva es igual a la actual.', n);
+    b.disabled = true; b.textContent = 'Cambiando…'; m.textContent = ''; m.style.color = '';
+    let r = null;
+    try {
+        const resp = await fetch(API_URL, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'cambiarClaveAdmin', data: { token: tokenAdmin, claveActual: a.value, claveNueva: n.value, claveNueva2: n2.value } }) });
+        r = await resp.json();
+    } catch (e) { r = null; }
+    b.disabled = false; b.textContent = '🔑 Cambiar clave';
+    if (!r) return err('Sin conexión. No se cambió nada: probá de nuevo.');
+    if (r.error || !r.success) return err(/no reconocida/i.test(r.error || '') ? 'El servidor instalado todavía no tiene el cambio de clave (hace falta Code.gs v048.8). No se cambió nada.' : (r.error || 'No se pudo cambiar.'), r.campo === 'actual' ? a : r.campo === 'nueva2' ? n2 : r.campo === 'nueva' ? n : null);
+    cerrarMiClaveV40();
+    toast(r.mensaje || '🔑 Clave cambiada.', 'verde');
 }
 function abrirOpiniones() {
     document.getElementById('modalOpiniones').classList.add('visible');
