@@ -10,7 +10,8 @@
 <link rel="stylesheet" href="vao-comun.css">
 <title>[STAGING] Lo que me deben · VAO POS</title>
 <style>
-/* medeben.html v2 (servidor v050.2) — v2: aviso arriba (no tapa montos), montos finales más grandes, resumen de WhatsApp más claro.
+/* medeben.html v3 (02/01/2027) — v3: al anotar a alguien que no está, si hay un nombre parecido (error de tipeo) pregunta «¿Es la misma persona?» (con los últimos 4 números de su WhatsApp) antes de guardar; si es otra persona, sugiere agregar el 2.º apellido o un apodo. Los nombres nuevos se guardan en MAYÚSCULAS sin tildes (la Ñ se conserva). Nunca bloquea.
+   medeben.html v2 (servidor v050.2) — v2: aviso arriba (no tapa montos), montos finales más grandes, resumen de WhatsApp más claro.
    v1 — 🤝 Lo que me deben (mismo permiso que «Lo que debo»: extra_prestamos). CON SESIÓN (PIN del POS).
    La libreta de lo que te deben personas: plata prestada o cosas que no son mercadería (no son ventas ni fiados: no toca caja ni stock).
    Cada renglón es «me debe» o «me pagó»; los saldos los calcula el servidor; un error se anula (queda tachado), nunca se borra. */
@@ -137,6 +138,32 @@ function pintar() {
   const v = $('verAlDia'); if (v) v.onclick = e => { e.preventDefault(); VER_AL_DIA = true; pintar(); };
   $('lista').querySelectorAll('[data-p]').forEach(b => b.onclick = () => abrirFicha(b.dataset.p));
 }
+// v3: nombres parecidos (errores de tipeo). Compara sin tildes/mayúsculas/signos: 1 letra distinta (2 si el nombre es largo), uno contenido en el otro, o las mismas palabras en otro orden.
+function claveLetras(n) { return clave(n).replace(/[^A-Z0-9Ñ ]/g, '').replace(/\s+/g, ' ').trim(); }
+function distancia(a, b) {
+  if (Math.abs(a.length - b.length) > 2) return 9;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+// v3: nombre nuevo en una sola forma: MAYÚSCULAS, sin tildes, con Ñ, sin espacios de más.
+function nombreCanon(n) { return String(n || '').replace(/ñ/g, 'Ñ').split('Ñ').map(x => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '')).join('Ñ').toUpperCase().replace(/\s+/g, ' ').trim(); }
+function ult4(tel) { const d = String(tel || '').replace(/\D/g, ''); return d.length >= 4 ? ' · WhatsApp …' + d.slice(-4) : ''; }
+function parecidos(nombre) {
+  const k = claveLetras(nombre); if (k.length < 3) return [];
+  const orden = s => s.split(' ').sort().join(' ');
+  return (L.personas || []).map(p => {
+    const q = claveLetras(p.nombre); if (!q || q === k) return null;
+    const d = distancia(k, q), tope = Math.min(k.length, q.length) >= 8 ? 2 : 1;
+    const contiene = Math.min(k.length, q.length) >= 3 && (q.indexOf(k) === 0 || k.indexOf(q) === 0 || (' ' + q + ' ').indexOf(' ' + k + ' ') !== -1 || (' ' + k + ' ').indexOf(' ' + q + ' ') !== -1);
+    const mismoOrden = orden(k) === orden(q);
+    return (d <= tope || contiene || mismoOrden) ? { p: p, d: mismoOrden ? 0 : (d <= tope ? d : 3) } : null;
+  }).filter(Boolean).sort((a, b) => a.d - b.d).slice(0, 3).map(x => x.p);
+}
 function persona(nombre) { const k = clave(nombre); return (L.personas || []).find(p => clave(p.nombre) === k) || null; }
 
 // ── ventanita ──
@@ -233,7 +260,7 @@ function abrirAnotar(nombre, tipo) {
       : '<input type="hidden" id="aMoneda" value="' + VAO.esc(monSel) + '">') + '</div>' +
     '<div class="dos"><div class="vao-campo"><label for="aFecha">Fecha</label><input id="aFecha" type="date" max="' + VAO.esc(L.hoy) + '" value="' + VAO.esc(v.fecha || L.hoy) + '"></div>' +
     '<div class="vao-campo"><label for="aTel">WhatsApp <small style="color:var(--suave)">(opcional)</small></label><input id="aTel" inputmode="tel" maxlength="25" value="' + VAO.esc(v.telefono || (p && p.telefono) || '') + '" placeholder="' + VAO.esc(VAO.telEjemplo()) + '"></div></div>' +
-    '<p class="ayuda" id="aAyuda"></p>' +
+    '<p class="ayuda" id="aAyuda"></p><div id="aParecido"></div>' +
     '<div class="vao-fila" style="margin-top:6px"><button class="vao-btn primario" type="button" id="aGuardar">💾 Guardar</button><button class="vao-btn" type="button" data-cerrar>Volver</button></div>';
   const m = modal(html, 'Anotar');
   ED = { tipo: 'anotar', dirty: !!borr, volverA: nombre || '', envioId: VAO.opId('MD') };
@@ -248,7 +275,8 @@ function abrirAnotar(nombre, tipo) {
   m.querySelectorAll('[data-tipo]').forEach(b => b.onclick = () => { ponerTipo(b.dataset.tipo); marcar(); });
   const marcar = () => { ED.dirty = true; VAO.msg('aMsg', ''); try { localStorage.setItem(CLAVE_BORR(), JSON.stringify(leerAnotar())); } catch (e) {} };
   m.querySelectorAll('input,select').forEach(i => { i.addEventListener('input', marcar); i.addEventListener('change', marcar); });
-  const ip = $('aPersona'); if (ip && ip.type !== 'hidden') ip.addEventListener('change', () => { const pp = persona(ip.value); if (pp && pp.telefono && !$('aTel').value) $('aTel').value = pp.telefono; ponerTipo(ED.t); });
+  const ip = $('aPersona'); if (ip && ip.type !== 'hidden') ip.addEventListener('input', () => { if ($('aParecido').innerHTML) { $('aParecido').innerHTML = ''; $('aGuardar').parentElement.style.display = ''; } });   // v3: si cambia el nombre, se cierra la pregunta
+  if (ip && ip.type !== 'hidden') ip.addEventListener('change', () => { const pp = persona(ip.value); if (pp && pp.telefono && !$('aTel').value) $('aTel').value = pp.telefono; ponerTipo(ED.t); });
   ponerTipo(v.tipo || 'DEBE');
   $('aGuardar').onclick = guardarAnotar;
   setTimeout(() => { const f = nombre ? (v.tipo === 'PAGO' ? $('aMonto') : $('aConcepto')) : $('aPersona'); if (f) f.focus(); }, 50);
@@ -262,6 +290,29 @@ async function guardarAnotar() {
   if (v.persona.length < 2) { VAO.msg('aMsg', 'Escribí el nombre de la persona.', 'error'); return; }
   if (v.tipo === 'DEBE' && !v.concepto) { VAO.msg('aMsg', 'Escribí qué te debe (por ejemplo «bencina»).', 'error'); $('aConcepto').focus(); return; }
   if (!(VAO.num(v.monto) > 0)) { VAO.msg('aMsg', 'Escribí cuánto (mayor que cero).', 'error'); $('aMonto').focus(); return; }
+  if (!persona(v.persona) && ED.nuevoOk !== clave(v.persona)) {   // v3: ¿es alguien que ya está, mal escrito?
+    const sim = parecidos(v.persona);
+    if (sim.length) {
+      $('aParecido').innerHTML = '<div class="confirmar"><b>¿Es la misma persona?</b><p class="ayuda" style="margin:4px 0">«' + VAO.esc(v.persona) + '» no está en la libreta, pero se parece a:</p>' +
+        sim.map((p, i) => '<button class="vao-btn primario" type="button" data-sim="' + i + '" style="display:block;width:100%;margin:6px 0;text-align:left">👤 Sí, es ' + VAO.esc(p.nombre) +
+          ' <small>— ' + (p.alDia ? 'al día' : 'te debe ' + VAO.esc(plataVarias(debePositivo(p)))) + VAO.esc(ult4(p.telefono)) + '</small></button>').join('') +
+        '<button class="vao-btn" type="button" id="aEsOtra" style="display:block;width:100%;margin-top:6px">➕ No, es otra persona: anotar a «' + VAO.esc(v.persona) + '»</button></div>';
+      $('aParecido').querySelectorAll('[data-sim]').forEach(b => b.onclick = () => { $('aPersona').value = sim[Number(b.dataset.sim)].nombre; $('aParecido').innerHTML = ''; guardarAnotar(); });
+      $('aEsOtra').onclick = () => {   // v3: es otra persona → sugerir 2.º apellido o apodo para no confundirlos (no obliga)
+        $('aParecido').innerHTML = '<div class="confirmar"><b>Para no confundirlos con ' + VAO.esc(sim[0].nombre) + '</b><p class="ayuda" style="margin:4px 0">agregale el segundo apellido o un apodo. Ej.: ' +
+          VAO.esc(nombreCanon(v.persona)) + ' ROJAS · ' + VAO.esc(nombreCanon(v.persona)) + ' (PRIMO)</p>' +
+          '<input id="aOtroNombre" maxlength="60" autocomplete="off" value="' + VAO.esc(nombreCanon(v.persona)) + ' " style="width:100%;box-sizing:border-box;min-height:44px;border:2px solid var(--borde);border-radius:10px;padding:6px 10px;font:inherit;text-transform:uppercase">' +
+          '<div class="vao-fila" style="margin-top:8px"><button class="vao-btn primario" type="button" id="aAnotarAsi">💾 Anotar así</button></div></div>';
+        const io = $('aOtroNombre'); try { io.focus(); io.setSelectionRange(io.value.length, io.value.length); } catch (e) {}
+        $('aAnotarAsi').onclick = () => { const nn = nombreCanon(io.value); if (nn.length < 2) { io.focus(); return; } $('aPersona').value = nn; ED.nuevoOk = clave(nn); $('aParecido').innerHTML = ''; guardarAnotar(); };
+      };
+      $('aGuardar').parentElement.style.display = 'none';   // v3: sin botones repetidos mientras pregunta
+      try { $('aParecido').scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+      return;
+    }
+  }
+  $('aParecido').innerHTML = ''; $('aGuardar').parentElement.style.display = '';
+  { const ex = persona(v.persona); v.persona = ex ? ex.nombre : nombreCanon(v.persona); }   // v3: una sola forma en la planilla
   const b = $('aGuardar'); b.disabled = true; b.textContent = '⏳ Guardando…';
   try {
     const r = await VAO.api('medebenGuardar', { accion: 'anotar', persona: v.persona, tipo: v.tipo, concepto: v.concepto, monto: VAO.num(v.monto), moneda: v.moneda, fecha: v.fecha, telefono: v.telefono, envioId: ED.envioId });
@@ -290,7 +341,7 @@ VAO.iniciar({ modulo: 'extra_prestamos', titulo: 'Lo que me deben', icono: '🤝
 </script>
 <!-- REGLA DE ORO · aviso de versión: «se actualizó» y «hay una versión nueva» (vao-version.js + versiones.json) -->
 <script>
-window.VAO_PAGINA = { id: 'medeben', nombre: 'Lo que me deben', version: '2', ocupado: function () { return !!(ED && ED.tipo === 'anotar' && ED.dirty); } };
+window.VAO_PAGINA = { id: 'medeben', nombre: 'Lo que me deben', version: '3', ocupado: function () { return !!(ED && ED.tipo === 'anotar' && ED.dirty); } };
 </script>
 <script src="vao-version.js"></script>
 </body>
